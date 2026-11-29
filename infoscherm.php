@@ -25,15 +25,21 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/version.php';
 require_once __DIR__ . '/includes/infoscreen.php';
 
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
 pd_infoscreen_ensure_schema($db);
+// A paired screen device (2.11.0) shows the infoscreen without a login; its data API checks the device cookie
+$deviceMode = false;
+if (!isset($_SESSION['user_id'])) {
+    if (pd_dev_active($db)) {
+        $deviceMode = true;
+    } else {
+        header('Location: ' . (pd_dev_token_from_cookie() !== null ? 'scherm.php' : 'login.php'));
+        exit;
+    }
+}
 
 $embed = !empty($_GET['embed']);
 $forceMode = in_array($_GET['mode'] ?? '', ['infoscreen', 'combined'], true) ? $_GET['mode'] : '';
-$preview = !empty($_GET['preview']);
+$preview = !$deviceMode && !empty($_GET['preview']);
 
 // Preview of a specific screen account (Infoscherm › Schermen › Voorbeeld), only for managers
 $asUser = null;
@@ -49,16 +55,27 @@ if ($preview && isset($_GET['as'])) {
         $asUser = null;
     }
 }
+// Preview of a paired device (2.11.0), with the right Schermen (the API checks again)
+$asDev = null;
+if ($preview && !$asUser && isset($_GET['dev'])) {
+    $st = $db->prepare("SELECT id, name, locations FROM infoscreen_devices WHERE id = ? AND status = 'active'");
+    $st->execute([(int)$_GET['dev']]);
+    $asDev = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    $previewScope = pd_infoscreen_scope($db, (int)$_SESSION['user_id']);
+    if (!$asDev || !pd_infoscreen_scope_can($previewScope, 'screens') || !pd_infoscreen_scope_sees_screen($previewScope, pd_infoscreen_locs($asDev['locations']))) {
+        $asDev = null;
+    }
+}
 // Preview of one location (2.9.0, Huisstijl): managers, and editors for their own locations
 $asLoc = null;
-if ($preview && !$asUser && isset($_GET['loc']) && (string)$_GET['loc'] !== '') {
+if ($preview && !$asUser && !$asDev && isset($_GET['loc']) && (string)$_GET['loc'] !== '') {
     $asLoc = (string)$_GET['loc'];
 }
-$dataUrl = 'api/infoscreen_data.php' . ($asUser ? '?as=' . (int)$asUser['id'] : ($asLoc !== null ? '?loc=' . rawurlencode($asLoc) : ''));
-$cacheKey = $preview ? 'pd_infoscreen_preview_' . ($asUser ? (int)$asUser['id'] : ($asLoc !== null ? 'loc_' . md5($asLoc) : 'self')) : 'pd_infoscreen_cache_v1';
+$dataUrl = 'api/infoscreen_data.php' . ($asUser ? '?as=' . (int)$asUser['id'] : ($asDev ? '?dev=' . (int)$asDev['id'] : ($asLoc !== null ? '?loc=' . rawurlencode($asLoc) : '')));
+$cacheKey = $preview ? 'pd_infoscreen_preview_' . ($asUser ? (int)$asUser['id'] : ($asDev ? 'dev' . (int)$asDev['id'] : ($asLoc !== null ? 'loc_' . md5($asLoc) : 'self'))) : 'pd_infoscreen_cache_v1';
 $previewLabel = $asUser
     ? 'Voorbeeld — scherm „' . ($asUser['display_name'] ?: $asUser['username']) . '"'
-    : ($asLoc !== null ? 'Voorbeeld — scherm op locatie „' . $asLoc . '"' : 'Voorbeeld — zo ziet het infoscherm eruit');
+    : ($asDev ? 'Voorbeeld — scherm „' . ($asDev['name'] ?: 'Scherm ' . $asDev['id']) . '"' : ($asLoc !== null ? 'Voorbeeld — scherm op locatie „' . $asLoc . '"' : 'Voorbeeld — zo ziet het infoscherm eruit'));
 ?><!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -347,6 +364,7 @@ body.no-weather #side-clock { display: block; }
 
     const VERSION = <?= json_encode(PD_CURRENT_VERSION) ?>;
     const EMBED = <?= json_encode($embed) ?>;
+    const DEVICE = <?= json_encode($deviceMode) ?>;
     const FORCE_MODE = <?= json_encode($forceMode) ?>;
     const DATA_URL = <?= json_encode($dataUrl) ?>;
     const CACHE_KEY = <?= json_encode($cacheKey) ?>;
@@ -862,7 +880,8 @@ body.no-weather #side-clock { display: block; }
         try {
             const r = await fetch(DATA_URL, { credentials: 'same-origin', cache: 'no-store' });
             if (r.status === 401) {
-                (EMBED ? window.top : window).location.href = 'login.php';
+                // A device that was unpaired gets a new pairing code; a user goes to the login page
+                (EMBED ? window.top : window).location.href = DEVICE ? 'scherm.php' : 'login.php';
                 return;
             }
             const d = await r.json();

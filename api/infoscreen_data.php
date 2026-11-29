@@ -25,14 +25,39 @@ require_once __DIR__ . '/../includes/infoscreen.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+// A paired screen (scherm.php, 2.11.0) has no session but a device cookie
+$device = null;
 if (empty($_SESSION['user_id'])) {
-    http_response_code(401);
-    echo json_encode(['success' => false, 'error' => 'Niet ingelogd']);
-    exit;
+    try {
+        pd_infoscreen_ensure_schema($db);
+        $device = pd_dev_active($db);
+    } catch (\Throwable $e) {
+        $device = null;
+    }
+    if (!$device) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Niet ingelogd']);
+        exit;
+    }
 }
-$userId = (int)$_SESSION['user_id'];
+$userId = $device ? 0 : (int)$_SESSION['user_id'];
+// ?dev=<id>: preview of a paired device, with the right Schermen for its locations
+if (!$device && isset($_GET['dev'])) {
+    pd_infoscreen_ensure_schema($db);
+    $scope = pd_infoscreen_scope($db, $userId);
+    $st = $db->prepare("SELECT * FROM infoscreen_devices WHERE id = ? AND status = 'active'");
+    $st->execute([(int)$_GET['dev']]);
+    $previewDev = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    if (!$previewDev || !pd_infoscreen_scope_can($scope, 'screens') || !pd_infoscreen_scope_sees_screen($scope, pd_infoscreen_locs($previewDev['locations']))) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Geen toegang']);
+        exit;
+    }
+    $device = $previewDev;
+    $device['_preview'] = true;
+}
 // ?as=<id>: preview of another screen account (Infoscherm › Schermen), only for managers
-if (isset($_GET['as']) && (int)$_GET['as'] !== $userId) {
+if (!$device && isset($_GET['as']) && (int)$_GET['as'] !== $userId) {
     // Only with the right Schermen, for a screen within the own locations (2.10.0)
     $scope = pd_infoscreen_scope($db, $userId);
     $st = $db->prepare("SELECT features FROM users WHERE id = ?");
@@ -48,7 +73,7 @@ if (isset($_GET['as']) && (int)$_GET['as'] !== $userId) {
 }
 // ?loc=<name>: preview of one location (2.9.0), for managers and for editors of that location
 $previewLoc = null;
-if (isset($_GET['loc']) && (string)$_GET['loc'] !== '') {
+if (!$device && isset($_GET['loc']) && (string)$_GET['loc'] !== '') {
     $scope = pd_infoscreen_scope($db, $userId);
     $loc = (string)$_GET['loc'];
     $known = in_array($loc, $db->query("SELECT location_name FROM locations")->fetchAll(PDO::FETCH_COLUMN), true);
@@ -71,29 +96,45 @@ try {
         $due = false;
     }
 
-    $stmt = $db->prepare("SELECT u.screen_mode, u.presentation_id, u.features, c.presentationID AS global_presentation
-                          FROM users u LEFT JOIN config c ON c.id = 1 WHERE u.id = ?");
-    $stmt->execute([$userId]);
-    $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    if ($device) {
+        if (empty($device['_preview'])) {
+            pd_dev_touch($db, $device, (string)($_SERVER['REMOTE_ADDR'] ?? ''), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+        }
+        [$devLocs, $devOverrides, $devBrand] = pd_dev_screen_args($device);
+        $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
+        echo json_encode([
+            'success'         => true,
+            'version'         => PD_CURRENT_VERSION,
+            'server_time'     => date('c'),
+            'screen_mode'     => 'infoscreen',
+            'presentation_id' => null,
+        ] + pd_infoscreen_screen_data($db, $devLocs, $base, $devOverrides, $devBrand), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } else {
 
-    $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
-    $data = $previewLoc !== null
-        ? pd_infoscreen_screen_data($db, [$previewLoc], $base)
-        : pd_infoscreen_screen_data($db, pd_infoscreen_user_locations($db, $userId), $base,
-            pd_infoscreen_screen_overrides($user['features'] ?? null), pd_infoscreen_screen_brand($user['features'] ?? null));
+        $stmt = $db->prepare("SELECT u.screen_mode, u.presentation_id, u.features, c.presentationID AS global_presentation
+                              FROM users u LEFT JOIN config c ON c.id = 1 WHERE u.id = ?");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
-    $presentationId = trim((string)($user['presentation_id'] ?? ''));
-    if ($presentationId === '') {
-        $presentationId = trim((string)($user['global_presentation'] ?? ''));
+        $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
+        $data = $previewLoc !== null
+            ? pd_infoscreen_screen_data($db, [$previewLoc], $base)
+            : pd_infoscreen_screen_data($db, pd_infoscreen_user_locations($db, $userId), $base,
+                pd_infoscreen_screen_overrides($user['features'] ?? null), pd_infoscreen_screen_brand($user['features'] ?? null));
+
+        $presentationId = trim((string)($user['presentation_id'] ?? ''));
+        if ($presentationId === '') {
+            $presentationId = trim((string)($user['global_presentation'] ?? ''));
+        }
+
+        echo json_encode([
+            'success'         => true,
+            'version'         => PD_CURRENT_VERSION,
+            'server_time'     => date('c'),
+            'screen_mode'     => in_array($user['screen_mode'] ?? '', PD_IS_MODES, true) ? $user['screen_mode'] : 'slides',
+            'presentation_id' => $presentationId !== '' ? $presentationId : null,
+        ] + $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
-
-    echo json_encode([
-        'success'         => true,
-        'version'         => PD_CURRENT_VERSION,
-        'server_time'     => date('c'),
-        'screen_mode'     => in_array($user['screen_mode'] ?? '', PD_IS_MODES, true) ? $user['screen_mode'] : 'slides',
-        'presentation_id' => $presentationId !== '' ? $presentationId : null,
-    ] + $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (\Throwable $e) {
     error_log('infoscreen_data: ' . $e->getMessage());
     http_response_code(500);

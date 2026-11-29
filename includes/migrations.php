@@ -173,6 +173,7 @@ try {
     $configCols = [
         'continuity_unlocked'    => "TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Domeincheck permanent uitgeschakeld via continuity-sleutel'",
         'continuity_unlocked_at' => "DATETIME DEFAULT NULL",
+        'edition'                => "VARCHAR(20) NOT NULL DEFAULT 'full' COMMENT 'full = aanmelden + infoscherm, infoscreen = alleen infoscherm (2.11.0)'",
     ];
     foreach ($configCols as $colName => $definition) {
         $col = $db->query("SHOW COLUMNS FROM `config` LIKE '$colName'")->fetch();

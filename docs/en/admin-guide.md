@@ -229,6 +229,15 @@ Under **Systeemconfiguratie** you name the three extra buttons (by default PAUZE
 
 ![System configuration](../images/systeemconfiguratie.png)
 
+## Edition
+
+At the top of **Systeemconfiguratie** the **SuperAdmin** chooses the edition of PeopleDisplay:
+
+- **PeopleDisplay (aanmelden + infoscherm)** — everything: check-in screen, overview, staff, visitors, badges, emergency responders and the infoscreen. Every installation from before version 2.11 has this edition.
+- **Alleen infoscherm** (infoscreen only) — narrowcasting for, for example, a practice, shop or restaurant. The check-in screen, staff, visitors, badges, departments, kiosk tokens, extra buttons, emergency responders and birthdays disappear from the menus. Users, locations, the infoscreen and system management stay.
+
+You can switch at any time: nothing is deleted, only shown or hidden. The choice is also asked during installation.
+
 ## Date and time for extra buttons
 
 Under **Sub-Status Datum Settings** you decide per extra button whether PeopleDisplay asks **until when** the status applies. At that moment the status is reset automatically (by the cron job). The top shows how many statuses have an end date, are still active or have expired.
@@ -426,7 +435,30 @@ Which house style a screen uses: a screen with **one location** gets the house s
 
 ## Screens
 
-Every screen (TV, kiosk or tablet) is a user account. On the **Schermen** tab you see the **locations** of each account and choose what its screen shows: **Google Slides**, **Infoscherm** or **Slides + infoscherm** (the presentation large, with the weather, notices and the news ticker around it). The same choice is also on the user's *Presentatie* tab.
+There are two kinds of screens:
+
+- **📺 Paired screen** — a TV, media player, Raspberry Pi or tablet that only shows the infoscreen. It has no account and no password: you pair it with a code.
+- **🖥️ Screen account** — a kiosk or check-in screen with a user account, as before. Existing screen accounts keep working.
+
+### Pairing a screen
+
+1. On the screen, open `https://<your-domain>/scherm.php` in the browser. A large six-character code appears, for example `6SB-REM`. The code is valid for 15 minutes and renews itself.
+2. On a computer or phone, go to **Infoscherm › Schermen**. Under **📺 Gekoppelde schermen** (paired screens) enter the code, give the screen a name (for example *Tv hal* or *Waiting room*) and choose the locations.
+3. Click **🔗 Scherm koppelen** (pair screen). Within a few seconds the screen shows the infoscreen. It stays paired, also after the screen restarts.
+
+![A screen shows its pairing code](../images/scherm-koppelcode.png)
+
+The list shows for each paired screen its locations, whether it is **🟢 Online** (fetched data in the last 12 minutes), when it was last seen and what kind of player it runs on. Per screen you choose the **Huisstijl** (house style) and (in the full edition) **Vandaag jarig** and **BHV aanwezig**; then click **Opslaan** (save). **✏️ Bewerken** (edit) changes the name and locations, **👁️ Voorbeeld** (preview) shows what the screen shows and **🔌 Ontkoppelen** (unpair) removes the screen: it then shows a new pairing code.
+
+![Paired screens on the Schermen tab](../images/infoscherm-apparaten.png)
+
+Someone with the permission *Schermen* can pair screens for their own locations and only sees the paired screens of those locations.
+
+> **Tip** — Put the screen's browser in full screen (F11 or the player's kiosk mode) and set it to open `scherm.php` at start-up. A paired screen then carries on by itself after a power cut.
+
+### Screen accounts
+
+A screen account (TV, kiosk or tablet) is a user account. On the **Schermen** tab you see the **locations** of each account and choose what its screen shows: **Google Slides**, **Infoscherm** or **Slides + infoscherm** (the presentation large, with the weather, notices and the news ticker around it). The same choice is also on the user's *Presentatie* tab.
 
 **What a screen shows is decided by the locations of the account** (Gebruikers › Features › *Zichtbare locaties*, set by the administrator). With no location ticked it says **🌐 Alle locaties** and the screen shows everything. Someone with the permission *Schermen* only sees the screens of their own locations and cannot change their locations.
 
@@ -446,7 +478,7 @@ In the column **Infoscherm** you choose per screen the **Huisstijl** (*Automatis
 ![The Schermen tab with a preview button per screen](../images/infoscherm-schermen.png)
 
 - **On a touch screen with staff cards** the infoscreen appears after the set time without touches (checkbox *Automatisch tonen*). A touch closes it.
-- **A screen that only shows the infoscreen** (a TV in the hall): log in on that screen with the screen account, tick *Blijf ingelogd* (stay logged in) and open `infoscherm.php`. With a kiosk token the screen opens by itself, also after a restart: add `&page=infoscherm` to the token URL. The tab shows the full addresses.
+- **A screen account that only shows the infoscreen** (a TV in the hall): preferably pair the screen with a code (see above). With an account: log in on that screen with the screen account, tick *Blijf ingelogd* (stay logged in) and open `infoscherm.php`. With a kiosk token the screen opens by itself, also after a restart: add `&page=infoscherm` to the token URL. The tab shows the full addresses.
 
 The infoscreen fetches new data every 5 minutes, keeps showing the last data during a short internet outage and reloads itself after an update.
 

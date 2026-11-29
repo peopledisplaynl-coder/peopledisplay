@@ -387,6 +387,11 @@ function pd_post_login_target(PDO $db, int $userId, string $role): string
             // nooit inloggen blokkeren door een fout hier
         }
     }
+    // Edition "Alleen infoscherm" (2.11.0): there is no check-in screen
+    require_once __DIR__ . '/edition.php';
+    if (pd_infoscreen_only($db)) {
+        return in_array($role, ['admin', 'superadmin'], true) ? 'admin/dashboard.php' : 'frontpage.php';
+    }
     try {
         $stmt = $db->prepare("SELECT linked_employee_id FROM users WHERE id = ? LIMIT 1");
         $stmt->execute([$userId]);

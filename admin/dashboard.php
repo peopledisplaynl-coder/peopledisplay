@@ -26,6 +26,7 @@ require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/../includes/version.php';
 require_once __DIR__ . '/../includes/update_check.php';
 require_once __DIR__ . '/../includes/migrations.php';
+require_once __DIR__ . '/../includes/edition.php';
 
 $updateInfo = checkForUpdates();
 
@@ -430,6 +431,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
         </script>
         <?php endif; ?>
 
+        <?php $pdInfoOnly = pd_infoscreen_only($db); // Edition "Alleen infoscherm" (2.11.0): no check-in parts ?>
         <div class="section-header">📍 Navigatie</div>
         <div class="menu-grid">
             <a href="../frontpage.php" class="menu-card navigation">
@@ -438,6 +440,15 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
                 <p>Ga naar het welkomstscherm</p>
             </a>
             
+            <?php if ($pdInfoOnly): ?>
+            <?php if ($canManageInfoscreen): ?>
+            <a href="infoscreen_manage.php" class="menu-card navigation">
+                <div class="menu-icon">📺</div>
+                <h3>Infoscherm</h3>
+                <p>Berichten, nieuws, weer, huisstijl en schermen</p>
+            </a>
+            <?php endif; ?>
+            <?php else: ?>
             <a href="../index.php" class="menu-card navigation">
                 <div class="menu-icon">👥</div>
                 <h3>Aanmeldscherm</h3>
@@ -449,15 +460,18 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
                 <h3>Overzicht</h3>
                 <p>Live overzicht van alle medewerkers</p>
             </a>
+            <?php endif; ?>
         </div>
         
-        <div class="section-header">👥 Personeelsbeheer</div>
+        <div class="section-header"><?= $pdInfoOnly ? '🔐 Gebruikers' : '👥 Personeelsbeheer' ?></div>
         <div class="menu-grid">
+            <?php if (!$pdInfoOnly): ?>
             <a href="employees_manage.php" class="menu-card employees">
                 <div class="menu-icon">👤</div>
                 <h3>Medewerkers</h3>
                 <p>Beheer medewerkers en hun gegevens</p>
             </a>
+            <?php endif; ?>
             
             <?php if (in_array($userRole, ['admin', 'superadmin', 'user_manager'])): ?>
             <a href="users_manage.php" class="menu-card users">
@@ -467,7 +481,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </a>
             <?php endif; ?>
 
-            <?php if ($canManageBadges): ?>
+            <?php if ($canManageBadges && !$pdInfoOnly): ?>
             <a href="badges_generate.php" class="menu-card badges">
                 <div class="menu-icon">🎫</div>
                 <h3>Badge Generator</h3>
@@ -475,7 +489,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </a>
             <?php endif; ?>
 
-            <?php if ($canBulkActions): ?>
+            <?php if ($canBulkActions && !$pdInfoOnly): ?>
             <a href="bulk_actions.php" class="menu-card bulk">
                 <div class="menu-icon">🌙</div>
                 <h3>Bulk Acties</h3>
@@ -485,9 +499,10 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
         </div>
         
         <?php if (in_array($userRole, ['admin', 'superadmin'])): ?>
-        <div class="section-header">🏢 Bezoekers & Locaties</div>
+        <div class="section-header"><?= $pdInfoOnly ? '📍 Locaties' : '🏢 Bezoekers & Locaties' ?></div>
         <div class="menu-grid">
-            <?php if (hasFeature('visitor_management')): ?>
+            <?php if ($pdInfoOnly): ?>
+            <?php elseif (hasFeature('visitor_management')): ?>
             <a href="visitors_manage.php" class="menu-card visitors">
                 <div class="menu-icon">🎫</div>
                 <h3>Bezoekers</h3>
@@ -531,7 +546,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </a>
             <?php endif; ?>
 
-            <?php if ($canManageDepartments): ?>
+            <?php if ($canManageDepartments && !$pdInfoOnly): ?>
             <a href="afdelingen_manage.php" class="menu-card departments">
                 <div class="menu-icon">🏢</div>
                 <h3>Afdelingen</h3>
@@ -539,7 +554,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </a>
             <?php endif; ?>
 
-            <?php if ($canManageDepartmentsOrder): ?>
+            <?php if ($canManageDepartmentsOrder && !$pdInfoOnly): ?>
             <a href="afdelingen_order.php" class="menu-card departments">
                 <div class="menu-icon">🔢</div>
                 <h3>Afdelingen Volgorde</h3>
@@ -564,7 +579,8 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </a>
             <?php endif; ?>
 
-            <?php if ($canManageKiosk && hasFeature('kiosk_mode')): ?>
+            <?php if ($pdInfoOnly): ?>
+            <?php elseif ($canManageKiosk && hasFeature('kiosk_mode')): ?>
             <a href="kiosk_tokens_manage.php" class="menu-card config">
                 <div class="menu-icon">🖥️</div>
                 <h3>Kiosk Tokens</h3>
@@ -578,7 +594,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </div>
             <?php endif; ?>
 
-            <?php if ($canManageInfoscreen): ?>
+            <?php if ($canManageInfoscreen && !$pdInfoOnly): ?>
             <a href="infoscreen_manage.php" class="menu-card config">
                 <div class="menu-icon">📺</div>
                 <h3>Infoscherm</h3>
@@ -602,7 +618,7 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
             </a>
             <?php endif; ?>
 
-            <?php if ($canManageSubstatus): ?>
+            <?php if ($canManageSubstatus && !$pdInfoOnly): ?>
             <a href="substatus_date_settings.php" class="menu-card config">
                 <div class="menu-icon">📅</div>
                 <h3>Sub-Status Datum Settings</h3>

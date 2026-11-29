@@ -75,7 +75,9 @@ Klik op **Database tabellen aanmaken**. De wizard maakt alle tabellen aan. Besta
 
 ## 6. Beheerder
 
-Maak het eerste beheerdersaccount aan: gebruikersnaam, weergavenaam, e-mailadres en een wachtwoord van minimaal 8 tekens (twee keer). Klik op **Account aanmaken**. Dit account krijgt de rol **SuperAdmin**.
+Kies eerst de **uitvoering**: **PeopleDisplay — aanmelden + infoscherm** (medewerkers checken in en uit, met het infoscherm erbij) of **Alleen infoscherm** (narrowcasting: berichten, nieuws, weer en huisstijl op tv-schermen, zonder medewerkers en aanmeldscherm). Je kunt dit later wijzigen bij Systeemconfiguratie.
+
+Maak daarna het eerste beheerdersaccount aan: gebruikersnaam, weergavenaam, e-mailadres en een wachtwoord van minimaal 8 tekens (twee keer). Klik op **Account aanmaken**. Dit account krijgt de rol **SuperAdmin**.
 
 ![Stap 6: beheerdersaccount](../images/install-6-beheerder.png)
 

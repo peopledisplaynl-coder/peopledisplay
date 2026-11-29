@@ -52,6 +52,7 @@ $userFeatures = json_decode((string)($user['features'] ?? ''), true);
 require_once __DIR__ . '/includes/infoscreen.php';
 $infoscreenScope = pd_infoscreen_scope($db, (int)$_SESSION['user_id']);
 $isInfoscreenEditor = $infoscreenScope !== null;
+$pdInfoOnly = pd_infoscreen_only($db); // Edition "Alleen infoscherm" (2.11.0)
 $infoscreenCardText = $isInfoscreenEditor
     ? ucfirst(implode(', ', array_map(fn($k) => mb_strtolower(preg_replace('/^\S+\s/u', '', PD_IS_RIGHTS[$k][0])), array_keys(array_filter($infoscreenScope['rights'])))))
       . ($infoscreenScope['all'] ? ' — alle locaties' : ' — ' . (count($infoscreenScope['locations']) === 1 ? $infoscreenScope['locations'][0] : count($infoscreenScope['locations']) . ' locaties'))
@@ -196,6 +197,7 @@ $infoscreenCardText = $isInfoscreenEditor
         </div>
         
         <div class="menu-grid">
+            <?php if (!$pdInfoOnly): ?>
             <a href="index.php" class="menu-card primary">
                 <div class="menu-card-icon">📱</div>
                 <div class="menu-card-title">Aanmeldscherm</div>
@@ -211,6 +213,7 @@ $infoscreenCardText = $isInfoscreenEditor
                     Bekijk alle medewerkers en hun status
                 </div>
             </a>
+            <?php endif; ?>
             
             <a href="user/profile.php" class="menu-card">
                 <div class="menu-card-icon">⚙️</div>
@@ -220,7 +223,7 @@ $infoscreenCardText = $isInfoscreenEditor
                 </div>
             </a>
             
-            <?php if ($canUseScanner): ?>
+            <?php if ($canUseScanner && !$pdInfoOnly): ?>
             <a href="scan.php" class="menu-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
                 <div class="menu-card-icon">📷</div>
                 <div class="menu-card-title">QR/Barcode Scanner</div>

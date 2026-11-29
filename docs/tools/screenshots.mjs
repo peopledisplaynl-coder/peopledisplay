@@ -331,10 +331,46 @@ shot('infoscherm-jarig', async () => {
   await p.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect && a.effect.target && a.effect.target.id === 'ticker-track') a.pause(); }));
   await save('infoscherm-jarig', p);
 });
+// Screens as devices (2.11.0): a tv without an account opens scherm.php, the code is entered at Schermen.
+// This is also the end-to-end check of pairing: the device must end up on the infoscreen.
+let pairedDevice = null;
+async function pairDevice() {
+  if (pairedDevice) return pairedDevice;
+  const ctx = await browser.newContext({ viewport: SCREEN, deviceScaleFactor: 1, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' });
+  await offlineCdn(ctx);
+  const tv = await ctx.newPage();
+  tv.on('pageerror', (e) => problems.push(`${tv.url()}: ${e.message}`));
+  await open(tv, 'scherm.php', 600);
+  const code = (await tv.locator('#code').textContent()).trim();
+  if (!/^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(code)) throw new Error(`scherm.php shows no pairing code: "${code}"`);
+  await save('scherm-koppelcode', tv);
+  const admin = await pageFor('admin');
+  await open(admin, 'admin/infoscreen_manage.php?tab=schermen', 400);
+  await admin.fill('form.dev-pair input[name=code]', code.toLowerCase().replace('-', ''));
+  await admin.fill('form.dev-pair input[name=name]', 'Tv centrale hal');
+  const all = admin.locator('form.dev-pair input[name=locations_all]');
+  if (await all.count() && await all.isChecked()) await all.uncheck();
+  await admin.locator('form.dev-pair input[name="locations[]"]').first().check();
+  await Promise.all([admin.waitForNavigation(), admin.click('form.dev-pair button[type=submit]')]);
+  if (!(await admin.content()).includes('is gekoppeld')) throw new Error('pairing was not confirmed on the Schermen tab');
+  await tv.waitForURL(/infoscherm\.php/, { timeout: 15000 });
+  await tv.waitForTimeout(2500);
+  pairedDevice = tv;
+  return tv;
+}
+shot('scherm-koppelcode', async () => { await pairDevice(); });
+shot('infoscherm-apparaten', async () => {
+  const tv = await pairDevice();
+  await open(tv, 'infoscherm.php', 2500); // after a reload the device still shows the infoscreen
+  if (!(await tv.locator('#stage').count())) throw new Error('paired device does not show the infoscreen');
+  const p = await pageFor('admin');
+  await open(p, 'admin/infoscreen_manage.php?tab=schermen', 800);
+  await save('infoscherm-apparaten', p, { selector: '.panel:has(.dev-pair)', pad: 0 });
+});
 shot('infoscherm-schermen', async () => {
   const p = await pageFor('admin');
   await open(p, 'admin/infoscreen_manage.php?tab=schermen', 800);
-  await save('infoscherm-schermen', p, { selector: 'form table', pad: 12 });
+  await save('infoscherm-schermen', p, { selector: 'form:has(input[value=save_screens]) table', pad: 12 });
 });
 shot('infoscherm-huisstijl', async () => {
   const p = await pageFor('admin', { width: 1366, height: 900 });

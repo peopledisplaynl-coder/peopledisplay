@@ -227,6 +227,15 @@ Via **Systeemconfiguratie** geef je de drie extra knoppen een naam (standaard PA
 
 ![Systeemconfiguratie](../images/systeemconfiguratie.png)
 
+## Uitvoering
+
+Bovenaan **Systeemconfiguratie** kiest de **SuperAdmin** de uitvoering van PeopleDisplay:
+
+- **PeopleDisplay (aanmelden + infoscherm)** — alles: aanmeldscherm, overzicht, medewerkers, bezoekers, badges, BHV en het infoscherm. Elke installatie van vóór versie 2.11 heeft deze uitvoering.
+- **Alleen infoscherm** — narrowcasting voor bijvoorbeeld een praktijk, winkel of restaurant. Het aanmeldscherm, medewerkers, bezoekers, badges, afdelingen, kiosk tokens, extra knoppen, BHV en verjaardagen verdwijnen uit de menu's. Gebruikers, locaties, het infoscherm en het systeembeheer blijven.
+
+Wisselen kan altijd: er wordt niets verwijderd, alleen getoond of verborgen. De keuze wordt ook gevraagd tijdens de installatie.
+
 ## Datum en tijd bij extra knoppen
 
 Via **Sub-Status Datum Settings** bepaal je per extra knop of PeopleDisplay vraagt **tot wanneer** de status geldt. De status wordt op dat moment automatisch teruggezet (via de cronjob). Bovenaan zie je hoeveel statussen een einddatum hebben, nog actief zijn of verlopen zijn.
@@ -424,7 +433,30 @@ Welke huisstijl een scherm gebruikt: een scherm met **één locatie** krijgt de 
 
 ## Schermen
 
-Elk scherm (tv, kiosk of tablet) is een gebruikersaccount. Op het tabblad **Schermen** zie je per account de **locaties** en kies je wat het scherm toont: **Google Slides**, **Infoscherm** of **Slides + infoscherm** (de presentatie groot in beeld, met het weer, de mededelingen en de nieuwsbalk eromheen). Dezelfde keuze staat ook bij de gebruiker op het tabblad *Presentatie*.
+Er zijn twee soorten schermen:
+
+- **📺 Gekoppeld scherm** — een tv, mediaspeler, Raspberry Pi of tablet die alleen het infoscherm toont. Zo'n scherm heeft geen account en geen wachtwoord: je koppelt het met een code.
+- **🖥️ Schermaccount** — een kiosk of aanmeldscherm met een gebruikersaccount, zoals tot nu toe. Bestaande schermaccounts blijven gewoon werken.
+
+### Een scherm koppelen
+
+1. Open op het scherm in de browser het adres `https://<jouw-domein>/scherm.php`. Er verschijnt een grote code van zes tekens, bijvoorbeeld `6SB-REM`. De code is 15 minuten geldig en vernieuwt zichzelf.
+2. Ga op een computer of telefoon naar **Infoscherm › Schermen**. Vul bij **📺 Gekoppelde schermen** de code in, geef het scherm een naam (bijvoorbeeld *Tv hal* of *Wachtkamer*) en kies de locaties.
+3. Klik op **🔗 Scherm koppelen**. Binnen enkele seconden toont het scherm het infoscherm. Het blijft gekoppeld, ook na een herstart van het scherm.
+
+![Een scherm toont zijn koppelcode](../images/scherm-koppelcode.png)
+
+In de lijst zie je per gekoppeld scherm de locaties, of het **🟢 Online** is (gegevens opgehaald in de laatste 12 minuten), wanneer het voor het laatst gezien is en op welk soort speler het draait. Per scherm kies je de **Huisstijl** en (in de volledige uitvoering) **Vandaag jarig** en **BHV aanwezig**; klik daarna op **Opslaan**. Met **✏️ Bewerken** wijzig je de naam en de locaties, met **👁️ Voorbeeld** zie je wat het scherm toont en met **🔌 Ontkoppelen** haal je het scherm weg: het toont dan weer een nieuwe koppelcode.
+
+![Gekoppelde schermen op het tabblad Schermen](../images/infoscherm-apparaten.png)
+
+Iemand met het recht *Schermen* kan schermen koppelen voor zijn eigen locaties en ziet alleen de gekoppelde schermen van die locaties.
+
+> **Tip** — Zet de browser van het scherm op volledig scherm (F11 of de kioskmodus van de speler) en stel hem in om bij het opstarten `scherm.php` te openen. Een gekoppeld scherm gaat dan na een stroomstoring vanzelf verder.
+
+### Schermaccounts
+
+Een schermaccount (tv, kiosk of tablet) is een gebruikersaccount. Op het tabblad **Schermen** zie je per account de **locaties** en kies je wat het scherm toont: **Google Slides**, **Infoscherm** of **Slides + infoscherm** (de presentatie groot in beeld, met het weer, de mededelingen en de nieuwsbalk eromheen). Dezelfde keuze staat ook bij de gebruiker op het tabblad *Presentatie*.
 
 **Welke inhoud een scherm toont, bepalen de locaties van het account** (Gebruikers › Features › *Zichtbare locaties*, in te stellen door de beheerder). Staat er geen locatie aangevinkt, dan staat er **🌐 Alle locaties** en toont het scherm alles. Iemand met het recht *Schermen* ziet alleen de schermen van zijn eigen locaties en kan hun locaties niet wijzigen.
 
@@ -444,7 +476,7 @@ Met **👁️ Voorbeeld** achter een account zie je in een nieuw venster precies
 ![Het tabblad Schermen met een voorbeeldknop per scherm](../images/infoscherm-schermen.png)
 
 - **Op een aanraakscherm met medewerkerskaarten** verschijnt het infoscherm na de ingestelde tijd zonder aanraking (vinkje *Automatisch tonen*). Aanraken sluit het weer.
-- **Een scherm dat alleen het infoscherm toont** (een tv in de hal): log op dat scherm in met het schermaccount, vink *Blijf ingelogd* aan en open `infoscherm.php`. Met een kiosk token opent het scherm zichzelf, ook na een herstart: voeg dan `&page=infoscherm` toe aan de token-URL. Het tabblad toont de volledige adressen.
+- **Een schermaccount dat alleen het infoscherm toont** (een tv in de hal): koppel het scherm liever met een code (zie hierboven). Met een account: log op dat scherm in met het schermaccount, vink *Blijf ingelogd* aan en open `infoscherm.php`. Met een kiosk token opent het scherm zichzelf, ook na een herstart: voeg dan `&page=infoscherm` toe aan de token-URL. Het tabblad toont de volledige adressen.
 
 Het infoscherm haalt elke 5 minuten nieuwe gegevens op, blijft bij een korte internetstoring het laatste tonen en laadt zichzelf opnieuw na een update.
 

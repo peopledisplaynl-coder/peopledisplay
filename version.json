@@ -1,12 +1,22 @@
 {
-    "version": "2.10.1",
+    "version": "2.11.0",
     "critical": false,
-    "message": "Het infoscherm gaat nu verder waar het was, zodat alle dia's aan bod komen; of kies een willekeurige volgorde.",
+    "message": "Koppel een tv met een code aan het infoscherm, zonder account. En nieuw: de uitvoering Alleen infoscherm.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-11-28",
     "changelog": [
+        {
+            "version": "2.11.0",
+            "date": "2026-11-28",
+            "changes": [
+                "Nieuw: een tv, mediaspeler of tablet koppelen zonder gebruikersaccount. Open op het scherm /scherm.php, er verschijnt een code; vul die in bij Infoscherm > Schermen, geef het scherm een naam en kies de locaties. Het scherm blijft gekoppeld, ook na een herstart",
+                "Nieuw: bij Infoscherm > Schermen een lijst met gekoppelde schermen: online of offline, laatst gezien, soort speler, huisstijl, jarig en BHV per scherm, voorbeeld, bewerken en ontkoppelen",
+                "Nieuw: de uitvoering Alleen infoscherm, voor bijvoorbeeld een praktijk, winkel of restaurant. Te kiezen bij de installatie of door de SuperAdmin bij Systeemconfiguratie. Het aanmeldscherm, medewerkers, bezoekers, badges en BHV verdwijnen dan uit de menu's; er wordt niets verwijderd",
+                "Ongewijzigd: bestaande installaties blijven de volledige uitvoering en bestaande schermaccounts werken zoals voorheen"
+            ]
+        },
         {
             "version": "2.10.1",
             "date": "2026-11-28",

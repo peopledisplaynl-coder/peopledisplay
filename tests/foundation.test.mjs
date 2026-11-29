@@ -188,6 +188,7 @@ test('every API script checks the login, except the few that are public on purpo
     'admin/api/changelog.php',           // public version history
     'api/infoscreen_push.php',           // infoscreen Berichten-API: own key per connection (checked below)
     'api/infoscreen_teams.php',          // Teams outgoing webhook: HMAC signature (checked below)
+    'api/screen_pair.php',               // pairing status of this browser's own device cookie only (checked below)
   ];
   const isApi = (f) => /^(api|admin\/api)\/[^/]+\.php$/.test(f);
   const hasCheck = (text) => /requireAuth\(|requireAdmin\(|\$_SESSION\[\s*['"](user_id|role)['"]\s*\]/.test(text);
@@ -446,5 +447,36 @@ test('manuals: every screenshot exists, and Dutch and English use the same ones'
   for (const [nl, en] of pairs) {
     for (const img of images(nl)) assert.ok(existsSync(join(ROOT, 'docs', 'images', img)), `${nl}: missing docs/images/${img}`);
     assert.deepEqual(images(en), images(nl), `${en} and ${nl} should show the same screenshots in the same order`);
+  }
+});
+
+test('screens as devices (2.11.0): pairing cookie, device API and management', () => {
+  const pair = read('api/screen_pair.php');
+  assert.match(pair, /pd_dev_current\(|pd_dev_token_from_cookie\(/, 'screen_pair.php only reads the own device cookie');
+  assert.doesNotMatch(pair, /\$_GET\[|\$_POST\[/, 'screen_pair.php takes no input: nobody can ask about another device');
+  const dev = read('includes/infoscreen_devices.php');
+  assert.match(dev, /hash\('sha256'/, 'device tokens are stored hashed');
+  assert.match(dev, /'httponly'\s*=>\s*true/, 'device cookie is httponly');
+  const api = read('api/infoscreen_data.php');
+  assert.match(api, /pd_dev_active\(\$db\)/, 'the screen data API accepts a paired device');
+  assert.match(api, /pd_infoscreen_scope_can\(\$scope, 'screens'\)[\s\S]*sees_screen/, 'device preview needs the right Schermen within the own locations');
+  const manage = read('admin/infoscreen_manage.php');
+  for (const action of ['pair_device', 'update_device', 'save_devices']) {
+    assert.match(manage, new RegExp(`case '${action}':[\\s\\S]{0,200}\\$need\\('screens'`), `${action} needs the right Schermen`);
+  }
+  assert.match(manage, /\$loadDevice = function[\s\S]*pd_infoscreen_scope_sees_screen/, 'devices outside the own locations cannot be changed');
+  assert.ok(existsSync(join(ROOT, 'scherm.php')), 'scherm.php exists');
+  assert.match(read('install.sql'), /CREATE TABLE IF NOT EXISTS `infoscreen_devices`/);
+});
+
+test('edition (2.11.0): installer choice, SuperAdmin switch, existing installs stay full', () => {
+  assert.match(read('includes/migrations.php'), /'edition'\s*=>\s*"VARCHAR\(20\) NOT NULL DEFAULT 'full'/);
+  assert.match(read('install.sql'), /`edition`\s+varchar\(20\)\s+NOT NULL DEFAULT 'full'/);
+  assert.match(read('install.php'), /name="edition" value="infoscreen"/);
+  assert.match(read('install.php'), /UPDATE config SET edition = \?/);
+  const cfg = read('admin/config_manage.php');
+  assert.match(cfg, /\$isSuperAdmin && pd_infoscreen_csrf_ok/, 'only a SuperAdmin with a valid form token changes the edition');
+  for (const f of ['admin/dashboard.php', 'frontpage.php', 'index.php', 'includes/security.php']) {
+    assert.match(read(f), /pd_infoscreen_only\(\$db\)/, `${f} knows the edition`);
   }
 });

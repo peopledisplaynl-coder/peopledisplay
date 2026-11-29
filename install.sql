@@ -8,7 +8,7 @@
 -- Run this script ONCE during installation.
 -- All statements use IF NOT EXISTS — safe to re-run.
 --
--- Tables: 42
+-- Tables: 43
 --
 -- Single source: edit THIS file (repository root). install/sql/install.sql
 -- is an exact copy for the install wizard — run `npm run sync-sql` after editing.
@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS `config` (
   `license_notes`                       text                                                  DEFAULT NULL,
   `continuity_unlocked`                 tinyint(1)                                            NOT NULL DEFAULT 0 COMMENT 'Domeincheck permanent uitgeschakeld via continuity-sleutel',
   `continuity_unlocked_at`              datetime                                              DEFAULT NULL,
+  `edition`                             varchar(20)                                           NOT NULL DEFAULT 'full' COMMENT 'full = aanmelden + infoscherm, infoscreen = alleen infoscherm (2.11.0)',
   `eula_accepted`                       tinyint(1)                                            DEFAULT 0,
   `eula_accepted_at`                    datetime                                              DEFAULT NULL,
   `eula_version`                        varchar(10)                                           DEFAULT '1.0',
@@ -840,6 +841,33 @@ CREATE TABLE IF NOT EXISTS `infoscreen_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- TABLE: infoscreen_devices
+-- Infoscherm: schermen als apparaten, gekoppeld met een koppelcode (2.11.0)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `infoscreen_devices` (
+  `id`              int(11)      NOT NULL AUTO_INCREMENT,
+  `name`            varchar(100) DEFAULT NULL,
+  `token_hash`      char(64)     NOT NULL COMMENT 'SHA-256 van het geheim in de cookie van het scherm',
+  `status`          varchar(10)  NOT NULL DEFAULT 'pending' COMMENT 'pending = wacht op koppelcode, active = gekoppeld',
+  `pair_code`       varchar(8)   DEFAULT NULL,
+  `pair_expires_at` datetime     DEFAULT NULL,
+  `locations`       text         DEFAULT NULL COMMENT 'JSON-lijst van locaties, NULL = alle locaties',
+  `brand`           varchar(100) DEFAULT NULL COMMENT 'NULL = automatisch, leeg = organisatie, anders een locatie',
+  `parts`           text         DEFAULT NULL COMMENT 'JSON: birthdays/bhv on/off per scherm',
+  `created_ip`      varchar(45)  DEFAULT NULL,
+  `paired_by`       int(11)      DEFAULT NULL,
+  `paired_at`       datetime     DEFAULT NULL,
+  `last_seen_at`    datetime     DEFAULT NULL,
+  `last_ip`         varchar(45)  DEFAULT NULL,
+  `user_agent`      varchar(255) DEFAULT NULL,
+  `created_at`      datetime     NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_token` (`token_hash`),
+  KEY `idx_pair_code` (`pair_code`),
+  KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- TABLE: infoscreen_branding
 -- Infoscherm: huisstijl van de organisatie (location_name '') en per locatie (2.9.0)
 -- ============================================================
@@ -910,6 +938,6 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================
 -- END OF SCHEMA
--- Tables created: 42
+-- Tables created: 43
 -- Run install.php after this to create your admin account
 -- ============================================================

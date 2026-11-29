@@ -37,6 +37,7 @@ Browser / PWA / kiosk screen
 | `index.php` + `app.js`, `style.css` | the card check-in screen (IN/OUT, sub-status, location pin, filters, sort, zoom, BHV) |
 | `inuitbord.php` | IN/UIT board display mode (two columns, auto-refresh) |
 | `infoscherm.php` | Infoscreen: own messages, news slides, weather, clock and a headline ticker; `?embed=1` inside the idle overlay of `index.php`, combined mode shows Google Slides in the main area |
+| `scherm.php` | pairing page for a screen without an account (2.11.0): shows a code, polls `api/screen_pair.php`, goes to `infoscherm.php` once paired |
 | `infoscherm_berichten.php` | infoscreen messages for editors (users with the feature `infoscreenEditor`): only for their own locations; admins with *Infoscherm beheren* may use all |
 | `overzicht.php` + `overzicht.js` | presence overview |
 | `scan.php` | badge/QR scan check-in |
@@ -95,7 +96,8 @@ All return JSON and check the session/role themselves.
 | `process_scan.php` | badge scans |
 | `generate_badges.php`, `generate_badge_png.php` | badge PDF/PNG |
 | `get_user_presentation.php` | presentation mode settings (Slides ID, idle seconds, `screen_mode`) |
-| `infoscreen_data.php` | everything the infoscreen shows, filtered for the screen account's locations; fetches due sources after the response. `?as=<user id>` (2.8.0): preview of another screen account, only with the admin feature `manage_infoscreen`; `?loc=<name>` (2.9.0): preview of one location, for managers and for users with an infoscreen right for that location |
+| `infoscreen_data.php` | everything the infoscreen shows, filtered for the screen account's locations; fetches due sources after the response. `?as=<user id>` (2.8.0): preview of another screen account, only with the admin feature `manage_infoscreen`; `?loc=<name>` (2.9.0): preview of one location, for managers and for users with an infoscreen right for that location. Without a session it accepts a paired device cookie (2.11.0); `?dev=<id>`: preview of a paired device, with the right Schermen within the own locations |
+| `screen_pair.php` | pairing status (`pending`, `active`, `expired`, `none`) of this browser's own device cookie only; no input (2.11.0) |
 | `infoscreen_push.php` | Berichten-API: other systems post, update, list or delete messages with a connection key (Bearer / X-Api-Key), no session |
 | `infoscreen_teams.php` | Teams outgoing webhook (`?k=<id>`): HMAC-signed channel messages become infoscreen messages; replies in the channel |
 | `get_todays_visitors.php`, `get_visitors_inside.php`, `visitor_checkin.php`, `visitor_checkout.php` | visitors |
@@ -227,6 +229,21 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   locations are (accounts without locations = all, only for all-location users). The admin right
   `manage_infoscreen` is gone from the Rechten tab; `infoscherm_berichten.php` redirects.
   `pd_infoscreen_screen_accounts()` / `pd_infoscreen_screens_showing()` give the 📺 counts.
+- **Screens as devices (2.11.0).** `includes/infoscreen_devices.php`, table `infoscreen_devices`. A tv opens
+  `scherm.php`: `pd_dev_start()` creates a pending row with a random token (cookie `pd_screen`, httponly,
+  5 years; only its SHA-256 is stored) and a 6-character code (no 0/O/1/I, valid 15 minutes, at most 20
+  pending codes per IP per hour). On the Schermen tab a user with the right `screens` enters the code
+  (`pd_dev_pair()`), a name and locations within their own scope. `api/infoscreen_data.php` then serves
+  the device (`pd_dev_active()`, `pd_dev_screen_args()`: `locations` NULL = all, `brand` NULL = automatic,
+  `parts` like `infoscreenParts`) and records `last_seen_at` (online = seen in the last 12 minutes).
+  Unpairing deletes the row; the screen gets a 401, goes to `scherm.php` and shows a new code.
+  Devices count in the 📺 numbers (`pd_infoscreen_screen_accounts()`, key `dev<id>`).
+- **Edition (2.11.0).** `includes/edition.php`, `config.edition` = `full` (default, every existing install)
+  or `infoscreen`. Chosen in `install.php` step 6, changed by a SuperAdmin in `config_manage.php`.
+  `pd_infoscreen_only()` hides check-in, overview, employees, badges, bulk, visitors, departments,
+  kiosk tokens, substatus and the extra buttons in `admin/dashboard.php` and `frontpage.php`;
+  `index.php` and `pd_post_login_target()` never send anyone to the check-in screen; BHV and
+  birthdays are off on every screen. Nothing is deleted, so switching back is safe.
 - **Image placement (2.9.0).** `infoscreen_messages.image_layout` (left, right, top, full),
   `image_fit` (cover, contain) and `image_size` (30-70 %); a message without text always shows its
   image across the whole slide.

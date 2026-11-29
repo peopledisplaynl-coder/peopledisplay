@@ -40,6 +40,12 @@ if (!isset($_SESSION['user_id'])) {
     header('Location: login.php');
     exit;
 }
+// Edition "Alleen infoscherm" (2.11.0): no check-in screen; screen accounts go to the infoscreen
+require_once __DIR__ . '/includes/edition.php';
+if (pd_infoscreen_only($db)) {
+    header('Location: ' . (in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true) ? 'admin/dashboard.php' : 'frontpage.php'));
+    exit;
+}
 
 // IN/UIT bord redirect — leest inuitBord uit users.features JSON
 $_stmtIB = $db->prepare("SELECT features FROM users WHERE id = ? LIMIT 1");

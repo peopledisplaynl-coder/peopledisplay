@@ -218,6 +218,8 @@ if ($postedStep === 6) {
     $adminPass2   = $_POST['admin_password2'] ?? '';
     $adminEmail   = trim($_POST['admin_email']   ?? '');
     $adminDisplay = trim($_POST['admin_display'] ?? $adminUser);
+    // Edition (2.11.0): full PeopleDisplay or only the infoscreen (narrowcasting)
+    $edition      = ($_POST['edition'] ?? 'full') === 'infoscreen' ? 'infoscreen' : 'full';
 
     if (empty($adminUser) || empty($adminPass)) {
         $errors[] = 'Gebruikersnaam en wachtwoord zijn verplicht.';
@@ -249,6 +251,11 @@ if ($postedStep === 6) {
                 ");
                 $stmt->execute([$adminUser, $hash, $adminDisplay ?: $adminUser, $adminEmail ?: null]);
                 $success[] = "Admin account '{$adminUser}' aangemaakt.";
+            }
+            try {
+                $pdo->prepare("UPDATE config SET edition = ? WHERE id = 1")->execute([$edition]);
+            } catch (PDOException $e) {
+                error_log('[PD Install] Edition not saved: ' . $e->getMessage()); // can be changed later in Systeemconfiguratie
             }
             $_SESSION['pd_install']['admin_username'] = $adminUser;
             $step = 7;
@@ -391,6 +398,10 @@ body { font-family: Arial, Helvetica, sans-serif; background: #eef2f7; min-heigh
 .alert-success { background: #f0fff4; border: 1px solid #68d391; color: #22543d; }
 .alert-info    { background: #ebf8ff; border: 1px solid #63b3ed; color: #2a4365; }
 .form-group { margin-bottom: 18px; }
+.edition-opt { display: flex !important; gap: 10px; align-items: flex-start; font-weight: 400 !important; border: 2px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+.edition-opt:has(input:checked) { border-color: #667eea; background: #f5f7ff; }
+.edition-opt input { margin-top: 3px; }
+.edition-opt small { color: #718096; }
 .form-group label { display: block; font-weight: 600; color: #4a5568; margin-bottom: 6px; font-size: 14px; }
 .form-group input[type="text"],
 .form-group input[type="password"],
@@ -734,6 +745,15 @@ pre { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; paddin
 
         <form method="POST" action="install.php">
             <input type="hidden" name="step" value="6">
+            <div class="form-group">
+                <label>Uitvoering</label>
+                <?php $edSel = ($_POST['edition'] ?? 'full') === 'infoscreen' ? 'infoscreen' : 'full'; ?>
+                <label class="edition-opt"><input type="radio" name="edition" value="full" <?php echo $edSel === 'full' ? 'checked' : ''; ?>>
+                    <span><strong>PeopleDisplay — aanmelden + infoscherm</strong><br><small>Medewerkers checken in en uit (aanmeldscherm, overzicht, bezoekers, badges, BHV) en u toont berichten op schermen.</small></span></label>
+                <label class="edition-opt"><input type="radio" name="edition" value="infoscreen" <?php echo $edSel === 'infoscreen' ? 'checked' : ''; ?>>
+                    <span><strong>Alleen infoscherm</strong><br><small>Narrowcasting voor bijvoorbeeld een praktijk, winkel of restaurant: berichten, nieuws, weer, agenda en huisstijl op tv-schermen. Zonder medewerkers en aanmeldscherm.</small></span></label>
+                <div class="form-hint">Later te wijzigen bij Beheer › Systeemconfiguratie.</div>
+            </div>
             <div class="form-group">
                 <label>Gebruikersnaam</label>
                 <input type="text" name="admin_username" value="<?php echo htmlspecialchars($_POST['admin_username'] ?? 'admin'); ?>" required>

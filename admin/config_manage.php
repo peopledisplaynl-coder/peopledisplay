@@ -23,9 +23,21 @@ require_once __DIR__ . '/../includes/version.php';
 require_once __DIR__ . '/auth_helper.php';
 requireAdmin();
 requireAdminFeature('manage_system_config');
+require_once __DIR__ . '/../includes/infoscreen.php'; // edition + csrf helpers
 
 $message = '';
 $justSaved = false;
+$isSuperAdmin = ($_SESSION['role'] ?? '') === 'superadmin';
+
+// Edition (2.11.0): SuperAdmin only. Nothing is deleted, the modules are only shown or hidden.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edition'])) {
+    if ($isSuperAdmin && pd_infoscreen_csrf_ok($_POST['csrf'] ?? null) && pd_edition_set($db, (string)$_POST['edition'])) {
+        header('Location: config_manage.php?edition_saved=1');
+    } else {
+        header('Location: config_manage.php?edition_error=1');
+    }
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -111,6 +123,29 @@ $config = $stmt->fetch(PDO::FETCH_ASSOC);
             <div class="message">✅ Configuratie opgeslagen!</div>
         <?php endif; ?>
         
+        <?php if (isset($_GET['edition_saved'])): ?>
+            <div class="message">✅ Uitvoering opgeslagen.</div>
+        <?php elseif (isset($_GET['edition_error'])): ?>
+            <div class="message" style="background:#fed7d7;color:#742a2a">De uitvoering kon niet worden opgeslagen.</div>
+        <?php endif; ?>
+
+        <?php if ($isSuperAdmin): $curEdition = pd_edition($db); ?>
+        <form method="POST" class="form-box">
+            <h3>🧩 Uitvoering</h3>
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars(pd_infoscreen_csrf_token()) ?>">
+            <?php foreach (PD_EDITIONS as $key => [$label, $desc]): ?>
+            <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;cursor:pointer">
+                <input type="radio" name="edition" value="<?= $key ?>" <?= $curEdition === $key ? 'checked' : '' ?> style="margin-top:3px">
+                <span><strong><?= htmlspecialchars($label) ?></strong><br><small style="color:#4a5568"><?= htmlspecialchars($desc) ?></small></span>
+            </label>
+            <?php endforeach; ?>
+            <div class="info-box">Bij „Alleen infoscherm” verdwijnen het aanmeldscherm, medewerkers, bezoekers, badges en BHV uit de menu's.
+                Er wordt niets verwijderd: terugzetten maakt alles weer zichtbaar.</div>
+            <button type="submit" class="btn">💾 Uitvoering opslaan</button>
+        </form>
+        <?php endif; ?>
+
+        <?php if (!pd_infoscreen_only($db)): ?>
         <form method="POST">
             
             <div class="form-box">
@@ -147,6 +182,7 @@ $config = $stmt->fetch(PDO::FETCH_ASSOC);
             
             <button type="submit" class="btn">💾 Configuratie Opslaan</button>
         </form>
+        <?php endif; ?>
     </div>
 </body>
 </html>

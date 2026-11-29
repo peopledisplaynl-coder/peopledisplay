@@ -2,6 +2,13 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.11.0 — 2026-11-28
+
+- Nieuw: een tv, mediaspeler of tablet koppelen zonder gebruikersaccount. Open op het scherm /scherm.php, er verschijnt een code; vul die in bij Infoscherm > Schermen, geef het scherm een naam en kies de locaties. Het scherm blijft gekoppeld, ook na een herstart
+- Nieuw: bij Infoscherm > Schermen een lijst met gekoppelde schermen: online of offline, laatst gezien, soort speler, huisstijl, jarig en BHV per scherm, voorbeeld, bewerken en ontkoppelen
+- Nieuw: de uitvoering Alleen infoscherm, voor bijvoorbeeld een praktijk, winkel of restaurant. Te kiezen bij de installatie of door de SuperAdmin bij Systeemconfiguratie. Het aanmeldscherm, medewerkers, bezoekers, badges en BHV verdwijnen dan uit de menu's; er wordt niets verwijderd
+- Ongewijzigd: bestaande installaties blijven de volledige uitvoering en bestaande schermaccounts werken zoals voorheen
+
 ## v2.10.1 — 2026-11-28
 
 - Verbeterd: het infoscherm gaat verder waar het de vorige keer was. Een kiosk opent het infoscherm na elke aanmelding opnieuw; voorheen begon het dan steeds bij de eerste dia, zodat de rest zelden in beeld kwam

@@ -77,7 +77,9 @@ Click **Database tabellen aanmaken** (create database tables). The wizard create
 
 ## 6. Admin
 
-Create the first administrator account: username, display name, email address and a password of at least 8 characters (twice). Click **Account aanmaken** (create account). This account gets the **SuperAdmin** role.
+First choose the **edition**: **PeopleDisplay — aanmelden + infoscherm** (staff check in and out, with the infoscreen) or **Alleen infoscherm** (infoscreen only: messages, news, weather and house style on TV screens, without staff and check-in screen). You can change this later under Systeemconfiguratie.
+
+Then create the first administrator account: username, display name, email address and a password of at least 8 characters (twice). Click **Account aanmaken** (create account). This account gets the **SuperAdmin** role.
 
 ![Step 6: administrator account](../images/install-6-beheerder.png)
 

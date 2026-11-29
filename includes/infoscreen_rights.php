@@ -140,6 +140,12 @@ function pd_infoscreen_screen_accounts(PDO $db): array
         $locs = is_array($f['locations'] ?? null) ? array_values(array_filter(array_map('strval', $f['locations']), fn($l) => $l !== '')) : [];
         $out[] = ['id' => (int)$u['id'], 'name' => $u['display_name'] ?: $u['username'], 'locations' => $locs];
     }
+    // Paired devices (2.11.0)
+    if (function_exists('pd_dev_list')) {
+        foreach (pd_dev_list($db) as $d) {
+            $out[] = ['id' => 'dev' . $d['id'], 'name' => '📺 ' . ($d['name'] ?: 'Scherm ' . $d['id']), 'locations' => pd_infoscreen_locs($d['locations'])];
+        }
+    }
     return $out;
 }
 

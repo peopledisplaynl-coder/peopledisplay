@@ -95,6 +95,13 @@ $loadSource = function (int $id) use ($db, $scope, $canItem, $sourceRight, $sour
     }
     return $src;
 };
+$loadDevice = function (int $id) use ($db, $scope): array {
+    $st = $db->prepare("SELECT * FROM infoscreen_devices WHERE id = ? AND status = 'active'");
+    $st->execute([$id]);
+    $dev = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$dev || !pd_infoscreen_scope_sees_screen($scope, pd_infoscreen_locs($dev['locations']))) throw new RuntimeException('Dit scherm bestaat niet (meer) of valt buiten uw locaties.');
+    return $dev;
+};
 $loadMessage = function (int $id) use ($db, $canItem): array {
     $stmt = $db->prepare("SELECT * FROM infoscreen_messages WHERE id = ?");
     $stmt->execute([$id]);
@@ -378,6 +385,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $featSave->execute([json_encode($feat, JSON_UNESCAPED_UNICODE), (int)$userId]);
                 }
                 pd_is_redirect('schermen', 'Schermen opgeslagen. Een scherm neemt de keuze over na het opnieuw laden van de pagina.');
+
+            // Screens as devices (2.11.0): a tv opens scherm.php and shows a code that is entered here
+            case 'pair_device':
+            case 'update_device':
+                $need('screens', 'schermen');
+                $name = trim((string)($_POST['name'] ?? ''));
+                if ($name === '') throw new RuntimeException('Geef het scherm een naam, bijvoorbeeld „Tv hal" of „Wachtkamer".');
+                $locs = pd_infoscreen_locs_from_post($pickable, $scope['all']);
+                if ($locs === false) throw new RuntimeException('Kies één of meer locaties voor dit scherm.');
+                if ($action === 'pair_device') {
+                    $id = pd_dev_pair($db, (string)($_POST['code'] ?? ''), $name, $locs, (int)$_SESSION['user_id']);
+                    if (!$id) throw new RuntimeException('Deze code is onbekend of verlopen. Kijk op het scherm naar de code die nu in beeld staat (een code is 15 minuten geldig).');
+                    pd_is_redirect('schermen', 'Scherm „' . $name . '" is gekoppeld. Het toont het infoscherm binnen enkele seconden.');
+                }
+                $dev = $loadDevice((int)($_POST['device_id'] ?? 0));
+                $db->prepare("UPDATE infoscreen_devices SET name = ?, locations = ? WHERE id = ?")->execute([mb_substr($name, 0, 100), $locs, $dev['id']]);
+                pd_is_redirect('schermen', 'Scherm „' . $name . '" opgeslagen. Het neemt de wijziging over bij de volgende verversing (binnen 5 minuten).');
+
+            case 'save_devices':
+                $need('screens', 'schermen');
+                if (isset($_POST['unpair'])) {
+                    $dev = $loadDevice((int)$_POST['unpair']);
+                    $db->prepare("DELETE FROM infoscreen_devices WHERE id = ?")->execute([$dev['id']]);
+                    pd_is_redirect('schermen', 'Scherm „' . $dev['name'] . '" is ontkoppeld. Het toont nu weer een koppelcode.');
+                }
+                $save = $db->prepare("UPDATE infoscreen_devices SET brand = ?, parts = ? WHERE id = ?");
+                foreach ((array)($_POST['dev_brand'] ?? []) as $devId => $brandIn) {
+                    try { $dev = $loadDevice((int)$devId); } catch (RuntimeException $e) { continue; }
+                    $brand = $brandIn === '*org*' ? '' : (in_array($brandIn, $pickable, true) ? $brandIn : null);
+                    $parts = pd_infoscreen_screen_parts_clean(is_array($_POST['dev_parts'][$devId] ?? null) ? $_POST['dev_parts'][$devId] : []);
+                    $save->execute([$brand, $parts ? json_encode($parts) : null, $dev['id']]);
+                }
+                pd_is_redirect('schermen', 'Schermen opgeslagen. Een scherm neemt de keuze over bij de volgende verversing (binnen 5 minuten).');
         }
     } catch (RuntimeException $e) {
         pd_is_redirect($back, $e->getMessage(), false);
@@ -466,6 +506,13 @@ if ($tab === 'schermen') {
         if (pd_infoscreen_scope_sees_screen($scope, $u['_locs'])) $screens[] = $u;
     }
     $globalPresentation = (string)($db->query("SELECT presentationID FROM config WHERE id = 1")->fetchColumn() ?: '');
+    // Paired devices within this user's locations (2.11.0)
+    $devices = array_values(array_filter(pd_dev_list($db), fn($d) => pd_infoscreen_scope_sees_screen($scope, pd_infoscreen_locs($d['locations']))));
+    $devEdit = null;
+    foreach ($devices as $d) if ((int)$d['id'] === (int)($_GET['dev_edit'] ?? 0)) $devEdit = $d;
+    $infoOnly = pd_infoscreen_only($db);
+    // Edition "Alleen infoscherm": user accounts are no screens, except old ones that already show the infoscreen
+    if ($infoOnly) $screens = array_values(array_filter($screens, fn($u) => $u['screen_mode'] !== 'slides'));
 }
 
 function pd_is_status(array $m): array
@@ -564,6 +611,16 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
     .pill.expired { background: #f3f4f6; color: #6b7280; } .pill.off { background: #f3f4f6; color: #9ca3af; }
     .pill.prio { background: #fee2e2; color: #b91c1c; } .pill.src { background: #ede9fe; color: #5b21b6; } .pill.ok { background: #d1fae5; color: #065f46; } .pill.err { background: #fee2e2; color: #991b1b; }
     .muted { color: #6b7280; font-size: 12.5px; }
+    .dev-pair { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px; }
+    .dev-pair .lbl { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+    .dev-pair input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 15px; box-sizing: border-box; }
+    .dev-pair .dev-code { width: 150px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; letter-spacing: 3px; text-transform: uppercase; text-align: center; }
+    .dev-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .dev-steps { margin: 0 0 6px; padding-left: 20px; color: #374151; font-size: 14px; line-height: 1.6; }
+    .dev-status { font-weight: 600; font-size: 13px; white-space: nowrap; }
+    .dev-status.on { color: #047857; } .dev-status.off { color: #6b7280; }
+    .dev-actions { white-space: nowrap; } .dev-actions .btn { margin: 2px 0; }
+    .section-title { font-size: 18px; margin: 28px 0 10px; }
     .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: nowrap; }
     .actions form { display: inline; }
     .empty { text-align: center; padding: 36px 10px; color: #6b7280; }
@@ -610,7 +667,8 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
     .web-adv .grid { margin-top: 10px; }
     .loc-picker { border: 1.5px solid #d1d5db; border-radius: 7px; padding: 10px 12px; background: #fff; }
     .loc-picker .loc-all { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #eef0f3; }
-    .loc-picker .loc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 14px; }
+    .loc-picker .loc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; }
+    .loc-picker .loc-list .check { white-space: nowrap; }
     .loc-picker input:disabled + * , .loc-picker label:has(input:disabled) { color: #9ca3af; }
     @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .container { padding: 20px 16px; } td, th { padding: 8px 6px; } .hide-sm { display: none; } }
 </style>
@@ -1375,6 +1433,9 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                 <label class="check"><input type="checkbox" name="agenda_sidebar" value="1" <?= $settings['agenda_sidebar'] === '1' ? 'checked' : '' ?>> Agenda in de zijbalk</label>
                 <label class="check"><input type="checkbox" name="agenda_slide" value="1" <?= $settings['agenda_slide'] === '1' ? 'checked' : '' ?>> Agendadia (één keer per ronde)</label>
             </div>
+            <?php if (pd_infoscreen_only($db)): // edition "Alleen infoscherm": no employees, keep the stored values ?>
+                <?php foreach (['bhv_card', 'bhv_names', 'birthday_slide'] as $k): if ($settings[$k] === '1'): ?><input type="hidden" name="<?= $k ?>" value="1"><?php endif; endforeach; ?>
+            <?php else: ?>
             <div class="full">
                 <h3 style="margin:8px 0 6px;font-size:16px">🚑 BHV en 🎂 verjaardagen</h3>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1386,6 +1447,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                     Verjaardagen: alleen medewerkers bij wie een verjaardag (dag-maand) is ingevuld bij Medewerkers. Vul dit alleen in met toestemming van de medewerker; het jaar wordt niet bewaard.<br>
                     Dit is de standaard voor alle schermen. Per scherm zet u het apart aan of uit bij het tabblad Schermen.</div>
             </div>
+            <?php endif; ?>
         </div>
         <div class="form-actions">
             <button class="btn btn-primary" type="submit">💾 Opslaan</button>
@@ -1422,12 +1484,11 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
 
 <?php elseif ($tab === 'schermen'): ?>
     <div class="info">
-        <strong>Wat toont een scherm?</strong> Elk scherm (tv, kiosk of tablet) is een gebruikersaccount. Per account kiest u:
-        <br>• <strong>Google Slides</strong> — de presentatie (presentatie-ID bij de gebruiker of in de systeemconfiguratie).
-        <br>• <strong>Infoscherm</strong> — eigen berichten, nieuws, weer en agenda.
-        <br>• <strong>Slides + infoscherm</strong> — de presentatie groot in beeld, met weer, mededelingen en nieuwsbalk eromheen.
-        <br>Op een kiosk met medewerkerskaarten verschijnt dit na de ingestelde inactiviteit (“Automatisch tonen” aan); aanraken sluit het weer.
-        <br><strong>Welke inhoud?</strong> Dat bepalen de <strong>locaties van het account</strong> (Gebruikers › Zichtbare locaties, in te stellen door de beheerder). Zie de tabel hieronder.
+        <strong><?= $infoOnly ? 'Schermen koppelen.' : 'Twee soorten schermen.' ?></strong>
+        <br>• <strong>📺 Gekoppeld scherm</strong> — een tv, mediaspeler of tablet die alleen het infoscherm toont. Geen account of wachtwoord nodig:
+        open op het scherm <code><?= $h($appUrl) ?>/scherm.php</code> en voer de code die verschijnt hieronder in.
+        <?php if (!$infoOnly): ?><br>• <strong>🖥️ Schermaccount</strong> — een kiosk of aanmeldscherm met een gebruikersaccount. Per account kiest u Google Slides, het infoscherm of beide.<?php endif; ?>
+        <br><strong>Welke inhoud?</strong> Dat bepalen de <strong>locaties van het scherm</strong>. Zie de tabel hieronder.
     </div>
     <details class="rules" <?= $scope['all'] ? '' : 'open' ?>>
         <summary>📋 Wat toont een scherm met één, meer of alle locaties?</summary>
@@ -1435,13 +1496,102 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
             <thead><tr><th></th><th>Scherm met 1 locatie</th><th>Meer locaties (bijv. een MFA of een kiosk voor meerdere locaties)</th><th>🌐 Alle locaties (geen locatie aangevinkt)</th></tr></thead>
             <tbody>
                 <tr><th>Berichten, nieuws, agenda</th><td>van die locatie + wat voor alle locaties is</td><td>van al zijn locaties samen + wat voor alle locaties is</td><td>alles</td></tr>
-                <tr><th>BHV aanwezig, Vandaag jarig</th><td>die locatie</td><td>al zijn locaties samen</td><td>iedereen</td></tr>
+                <?php if (!$infoOnly): ?><tr><th>BHV aanwezig, Vandaag jarig</th><td>die locatie</td><td>al zijn locaties samen</td><td>iedereen</td></tr><?php endif; ?>
                 <tr><th>Weer</th><td>de weerplaats van die locatie, anders de algemene</td><td>de eerste van zijn locaties met een eigen weerplaats, anders de algemene</td><td>de algemene weerplaats</td></tr>
                 <tr><th>Huisstijl</th><td>die van de locatie (als die er een heeft), anders de organisatie</td><td>de organisatie, of hieronder zelf een kiezen</td><td>de organisatie, of zelf kiezen</td></tr>
             </tbody>
         </table>
-        <div class="muted">Een kiosk toont op het infoscherm altijd de inhoud van al zijn locaties, ook als op de kiosk één locatie is gekozen.</div>
+        <?php if (!$infoOnly): ?><div class="muted">Een kiosk toont op het infoscherm altijd de inhoud van al zijn locaties, ook als op de kiosk één locatie is gekozen.</div><?php endif; ?>
     </details>
+    <div class="panel">
+        <h2>📺 Gekoppelde schermen</h2>
+        <?php if ($devEdit): ?>
+        <form method="post" class="dev-pair">
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="action" value="update_device">
+            <input type="hidden" name="tab" value="schermen">
+            <input type="hidden" name="device_id" value="<?= (int)$devEdit['id'] ?>">
+            <h3 style="margin:0 0 10px">✏️ <?= $h($devEdit['name']) ?> bewerken</h3>
+            <label class="lbl">Naam</label>
+            <input type="text" name="name" maxlength="100" required value="<?= $h($devEdit['name']) ?>">
+            <label class="lbl">Locaties</label>
+            <?= pd_infoscreen_location_picker($pickable, pd_infoscreen_locs($devEdit['locations']), $scope['all'], 'Het scherm toont de berichten, het nieuws en het weer van deze locaties.', $screenCounts) ?>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">💾 Opslaan</button> <a class="btn btn-light" href="?tab=schermen">Annuleren</a></div>
+        </form>
+        <?php elseif ($scope['all'] || $pickable): ?>
+        <form method="post" class="dev-pair">
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="action" value="pair_device">
+            <input type="hidden" name="tab" value="schermen">
+            <ol class="dev-steps">
+                <li>Open op het scherm (tv-browser, mediaspeler, Raspberry Pi, tablet) het adres <code><?= $h($appUrl) ?>/scherm.php</code></li>
+                <li>Er verschijnt een code van zes tekens. Vul die hier in, geef het scherm een naam en kies de locaties.</li>
+            </ol>
+            <div class="dev-row">
+                <div><label class="lbl">Code op het scherm</label>
+                    <input type="text" name="code" required maxlength="7" placeholder="ABC-123" autocomplete="off" class="dev-code"></div>
+                <div style="flex:1"><label class="lbl">Naam</label>
+                    <input type="text" name="name" required maxlength="100" placeholder="Bijvoorbeeld: Tv hal, Wachtkamer, Kantine"></div>
+            </div>
+            <label class="lbl">Locaties</label>
+            <?= pd_infoscreen_location_picker($pickable, [], $scope['all'], 'Het scherm toont de berichten, het nieuws en het weer van deze locaties.', $screenCounts) ?>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">🔗 Scherm koppelen</button></div>
+        </form>
+        <?php endif; ?>
+
+        <?php if ($devices): ?>
+        <form method="post" style="margin-top:18px">
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="action" value="save_devices">
+            <input type="hidden" name="tab" value="schermen">
+            <table>
+                <thead><tr><th>Scherm</th><th>Locaties</th><th>Status</th><th>Infoscherm</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($devices as $d): $dl = pd_infoscreen_locs($d['locations']); $dp = json_decode((string)$d['parts'], true) ?: [];
+                      $db_ = $d['brand']; $auto = count($dl) === 1 && isset($brandRows[$dl[0]]) ? $dl[0] : 'organisatie'; $on = pd_dev_online($d); ?>
+                    <tr>
+                        <td><strong>📺 <?= $h($d['name'] ?: 'Scherm ' . $d['id']) ?></strong><div class="muted"><?= $h(pd_dev_player($d['user_agent'])) ?: 'onbekende speler' ?></div></td>
+                        <td><?= $dl ? implode(' ', array_map(fn($l) => '<span class="loc-badge">📍 ' . $h($l) . '</span>', $dl)) : '<span class="loc-badge all">🌐 Alle locaties</span>' ?></td>
+                        <td><span class="dev-status <?= $on ? 'on' : 'off' ?>"><?= $on ? '🟢 Online' : '⚪ Offline' ?></span>
+                            <div class="muted"><?= $d['last_seen_at'] ? 'gezien ' . $h(pd_is_ago($d['last_seen_at'])) : 'nog niet gezien' ?></div></td>
+                        <td>
+                            <div class="screen-parts">
+                            <label>Huisstijl</label>
+                            <select name="dev_brand[<?= (int)$d['id'] ?>]">
+                                <option value="*auto*" <?= $db_ === null ? 'selected' : '' ?>>Automatisch (<?= $h($auto) ?>)</option>
+                                <option value="*org*" <?= $db_ === '' ? 'selected' : '' ?>>Organisatie</option>
+                                <?php foreach ($pickable as $l): if (!isset($brandRows[$l]) && $db_ !== $l) continue; ?>
+                                    <option value="<?= $h($l) ?>" <?= $db_ === $l ? 'selected' : '' ?>><?= $h($l) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (!$infoOnly): foreach (['birthdays' => ['birthday_slide', 'Vandaag jarig'], 'bhv' => ['bhv_card', 'BHV aanwezig']] as $pk => [$sk, $pl]): $cur = $dp[$pk] ?? 'default'; ?>
+                            <label><?= $pl ?></label>
+                            <select name="dev_parts[<?= (int)$d['id'] ?>][<?= $pk ?>]">
+                                <option value="default" <?= $cur === 'default' ? 'selected' : '' ?>>Standaard (<?= $settings[$sk] === '1' ? 'aan' : 'uit' ?>)</option>
+                                <option value="on" <?= $cur === 'on' ? 'selected' : '' ?>>Aan</option>
+                                <option value="off" <?= $cur === 'off' ? 'selected' : '' ?>>Uit</option>
+                            </select>
+                            <?php endforeach; endif; ?>
+                            </div>
+                        </td>
+                        <td class="dev-actions">
+                            <a class="btn btn-light btn-sm" target="_blank" href="../infoscherm.php?preview=1&amp;dev=<?= (int)$d['id'] ?>">👁️ Voorbeeld</a>
+                            <a class="btn btn-light btn-sm" href="?tab=schermen&amp;dev_edit=<?= (int)$d['id'] ?>">✏️ Bewerken</a>
+                            <button class="btn btn-light btn-sm" type="submit" name="unpair" value="<?= (int)$d['id'] ?>" onclick="return confirm('Scherm „<?= $h(addslashes($d['name'])) ?>” ontkoppelen? Het toont daarna weer een koppelcode.')">🔌 Ontkoppelen</button>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">💾 Opslaan</button></div>
+        </form>
+        <?php else: ?>
+        <p class="muted" style="margin-top:14px">Er zijn nog geen gekoppelde schermen<?= $scope['all'] ? '' : ' voor uw locaties' ?>.</p>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$infoOnly || $screens): ?>
+    <h2 class="section-title">🖥️ Schermaccounts</h2>
     <form method="post">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
         <input type="hidden" name="action" value="save_screens">
@@ -1477,7 +1627,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                                 <option value="<?= $h($l) ?>" <?= $ub === $l ? 'selected' : '' ?>><?= $h($l) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <?php foreach (['birthdays' => ['birthday_slide', 'Vandaag jarig'], 'bhv' => ['bhv_card', 'BHV aanwezig']] as $pk => [$sk, $pl]):
+                        <?php if (!$infoOnly) foreach (['birthdays' => ['birthday_slide', 'Vandaag jarig'], 'bhv' => ['bhv_card', 'BHV aanwezig']] as $pk => [$sk, $pl]):
                             $cur = $parts[$pk] ?? 'default'; ?>
                         <label><?= $pl ?></label>
                         <select name="parts[<?= (int)$u['id'] ?>][<?= $pk ?>]" title="Standaard = de instelling bij Weergave">
@@ -1507,11 +1657,13 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
         <div class="form-actions"><button class="btn btn-primary" type="submit">💾 Opslaan</button>
             <span class="help" style="margin-left:8px">Het voorbeeld toont de opgeslagen keuze; sla eerst op na een wijziging.</span></div>
     </form>
-    <?php if (!$screens): ?><div class="empty"><div class="big">🖥️</div>Er zijn nog geen schermen voor uw locaties. De beheerder koppelt een schermaccount aan locaties bij Gebruikers.</div><?php endif; ?>
+    <?php if (!$screens): ?><div class="empty"><div class="big">🖥️</div>Er zijn nog geen schermaccounts voor uw locaties. De beheerder koppelt een schermaccount aan locaties bij Gebruikers.</div><?php endif; ?>
+    <?php endif; ?>
 
-    <?php if ($isAdminRole): ?>
+    <?php if ($isAdminRole && !$infoOnly): ?>
     <div class="panel" style="margin-top:26px">
-        <h2>🖥️ Een scherm dat alleen het infoscherm toont</h2>
+        <h2>🖥️ Een schermaccount dat alleen het infoscherm toont</h2>
+        <p class="help" style="font-size:14px;color:#374151">Makkelijker: koppel het scherm hierboven met een code (📺 Gekoppelde schermen). Deze manier blijft werken voor bestaande schermen.</p>
         <p class="help" style="font-size:14px;color:#374151">Voor een tv of scherm zonder aanraking: log op dat scherm in met het schermaccount (vink “Blijf ingelogd” aan) en open:</p>
         <p style="margin:10px 0"><code><?= $h($appUrl) ?>/infoscherm.php</code></p>
         <p class="help" style="font-size:14px;color:#374151">Met een kiosk-token (<a href="kiosk_tokens_manage.php">Kiosk tokens</a>) logt het scherm zelf in, ook na een herstart. Open dan in de kioskbrowser (bijvoorbeeld Edge in kioskmodus):</p>
@@ -1520,7 +1672,9 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
             De locaties van het schermaccount bepalen welke berichten, nieuwsbronnen en welk weer het toont.</p>
     </div>
 
-    <div class="panel">
+    <?php endif; ?>
+    <?php if ($isAdminRole): ?>
+    <div class="panel" style="margin-top:26px">
         <h2>⏱️ Automatisch bijwerken (aanbevolen)</h2>
         <p class="help" style="font-size:14px;color:#374151">Nieuws en weer worden ook bijgewerkt zodra een scherm gegevens opvraagt. Met een cronjob (elke 15 minuten) hoeft een scherm daar nooit op te wachten:</p>
         <p style="margin:10px 0"><strong>Cronjob in het hostingpaneel:</strong><br><code>php <?= $h($cronPath) ?></code></p>

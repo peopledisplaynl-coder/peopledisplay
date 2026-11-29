@@ -29,6 +29,8 @@ define('PD_INFOSCREEN_LOADED', true);
 
 require_once __DIR__ . '/infoscreen_branding.php';
 require_once __DIR__ . '/infoscreen_rights.php';
+require_once __DIR__ . '/infoscreen_devices.php';
+require_once __DIR__ . '/edition.php';
 
 const PD_IS_MODES = ['slides', 'infoscreen', 'combined'];
 // Message colours: fixed colours plus the two huisstijl colours (2.9.0)
@@ -243,6 +245,7 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
             }
         }
         pd_branding_schema($db);
+        pd_dev_schema($db); // 2.11.0: screens as devices
 
         $col = $db->query("SHOW COLUMNS FROM `users` LIKE 'screen_mode'")->fetch();
         if (!$col) {
@@ -1167,6 +1170,11 @@ function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = 
     $settings = pd_infoscreen_settings($db);
     foreach ($overrides as $k => $v) {
         if (isset(PD_IS_SCREEN_PARTS[$k])) $settings[$k] = $v === '1' ? '1' : '0';
+    }
+    // Edition "alleen infoscherm" (2.11.0): no employees, so no BHV block and no birthdays
+    if (pd_infoscreen_only($db)) {
+        $settings['bhv_card'] = '0';
+        $settings['birthday_slide'] = '0';
     }
 
     // Messages within their time window, for this screen's locations
