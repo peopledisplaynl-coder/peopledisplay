@@ -48,6 +48,12 @@ const PD_IS_ITEMS_KEEP = 40;             // news items kept per source
 const PD_IS_HTTP_TIMEOUT = 8;            // seconds per request
 const PD_IS_MAX_BYTES = 3 * 1024 * 1024; // max download size per request
 const PD_IS_UPLOAD_DIR = 'uploads/infoscreen';
+// 2.13.0: kinds of slides, short videos, a weekly schedule
+const PD_IS_KINDS = ['message' => '📝 Bericht', 'poster' => '🖼️ Poster', 'video' => '🎬 Video'];
+const PD_IS_VIDEO_DIR = 'uploads/media';
+const PD_IS_VIDEO_MAX_MB = 50;
+const PD_IS_VIDEO_DEFAULT_SECONDS = 60;  // a YouTube or Vimeo video: how long it stays (its length is not known)
+const PD_IS_DAYS = [1 => 'ma', 2 => 'di', 3 => 'wo', 4 => 'do', 5 => 'vr', 6 => 'za', 7 => 'zo'];
 
 const PD_IS_WEATHER_PROVIDERS = [
     'buienradar' => [
@@ -240,6 +246,12 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
             'image_layout' => "ALTER TABLE `infoscreen_messages` ADD COLUMN `image_layout` varchar(10) NOT NULL DEFAULT 'left' COMMENT 'left, right, top of full' AFTER `image_path`",
             'image_fit'    => "ALTER TABLE `infoscreen_messages` ADD COLUMN `image_fit` varchar(10) NOT NULL DEFAULT 'cover' COMMENT 'cover of contain' AFTER `image_layout`",
             'image_size'   => "ALTER TABLE `infoscreen_messages` ADD COLUMN `image_size` tinyint(3) NOT NULL DEFAULT 50 COMMENT 'Deel van de dia in procenten, 30-70' AFTER `image_fit`",
+            // 2.13.0: posters, videos and a weekly schedule
+            'kind'         => "ALTER TABLE `infoscreen_messages` ADD COLUMN `kind` varchar(10) NOT NULL DEFAULT 'message' COMMENT 'message, poster of video' AFTER `title`",
+            'video_url'    => "ALTER TABLE `infoscreen_messages` ADD COLUMN `video_url` varchar(500) DEFAULT NULL COMMENT 'YouTube- of Vimeo-link, of uploads/media/…' AFTER `image_size`",
+            'days'         => "ALTER TABLE `infoscreen_messages` ADD COLUMN `days` varchar(20) DEFAULT NULL COMMENT 'Weekdagen 1-7 (ma = 1), komma-gescheiden; NULL = elke dag' AFTER `ends_at`",
+            'time_from'    => "ALTER TABLE `infoscreen_messages` ADD COLUMN `time_from` time DEFAULT NULL COMMENT 'Elke dag vanaf; NULL = hele dag' AFTER `days`",
+            'time_to'      => "ALTER TABLE `infoscreen_messages` ADD COLUMN `time_to` time DEFAULT NULL COMMENT 'Elke dag tot' AFTER `time_from`",
         ] as $column => $sql) {
             if (!$db->query("SHOW COLUMNS FROM `infoscreen_messages` LIKE '$column'")->fetch()) {
                 $db->exec($sql);
@@ -1134,6 +1146,33 @@ function pd_infoscreen_user_locations(PDO $db, int $userId): array
     return array_values(array_filter(array_map('strval', $locs), fn($l) => $l !== ''));
 }
 
+/** One message as the screen gets it, or null when it cannot be shown (a video without a valid link, a poster without image). */
+function pd_infoscreen_message_out(array $m, string $baseUrl): ?array
+{
+    $kind = isset(PD_IS_KINDS[$m['kind'] ?? '']) ? $m['kind'] : 'message';
+    $video = $kind === 'video' ? pd_infoscreen_video($m['video_url'] ?? null, $baseUrl) : null;
+    if ($kind === 'video' && !$video) return null;
+    if ($kind === 'poster' && !$m['image_path']) return null;
+    return [
+        'id'       => (int)$m['id'],
+        'kind'     => $kind,
+        'video'    => $video ? ['type' => $video['type'], 'src' => $video['src']] : null,
+        // Weekly schedule (2.13.0): the screen checks it itself, so it switches on time between fetches
+        'days'     => $m['days'] ? array_map('intval', explode(',', $m['days'])) : null,
+        'from'     => $m['time_from'] ? substr($m['time_from'], 0, 5) : null,
+        'to'       => $m['time_to'] ? substr($m['time_to'], 0, 5) : null,
+        'title'    => $m['title'],
+        'body'     => (string)$m['body'],
+        'image'    => $m['image_path'] ? $baseUrl . '/' . ltrim($m['image_path'], '/') : null,
+        'layout'   => isset(PD_IS_IMAGE_LAYOUTS[$m['image_layout'] ?? '']) ? $m['image_layout'] : 'left',
+        'fit'      => ($m['image_fit'] ?? '') === 'contain' ? 'contain' : 'cover',
+        'size'     => max(30, min(70, (int)($m['image_size'] ?? 50))),
+        'duration' => $m['duration_seconds'] ? (int)$m['duration_seconds'] : null,
+        'priority' => (int)$m['priority'] === 1,
+        'color'    => isset(PD_IS_MESSAGE_COLORS[$m['color']]) ? $m['color'] : 'blauw',
+    ];
+}
+
 /** Everything a screen needs, already filtered for its locations. */
 /** Parts a screen can switch on or off itself (Infoscherm › Schermen): settings key => features key */
 const PD_IS_SCREEN_PARTS = ['birthday_slide' => 'birthdays', 'bhv_card' => 'bhv'];
@@ -1191,18 +1230,8 @@ function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = 
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
         if (!pd_infoscreen_locs_match(pd_infoscreen_locs($m['locations']), $locations)) continue;
         if (count($messages) >= 50) break;
-        $messages[] = [
-            'id'       => (int)$m['id'],
-            'title'    => $m['title'],
-            'body'     => (string)$m['body'],
-            'image'    => $m['image_path'] ? $baseUrl . '/' . ltrim($m['image_path'], '/') : null,
-            'layout'   => isset(PD_IS_IMAGE_LAYOUTS[$m['image_layout'] ?? '']) ? $m['image_layout'] : 'left',
-            'fit'      => ($m['image_fit'] ?? '') === 'contain' ? 'contain' : 'cover',
-            'size'     => max(30, min(70, (int)($m['image_size'] ?? 50))),
-            'duration' => $m['duration_seconds'] ? (int)$m['duration_seconds'] : null,
-            'priority' => (int)$m['priority'] === 1,
-            'color'    => isset(PD_IS_MESSAGE_COLORS[$m['color']]) ? $m['color'] : 'blauw',
-        ];
+        $out = pd_infoscreen_message_out($m, $baseUrl);
+        if ($out) $messages[] = $out;
     }
     $branding = pd_branding_resolve(pd_branding_rows($db), $locations, $settings['theme'], $baseUrl, $settings['title'], $brandChoice);
 
@@ -1530,6 +1559,121 @@ function pd_infoscreen_store_upload(array $file, string $appRoot, ?PDO $db = nul
     }
     if ($db) pd_media_register($db, $appRoot, PD_IS_UPLOAD_DIR . '/' . $name, $locationsJson, $userId, (string)($file['name'] ?? ''));
     return PD_IS_UPLOAD_DIR . '/' . $name;
+}
+
+/**
+ * Where a video comes from: an uploaded file (uploads/media/…), YouTube or Vimeo.
+ * Returns ['type' => 'file'|'youtube'|'vimeo', 'src' => URL for the screen, 'id' => …] or null.
+ * Embeds are muted, start by themselves, loop and show no controls (a screen has no sound or mouse).
+ */
+function pd_infoscreen_video(?string $url, string $baseUrl = ''): ?array
+{
+    $url = trim((string)$url);
+    if ($url === '') return null;
+    if (preg_match('~^' . preg_quote(PD_IS_VIDEO_DIR, '~') . '/[A-Za-z0-9_.-]+\.(mp4|webm)$~', $url)) {
+        return ['type' => 'file', 'src' => rtrim($baseUrl, '/') . '/' . $url, 'id' => $url];
+    }
+    if (preg_match('~^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/|youtube-nocookie\.com/embed/)([A-Za-z0-9_-]{11})~i', $url, $m)) {
+        $id = $m[1];
+        return ['type' => 'youtube', 'id' => $id, 'src' => 'https://www.youtube-nocookie.com/embed/' . $id
+            . '?autoplay=1&mute=1&controls=0&loop=1&playlist=' . $id . '&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1'];
+    }
+    if (preg_match('~^https?://(?:www\.|player\.)?vimeo\.com/(?:video/|channels/[^/]+/)?(\d{5,12})(?:/([0-9a-f]{6,20}))?~i', $url, $m)) {
+        $hash = !empty($m[2]) ? '&h=' . $m[2] : '';
+        return ['type' => 'vimeo', 'id' => $m[1], 'src' => 'https://player.vimeo.com/video/' . $m[1] . '?autoplay=1&muted=1&loop=1&background=1&dnt=1' . $hash];
+    }
+    return null;
+}
+
+/** Make sure an uploaded video can be played: the uploads/.htaccess only allows images. */
+function pd_infoscreen_video_dir(string $appRoot): string
+{
+    $dir = rtrim($appRoot, '/') . '/' . PD_IS_VIDEO_DIR;
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        throw new RuntimeException('Map voor video\'s kon niet worden aangemaakt');
+    }
+    if (!is_file($dir . '/.htaccess')) {
+        @file_put_contents($dir . '/.htaccess', "# PeopleDisplay: short videos for the infoscreen (2.13.0)\n"
+            . "Options -Indexes\n"
+            . "<FilesMatch \"\\.ph(p[3-7]?|tml|ar)$\">\n    Require all denied\n</FilesMatch>\n"
+            . "<FilesMatch \"\\.(mp4|webm)$\">\n    Require all granted\n</FilesMatch>\n"
+            . "<IfModule mod_headers.c>\n    <FilesMatch \"\\.(mp4|webm)$\">\n        Header set Content-Disposition \"inline\"\n    </FilesMatch>\n</IfModule>\n");
+    }
+    return $dir;
+}
+
+/**
+ * Store an uploaded video (MP4 or WEBM, at most PD_IS_VIDEO_MAX_MB), within the storage limit of
+ * the message's locations, and register it in the media library. Returns the relative path.
+ */
+function pd_infoscreen_store_video(array $file, string $appRoot, PDO $db, ?string $locationsJson, int $userId): string
+{
+    $err = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        throw new RuntimeException('De video is te groot voor deze server (maximaal ' . pd_media_size(pd_media_php_limit())
+            . '). Maak hem korter of kleiner, of zet hem op YouTube of Vimeo en plak de link.');
+    }
+    if ($err !== UPLOAD_ERR_OK) throw new RuntimeException('Uploaden van de video mislukt');
+    if ($file['size'] > PD_IS_VIDEO_MAX_MB * 1048576) {
+        throw new RuntimeException('De video is te groot (maximaal ' . PD_IS_VIDEO_MAX_MB . ' MB). Maak hem korter of kleiner, of zet hem op YouTube of Vimeo en plak de link.');
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $ext = ['video/mp4' => 'mp4', 'video/webm' => 'webm', 'audio/mp4' => 'mp4', 'video/x-m4v' => 'mp4'][$mime] ?? null;
+    if ($ext === null) {
+        throw new RuntimeException('Alleen MP4 of WEBM' . ($mime === 'video/quicktime' ? ' (een .mov van een iPhone: zet hem eerst om naar MP4)' : '') . '.');
+    }
+    pd_media_check_quota($db, $appRoot, $locationsJson, (int)$file['size']);
+    $dir = pd_infoscreen_video_dir($appRoot);
+    $name = 'video_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name) && !rename($file['tmp_name'], $dir . '/' . $name)) {
+        throw new RuntimeException('De video kon niet worden opgeslagen');
+    }
+    pd_media_register($db, $appRoot, PD_IS_VIDEO_DIR . '/' . $name, $locationsJson, $userId, (string)($file['name'] ?? ''));
+    return PD_IS_VIDEO_DIR . '/' . $name;
+}
+
+/** Weekly schedule from the form: [days or null, from or null, to or null]. Throws RuntimeException. */
+function pd_infoscreen_schedule_from_post(array $post): array
+{
+    $days = array_values(array_unique(array_filter(array_map('intval', (array)($post['days'] ?? [])), fn($d) => $d >= 1 && $d <= 7)));
+    sort($days);
+    if (!$days) throw new RuntimeException('Kies minimaal één dag waarop het bericht getoond wordt.');
+    $time = function ($v): ?string {
+        $v = trim((string)$v);
+        return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) ? $v . ':00' : null;
+    };
+    $from = $time($post['time_from'] ?? '');
+    $to = $time($post['time_to'] ?? '');
+    if (($from === null) !== ($to === null)) throw new RuntimeException('Vul bij de tijden zowel "van" als "tot" in, of laat ze allebei leeg.');
+    if ($from !== null && $to <= $from) throw new RuntimeException('De eindtijd moet na de begintijd liggen (bijv. 11:00 tot 14:00).');
+    return [count($days) === 7 ? null : implode(',', $days), $from, $to];
+}
+
+/** "ma–vr 11:00–14:00", "za, zo", "elke dag 08:00–12:00", or '' for always. */
+function pd_infoscreen_schedule_label(?string $days, ?string $from, ?string $to): string
+{
+    $list = $days ? array_map('intval', explode(',', $days)) : [];
+    $d = '';
+    if ($list) {
+        sort($list);
+        $run = count($list) > 2 && $list === range($list[0], end($list));
+        $d = $run ? PD_IS_DAYS[$list[0]] . '–' . PD_IS_DAYS[end($list)] : implode(', ', array_map(fn($x) => PD_IS_DAYS[$x] ?? '', $list));
+    }
+    $t = $from && $to ? substr($from, 0, 5) . '–' . substr($to, 0, 5) : '';
+    if ($d === '' && $t === '') return '';
+    return trim(($d !== '' ? $d : 'elke dag') . ' ' . $t);
+}
+
+/** Is a scheduled message on now (Europe/Amsterdam)? */
+function pd_infoscreen_schedule_now(?string $days, ?string $from, ?string $to, ?DateTimeImmutable $now = null): bool
+{
+    $now ??= new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam'));
+    if ($days && !in_array((int)$now->format('N'), array_map('intval', explode(',', $days)), true)) return false;
+    if ($from && $to) {
+        $t = $now->format('H:i:s');
+        if ($t < $from || $t >= $to) return false;
+    }
+    return true;
 }
 
 /** Delete a message image when no other message uses it. */

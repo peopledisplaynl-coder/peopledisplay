@@ -218,6 +218,29 @@ $db->prepare("INSERT INTO infoscreen_messages (title, body, image_path, image_la
               VALUES (?, ?, ?, 'right', 'cover', 45, '[\"BSO De Vlinder\"]', 0, 'huisstijl', 1, ?, -1)")
    ->execute(['Fietsdag bij de BSO', "Vrijdag gaan we samen fietsen in het park.\nNeem je eigen fiets en helm mee!", PD_IS_UPLOAD_DIR . '/demo-nieuws-2.jpg', $concierge]);
 
+// 2.13.0: a poster (portrait flyer) and a message that is only shown at lunchtime on weekdays
+$poster = imagecreatetruecolor(900, 1270);
+imagefilledrectangle($poster, 0, 0, 900, 1270, imagecolorallocate($poster, 18, 52, 86));
+imagefilledrectangle($poster, 0, 820, 900, 1270, imagecolorallocate($poster, 200, 40, 50));
+foreach ([[150, 260, 90], [450, 180, 130], [740, 300, 80], [300, 560, 70], [640, 600, 110]] as [$cx, $cy, $r]) {
+    imagefilledellipse($poster, $cx, $cy, $r * 2, $r * 2, imagecolorallocate($poster, 250, 214, 90));
+}
+$pttf = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+if (function_exists('imagettftext') && is_file($pttf)) {
+    $w = imagecolorallocate($poster, 255, 255, 255);
+    imagettftext($poster, 86, 0, 70, 960, $w, $pttf, 'Kerstmarkt');
+    imagettftext($poster, 44, 0, 74, 1050, $w, $pttf, 'Donderdag 17 december');
+    imagettftext($poster, 44, 0, 74, 1120, $w, $pttf, '15:00 - 18:00 uur');
+}
+imagejpeg($poster, $imgDir . '/poster_kerstmarkt.jpg', 86);
+imagedestroy($poster);
+$db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, locations, priority, color, active, created_by, sort_order)
+              VALUES ('Poster kerstmarkt', 'poster', '', ?, NULL, 0, 'huisstijl', 1, ?, 20)")
+   ->execute([PD_IS_UPLOAD_DIR . '/poster_kerstmarkt.jpg', $concierge]);
+$db->prepare("INSERT INTO infoscreen_messages (title, body, locations, days, time_from, time_to, priority, color, active, created_by, sort_order)
+              VALUES ('Lunch in de kantine', 'Vandaag: tomatensoep en broodjes. Neem gerust een collega mee!', '[\"Hoofdgebouw\"]', '1,2,3,4,5', '11:00:00', '14:00:00', 0, 'groen', 1, ?, 21)")
+   ->execute([$concierge]);
+
 // Huisstijl of BSO De Vlinder (2.9.0): fictional logo, own colours and font
 $logo = imagecreatetruecolor(600, 200);
 imagesavealpha($logo, true);

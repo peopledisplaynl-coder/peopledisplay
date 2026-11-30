@@ -49,6 +49,7 @@ $EXCLUDE_PATHS = [
     BACKUP_ROOT . '/install',
     BACKUP_ROOT . '/.git',
     BACKUP_ROOT . '/node_modules',
+    BACKUP_ROOT . '/uploads/media',   // video's voor het infoscherm (2.13.0): staan er maar kort en zijn groot
 ];
 
 // ─── Actieverwerking ─────────────────────────────────────────────────────────

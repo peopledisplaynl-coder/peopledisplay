@@ -283,12 +283,23 @@ The screen has three parts:
 
 ![Managing infoscreen messages](../images/infoscherm-berichten.png)
 
-Click **Nieuw bericht** (new message) and fill in:
+Click **Nieuw bericht** (new message), **Poster** or **Video**. At the top of the form you choose the **kind**:
+
+- **📝 Bericht** (message) — title, text and optionally an image (see below).
+- **🖼️ Poster** — one image across the whole screen, for example a flyer. The whole poster is visible, portrait or landscape; the space around it is filled with a blurred version of the poster. The title is not on the slide: it is for the overview.
+- **🎬 Video** — a link from **YouTube** or **Vimeo**, or a **short video of your own** (MP4 or WEBM, at most 50 MB). The screen always plays videos without sound. An uploaded video plays to the end, a YouTube or Vimeo video stays 60 seconds by default (set it with *Tijd in beeld*).
+
+> **Keep videos short and small.** An uploaded video counts for the [storage](#media) of the location and is **not** in the backup: remove it when it is no longer needed. Put longer videos on YouTube (as *Unlisted* if you like) or Vimeo and paste the link. That saves storage and the screen loads faster.
+
+![Adding a video with a YouTube link](../images/infoscherm-nieuw-video.png)
+
+For a message you fill in:
 
 - **Titel** (title) and a short **Tekst** (text). A message with only an image and no text shows the image large, for example a poster. Below the text you see how many characters you used and the advice (about 250 with an image, about 450 without). When a message does not fit the screen, the screen makes the text smaller by itself, so the title and *Belangrijk* always stay visible.
 - **Afbeelding** (image: JPG, PNG, GIF or WEBP, at most 15 MB; PeopleDisplay scales it down to at most 1920 pixels), with its **place** (left, right, top, or across the whole slide with the text on top), whether it **fills** the space or is shown **completely**, and its **size** (30 to 70% of the slide). A landscape photo that is cut off at the sides: choose *Boven* (top) or *Helemaal tonen* (show completely). A small sketch on the right of the form shows the result right away.
 - **Achtergrondkleur** (background colour) — a fixed colour, or **Huisstijl** or **Accent**: then every screen shows the message in the colours of its own [huisstijl](#huisstijl-house-style). New messages get *Huisstijl* by default.
 - **Tonen vanaf** and **Tonen tot en met** (show from / until; empty = now and indefinitely) and **Tijd in beeld** (time on screen).
+- **Planning** (schedule) — on which **days** and between which **times** the message is shown, for example the lunch menu only Mon–Fri from 11:00 to 14:00. All days ticked and no times = always (within the period). The screen keeps track of the schedule itself, so the message appears and disappears on time. This also works for posters and videos.
 - **Locaties** (locations) — tick **🌐 Alle locaties** (all locations) for a message that must be everywhere, or tick one or more locations. A screen shows the messages of the locations set for its user account.
 - **Belangrijk** (important) — the message gets a red label, appears more often and is also shown in the news ticker.
 
@@ -296,7 +307,9 @@ Click **Nieuw bericht** (new message) and fill in:
 
 ![Place, fill and size of the image, with a sketch](../images/infoscherm-afbeelding.png)
 
-The list shows for each message its locations and whether it is **Op het scherm** (on screen), **Gepland** (scheduled), **Verlopen** (expired) or **Uit** (off). **Uitzetten** (switch off) removes a message from the screens without deleting it.
+The list shows for each message its locations, the schedule (🕒) and whether it is **Op het scherm** (on screen), **Gepland** (scheduled), **Nu niet (planning)** (not now, schedule), **Verlopen** (expired) or **Uit** (off). **Uitzetten** (switch off) removes a message from the screens without deleting it. **👁️** shows only that message on a preview screen, also outside its period and schedule; useful to check a poster or video.
+
+![Preview of a poster](../images/infoscherm-poster.png)
 
 After each message and source, **📺** shows how many infoscreens show it; point at it to see their names. When choosing locations, that number is shown per location. News sources, weather places, agendas and connections can also be linked to one, several or all locations. When you rename a location, messages, sources and connections follow automatically.
 
@@ -549,7 +562,7 @@ Only a SuperAdmin can download a backup as a ZIP file under **Backup aanmaken**.
 ![Creating a backup](../images/backup.png)
 
 - **Database only** — all tables and data as a `.sql` file.
-- **Bestanden only** (files only) — all program files (without `tmp/`, `logs/` and `install/`).
+- **Bestanden only** (files only) — all program files (without `tmp/`, `logs/` and `install/`). Uploaded infoscreen videos (`uploads/media/`) are left out on purpose: they are large and only stay for a short time.
 - **Volledige backup** (full backup, recommended) — database and files, with restore instructions. Use it to move PeopleDisplay to another server.
 
 A full backup of a large installation can take 1 to 3 minutes. Do not close the window before the download starts. Restoring a backup is described in the Installation Guide.

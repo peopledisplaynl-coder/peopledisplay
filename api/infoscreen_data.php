@@ -122,6 +122,25 @@ try {
             : pd_infoscreen_screen_data($db, pd_infoscreen_user_locations($db, $userId), $base,
                 pd_infoscreen_screen_overrides($user['features'] ?? null), pd_infoscreen_screen_brand($user['features'] ?? null));
 
+        // ?msg=<id> (2.13.0): preview of one message, poster or video, also outside its period or schedule
+        if (isset($_GET['msg'])) {
+            $scopeMsg = pd_infoscreen_scope($db, (int)$_SESSION['user_id']);
+            $st = $db->prepare("SELECT * FROM infoscreen_messages WHERE id = ?");
+            $st->execute([(int)$_GET['msg']]);
+            $pm = $st->fetch(PDO::FETCH_ASSOC);
+            $pmLocs = $pm ? pd_infoscreen_locs($pm['locations']) : [];
+            $sees = $scopeMsg && pd_infoscreen_scope_can($scopeMsg, 'messages')
+                && ($scopeMsg['all'] || ($scopeMsg['locations'] && pd_infoscreen_locs_match($pmLocs, $scopeMsg['locations'])));
+            $out = $pm && $sees ? pd_infoscreen_message_out($pm, $base) : null;
+            if (!$out) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'error' => 'Geen toegang']);
+                exit;
+            }
+            $data['messages'] = [$out];
+            $data['preview_message'] = (int)$pm['id'];
+        }
+
         $presentationId = trim((string)($user['presentation_id'] ?? ''));
         if ($presentationId === '') {
             $presentationId = trim((string)($user['global_presentation'] ?? ''));

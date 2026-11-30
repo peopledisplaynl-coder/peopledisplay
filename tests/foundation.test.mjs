@@ -503,3 +503,16 @@ test('media (2.12.0): only unused files are removed, within the user\'s scope, a
   assert.match(read('install.sql'), /CREATE TABLE IF NOT EXISTS `media`/);
   assert.match(read('install.sql'), /CREATE TABLE IF NOT EXISTS `media_quotas`/);
 });
+
+test('posters, video and schedule (2.13.0)', () => {
+  const lib = read('includes/infoscreen.php');
+  assert.match(lib, /youtube-nocookie\.com\/embed/, 'YouTube without tracking cookies');
+  assert.match(lib, /function pd_infoscreen_store_video[\s\S]*?finfo[\s\S]*?pd_media_check_quota/, 'uploaded videos are checked by content and against the storage limit');
+  assert.match(lib, /Require all granted[\s\S]*mp4/, 'the video folder gets its own .htaccess (uploads only allows images)');
+  assert.match(read('admin/backup.php'), /BACKUP_ROOT \. '\/uploads\/media'/, 'videos stay out of the backup');
+  const api = read('api/infoscreen_data.php');
+  assert.match(api, /\$_GET\['msg'\][\s\S]*?pd_infoscreen_scope_can\(\$scopeMsg, 'messages'\)/, 'previewing one message needs the right Berichten');
+  assert.match(read('infoscherm.php'), /function onNow\(m\)/, 'the screen checks the schedule itself');
+  assert.match(read('install.sql'), /`video_url`\s+varchar\(500\)/);
+  assert.match(read('install.sql'), /`time_from`\s+time/);
+});

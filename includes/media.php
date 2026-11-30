@@ -132,6 +132,15 @@ function pd_media_usage(PDO $db): array
         // infoscreen tables not created yet
     }
     try {
+        // Uploaded videos (2.13.0); a separate query, so images still count before the column exists
+        foreach ($db->query("SELECT id, title, video_url, locations, active, ends_at FROM infoscreen_messages WHERE video_url LIKE 'uploads/media/%'") as $m) {
+            $locs = pd_infoscreen_locs($m['locations']);
+            $note = !(int)$m['active'] ? 'uitgezet' : ($m['ends_at'] && strtotime($m['ends_at']) < time() ? 'verlopen' : '');
+            $add($m['video_url'], 'Video „' . $m['title'] . '"', $locs ?: null, 'infoscreen_manage.php?tab=berichten&edit=' . (int)$m['id'], $note);
+        }
+    } catch (\Throwable $e) {
+    }
+    try {
         // News pictures are normally on the news site; only a picture on this server counts
         foreach ($db->query("SELECT title, image_url FROM infoscreen_items WHERE image_url LIKE '%/uploads/%'") as $n) {
             $add($n['image_url'], 'Nieuwsbericht „' . $n['title'] . '"', null, 'infoscreen_manage.php?tab=nieuws');

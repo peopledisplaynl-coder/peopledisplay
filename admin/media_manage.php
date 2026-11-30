@@ -154,7 +154,7 @@ $date = fn($d) => date('j-n-Y', strtotime($d));
     .card { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
     .card.unused { border-color: #fcd34d; }
     .card .pic { height: 140px; background: #f3f4f6 center/contain no-repeat; display: flex; align-items: center; justify-content: center; font-size: 42px; }
-    .card .pic img { width: 100%; height: 100%; object-fit: contain; }
+    .card .pic img, .card .pic video { width: 100%; height: 100%; object-fit: contain; background: #111; }
     .card .body { padding: 10px 12px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
     .card .name { font-weight: 700; font-size: 13.5px; word-break: break-all; }
     .muted { color: #6b7280; font-size: 12.5px; }
@@ -232,6 +232,7 @@ $date = fn($d) => date('j-n-Y', strtotime($d));
         <div class="facts">
             <?php if ($scope['employee'] || $scope['profile']): ?><span>👤 Foto's van medewerkers en gebruikers: <?= pd_media_size($photoBytes) ?> (tellen niet mee voor de limiet)</span><?php endif; ?>
             <span>⬆️ Grootste upload op deze server: <?= pd_media_size($phpLimit) ?></span>
+            <?php if ($scope['infoscreen']): ?><span>🎬 Video's: maximaal <?= PD_IS_VIDEO_MAX_MB ?> MB, niet in de back-up. Langer? Gebruik YouTube of Vimeo.</span><?php endif; ?>
         </div>
         <p class="muted" style="margin-top:10px">Afbeeldingen voor het infoscherm worden bij het uploaden verkleind tot maximaal 1920 pixels. Een bestand voor alle locaties telt mee bij de organisatie, een bestand voor meer locaties bij elk van die locaties.</p>
     </div>
@@ -288,7 +289,7 @@ $date = fn($d) => date('j-n-Y', strtotime($d));
     <div class="grid">
         <?php foreach ($shown as $i): ?>
         <div class="card <?= $i['used'] ? '' : 'unused' ?>">
-            <div class="pic"><?php if ($i['kind'] === 'video'): ?>🎬<?php else: ?><img src="../<?= $h($i['path']) ?>" alt="" loading="lazy"><?php endif; ?></div>
+            <div class="pic"><?php if ($i['kind'] === 'video'): ?><video src="../<?= $h($i['path']) ?>#t=1" muted preload="metadata"></video><?php else: ?><img src="../<?= $h($i['path']) ?>" alt="" loading="lazy"><?php endif; ?></div>
             <div class="body">
                 <div class="name"><?= $h($i['original_name'] ?: basename($i['path'])) ?></div>
                 <div><span class="pill"><?= $h(PD_MEDIA_KINDS[$i['kind']][0]) ?></span> <span class="muted"><?= pd_media_size((int)$i['bytes']) ?> · <?= $date($i['created_at']) ?><?= $i['uploader'] ? ' · ' . $h($i['uploader']) : '' ?></span></div>

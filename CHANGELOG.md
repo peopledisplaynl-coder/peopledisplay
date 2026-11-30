@@ -2,6 +2,14 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.13.0 — 2026-11-30
+
+- Nieuw: soorten op het infoscherm: Bericht, Poster (één afbeelding over het hele scherm, staand of liggend, met een vervaagde achtergrond) en Video
+- Nieuw: video via een link van YouTube of Vimeo, of een korte eigen video (MP4 of WEBM, maximaal 50 MB). Video's spelen altijd zonder geluid; een eigen video speelt tot het einde. Langere video's: gebruik YouTube of Vimeo
+- Nieuw: planning per bericht, poster of video: op welke dagen en tussen welke tijden het te zien is (bijv. het lunchmenu ma-vr 11:00-14:00). Het scherm houdt de planning zelf bij
+- Nieuw: knop 👁️ bij elk bericht: bekijk alleen dat bericht op een voorbeeldscherm, ook buiten de periode en planning
+- Gewijzigd: geüploade video's staan in uploads/media en zitten niet in de back-up; ze tellen mee voor de opslag van de locatie en staan bij Media
+
 ## v2.12.0 — 2026-11-30
 
 - Nieuw: de pagina Media (dashboard en tabblad bij Infoscherm) met alle geüploade afbeeldingen, logo's en foto's: grootte, wie het uploadde, voor welke locaties en waar het gebruikt wordt

@@ -281,12 +281,23 @@ Het scherm bestaat uit:
 
 ![Berichten op het infoscherm beheren](../images/infoscherm-berichten.png)
 
-Klik op **Nieuw bericht** en vul in:
+Klik op **Nieuw bericht**, **Poster** of **Video**. Bovenaan het formulier kies je de **soort**:
+
+- **📝 Bericht** — titel, tekst en eventueel een afbeelding (zie hieronder).
+- **🖼️ Poster** — één afbeelding over het hele scherm, bijvoorbeeld een flyer of affiche. De hele poster is te zien, staand of liggend; de ruimte eromheen wordt gevuld met een vervaagde versie van de poster. De titel staat niet op de dia: die is voor het overzicht.
+- **🎬 Video** — een link van **YouTube** of **Vimeo**, of een **korte eigen video** (MP4 of WEBM, maximaal 50 MB). Het scherm speelt video's altijd zonder geluid. Een geüploade video speelt tot het einde, een YouTube- of Vimeo-video blijft standaard 60 seconden in beeld (in te stellen bij *Tijd in beeld*).
+
+> **Houd video's kort en klein.** Een geüploade video telt mee voor de [opslag](#media) van de locatie en zit **niet** in de back-up: haal hem weg als hij niet meer nodig is. Langere video's zet je op YouTube (eventueel als *Verborgen*) of Vimeo, en je plakt de link. Dat spaart opslag en het scherm laadt sneller.
+
+![Een video toevoegen met een YouTube-link](../images/infoscherm-nieuw-video.png)
+
+Voor een bericht vul je in:
 
 - **Titel** en (korte) **tekst**. Een bericht met alleen een afbeelding en geen tekst toont de afbeelding groot, bijvoorbeeld een poster. Onder de tekst zie je hoeveel tekens je hebt gebruikt en wat het advies is (met afbeelding ongeveer 250, zonder ongeveer 450). Past een bericht niet op het scherm, dan maakt het scherm de tekst vanzelf kleiner, zodat titel en *Belangrijk* altijd in beeld blijven.
 - **Afbeelding** (JPG, PNG, GIF of WEBP, maximaal 15 MB; PeopleDisplay verkleint hem tot maximaal 1920 pixels), met de **plaats** (links, rechts, boven of over de hele dia met de tekst eroverheen), of hij de ruimte moet **vullen** of **helemaal** zichtbaar moet zijn, en de **grootte** (30 tot 70% van de dia). Een liggende foto die aan de zijkanten wordt afgekapt, zet je *Boven* of op *Helemaal tonen*. Rechts in het formulier zie je meteen een kleine schets.
 - **Achtergrondkleur** — een vaste kleur, of **Huisstijl** of **Accent**: dan toont elk scherm het bericht in de kleuren van zijn eigen [huisstijl](#huisstijl). Nieuwe berichten krijgen standaard *Huisstijl*.
 - **Tonen vanaf** en **Tonen tot en met** (leeg = direct en blijvend) en de **Tijd in beeld**.
+- **Planning** — op welke **dagen** en tussen welke **tijden** het bericht te zien is, bijvoorbeeld het lunchmenu alleen ma–vr van 11:00 tot 14:00. Alle dagen aangevinkt en geen tijden = altijd (binnen de periode). Het scherm houdt de planning zelf bij, dus het bericht verschijnt en verdwijnt op tijd. Dit geldt ook voor posters en video's.
 - **Locaties** — vink **🌐 Alle locaties** aan voor een bericht dat overal moet staan, of vink één of meer locaties aan. Een scherm toont de berichten van de locaties die bij zijn gebruikersaccount zijn ingesteld.
 - **Belangrijk** — het bericht krijgt een rode markering, komt vaker in beeld en staat ook in de nieuwsbalk.
 
@@ -294,7 +305,9 @@ Klik op **Nieuw bericht** en vul in:
 
 ![Plaats, vulling en grootte van de afbeelding, met een schets](../images/infoscherm-afbeelding.png)
 
-In de lijst zie je per bericht voor welke locaties het is en of het **Op het scherm** staat, **Gepland** of **Verlopen** is, of **Uit** staat. Met **Uitzetten** haal je een bericht weg zonder het te verwijderen.
+In de lijst zie je per bericht voor welke locaties het is, de planning (🕒) en of het **Op het scherm** staat, **Gepland**, **Nu niet (planning)** of **Verlopen** is, of **Uit** staat. Met **Uitzetten** haal je een bericht weg zonder het te verwijderen. Met **👁️** zie je alleen dat bericht op een voorbeeldscherm, ook buiten de periode en planning; handig om een poster of video te controleren.
+
+![Voorbeeld van een poster](../images/infoscherm-poster.png)
 
 Achter elk bericht en elke bron staat **📺** met het aantal infoschermen dat het toont; wijs ernaar om de namen te zien. Bij het kiezen van locaties staat dat aantal per locatie. Ook nieuwsbronnen, weerplaatsen, agenda's en koppelingen kun je aan één, meer of alle locaties koppelen. Wijzig je de naam van een locatie, dan gaan berichten, bronnen en koppelingen automatisch mee.
 
@@ -547,7 +560,7 @@ Alleen een SuperAdmin kan via **Backup aanmaken** een back-up downloaden als ZIP
 ![Back-up maken](../images/backup.png)
 
 - **Database only** — alle tabellen en gegevens als `.sql`-bestand.
-- **Bestanden only** — alle programmabestanden (zonder `tmp/`, `logs/` en `install/`).
+- **Bestanden only** — alle programmabestanden (zonder `tmp/`, `logs/` en `install/`). Geüploade video's voor het infoscherm (`uploads/media/`) zitten er bewust niet in: ze zijn groot en staan er maar kort.
 - **Volledige backup** (aanbevolen) — database én bestanden, met herstelinstructies. Hiermee verhuis je PeopleDisplay naar een andere server.
 
 Een volledige back-up van een grote installatie kan 1 tot 3 minuten duren. Sluit het venster niet voordat de download start. Hoe je een back-up terugzet, staat in de Installatiehandleiding.

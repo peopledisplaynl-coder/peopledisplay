@@ -434,6 +434,22 @@ shot('infoscherm-nieuw-bericht', async () => {
   await p.locator('input[name="locations[]"][value="BSO De Vlinder"]').check();
   await save('infoscherm-nieuw-bericht', p, { selector: '.panel', pad: 0 });
 });
+// 2.13.0: poster, video and schedule
+shot('infoscherm-nieuw-video', async () => {
+  const p = await pageFor('admin');
+  await open(p, 'admin/infoscreen_manage.php?tab=berichten&new=1&kind=video', 800);
+  await p.fill('#title', 'Video open dag');
+  await p.fill('input[name=video_link]', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  await save('infoscherm-nieuw-video', p, { selector: '.panel', pad: 0 });
+});
+shot('infoscherm-poster', async () => {
+  const p = await pageFor('admin', SCREEN);
+  await open(p, 'admin/infoscreen_manage.php?tab=berichten', 300);
+  const href = await p.locator('tr:has-text("Poster kerstmarkt") a[href*="msg="]').getAttribute('href');
+  await open(p, 'admin/' + href, 2500);
+  await p.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect && a.effect.target && a.effect.target.id === 'ticker-track') a.pause(); }));
+  await save('infoscherm-poster', p);
+});
 shot('infoscherm-website', async () => {
   const p = await pageFor('admin');
   await open(p, 'admin/infoscreen_manage.php?tab=nieuws&new=web', 800);

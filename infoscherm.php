@@ -71,11 +71,13 @@ $asLoc = null;
 if ($preview && !$asUser && !$asDev && isset($_GET['loc']) && (string)$_GET['loc'] !== '') {
     $asLoc = (string)$_GET['loc'];
 }
-$dataUrl = 'api/infoscreen_data.php' . ($asUser ? '?as=' . (int)$asUser['id'] : ($asDev ? '?dev=' . (int)$asDev['id'] : ($asLoc !== null ? '?loc=' . rawurlencode($asLoc) : '')));
-$cacheKey = $preview ? 'pd_infoscreen_preview_' . ($asUser ? (int)$asUser['id'] : ($asDev ? 'dev' . (int)$asDev['id'] : ($asLoc !== null ? 'loc_' . md5($asLoc) : 'self'))) : 'pd_infoscreen_cache_v1';
-$previewLabel = $asUser
+// Preview of one message, poster or video (2.13.0); the API checks the rights
+$onlyMsg = $preview && !$asUser && !$asDev && $asLoc === null && !empty($_GET['msg']) ? (int)$_GET['msg'] : 0;
+$dataUrl = 'api/infoscreen_data.php' . ($asUser ? '?as=' . (int)$asUser['id'] : ($asDev ? '?dev=' . (int)$asDev['id'] : ($asLoc !== null ? '?loc=' . rawurlencode($asLoc) : ($onlyMsg ? '?msg=' . $onlyMsg : ''))));
+$cacheKey = $preview ? 'pd_infoscreen_preview_' . ($onlyMsg ? 'msg' . $onlyMsg . '_' : '') . ($asUser ? (int)$asUser['id'] : ($asDev ? 'dev' . (int)$asDev['id'] : ($asLoc !== null ? 'loc_' . md5($asLoc) : 'self'))) : 'pd_infoscreen_cache_v1';
+$previewLabel = $onlyMsg ? 'Voorbeeld van één bericht (ook buiten de periode en planning)' : ($asUser
     ? 'Voorbeeld — scherm „' . ($asUser['display_name'] ?: $asUser['username']) . '"'
-    : ($asDev ? 'Voorbeeld — scherm „' . ($asDev['name'] ?: 'Scherm ' . $asDev['id']) . '"' : ($asLoc !== null ? 'Voorbeeld — scherm op locatie „' . $asLoc . '"' : 'Voorbeeld — zo ziet het infoscherm eruit'));
+    : ($asDev ? 'Voorbeeld — scherm „' . ($asDev['name'] ?: 'Scherm ' . $asDev['id']) . '"' : ($asLoc !== null ? 'Voorbeeld — scherm op locatie „' . $asLoc . '"' : 'Voorbeeld — zo ziet het infoscherm eruit')));
 ?><!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -170,6 +172,13 @@ body.no-clock #datetime { display: none; }
 .msg.only-img .msg-img { flex: 1; }
 .msg.only-img .msg-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 3% 4%; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
 .msg.only-img h1 { margin: 0; }
+/* Poster and video (2.13.0) */
+.poster { background: #000; }
+.poster .poster-bg { position: absolute; inset: -6%; background-size: cover; background-position: center; filter: blur(4vmin) brightness(.55); }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.video { background: #000; }
+.video iframe, .video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; }
+.video iframe { pointer-events: none; }
 .badge { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; background: #fff; color: #b91c1c; font-weight: 800;
     text-transform: uppercase; letter-spacing: .06em; font-size: clamp(12px, 1.9vmin, 30px); padding: .35em .8em; border-radius: 99px; margin-bottom: 1em; flex: 0 0 auto; }
 .msg.no-img .badge { align-self: center; }
@@ -367,6 +376,7 @@ body.no-weather #side-clock { display: block; }
     const DEVICE = <?= json_encode($deviceMode) ?>;
     const FORCE_MODE = <?= json_encode($forceMode) ?>;
     const DATA_URL = <?= json_encode($dataUrl) ?>;
+    const ONLY_MSG = <?= json_encode($onlyMsg) ?>;
     const CACHE_KEY = <?= json_encode($cacheKey) ?>;
     const REFRESH_MS = 5 * 60 * 1000;
     const REFRESH_BHV_MS = 2 * 60 * 1000;   // BHV presence changes more often
@@ -478,6 +488,45 @@ body.no-weather #side-clock { display: block; }
         return `<div class="${cls}"${size}>${img}<div class="msg-text">${badge}<h1>${esc(m.title)}</h1>${hasText ? `<p>${esc(m.body)}</p>` : ''}</div></div>`;
     }
 
+    function posterSlide(m) {
+        return `<div class="slide poster"><div class="poster-bg" style="background-image:${esc(cssUrl(m.image))}"></div><img src="${esc(m.image)}" alt=""></div>`;
+    }
+
+    // Video (2.13.0): always muted; YouTube/Vimeo as an embed, an uploaded file as <video>
+    function videoSlide(m) {
+        const v = m.video;
+        if (v.type === 'file') return `<div class="slide video"><video src="${esc(v.src)}" muted autoplay playsinline preload="auto"></video></div>`;
+        return `<div class="slide video"><iframe src="${esc(v.src)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="${esc(m.title)}"></iframe></div>`;
+    }
+
+    function slideFor(m) {
+        return m.kind === 'poster' && m.image ? posterSlide(m) : m.kind === 'video' && m.video ? videoSlide(m) : messageSlide(m);
+    }
+
+    // Weekly schedule (2.13.0): days 1-7 (Monday = 1) and a time window, on the screen's own clock
+    function onNow(m) {
+        const now = new Date();
+        const day = (now.getDay() + 6) % 7 + 1;
+        if (m.days && m.days.length && !m.days.includes(day)) return false;
+        if (m.from && m.to) {
+            const t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+            if (t < m.from || t >= m.to) return false;
+        }
+        return true;
+    }
+    const liveMessages = (d) => ((d && d.messages) || []).filter(onNow);
+
+    function msgItem(m, s, keyPrefix) {
+        const item = { type: 'msg', key: keyPrefix + m.id, html: slideFor(m), seconds: m.duration || s.slide_seconds };
+        if (m.kind === 'poster') item.image = m.image;
+        if (m.kind === 'video' && m.video) {
+            // An uploaded video plays to the end unless a time is set; an embed stays for the set time or 60 s
+            item.seconds = m.duration || (m.video.type === 'file' ? 0 : 60);
+            item.video = m.video.type;
+        }
+        return item;
+    }
+
     function newsSlide(n) {
         const meta = [n.source, timeAgo(n.published)].filter(Boolean).map(esc).join(' · ');
         return `<div class="slide news" style="background-image:${esc(cssUrl(n.image))}"><div class="news-text">`
@@ -523,8 +572,10 @@ body.no-weather #side-clock { display: block; }
 
     function buildPlaylist(d) {
         const s = d.settings;
+        // Preview of one message: only that slide, also outside its period or schedule
+        if (ONLY_MSG) return (d.messages || []).map((m) => msgItem(m, s, 'msg:'));
         const list = [];
-        const messages = d.messages || [];
+        const messages = liveMessages(d);
         // News slides: the feeds take turns, and every round continues where the previous one stopped
         const pool = mixSources((d.news || []).filter((n) => n.image && !brokenImages.has(n.image)));
         let newsWithImage = [];
@@ -540,7 +591,7 @@ body.no-weather #side-clock { display: block; }
         // Messages, with a news slide after every message (news fills the gaps)
         const queueNews = newsWithImage.slice();
         messages.forEach((m) => {
-            list.push({ type: 'msg', key: 'msg:' + m.id, html: messageSlide(m), seconds: m.duration || s.slide_seconds });
+            list.push(msgItem(m, s, 'msg:'));
             if (queueNews.length) list.push(newsItem(queueNews.shift(), s));
         });
         while (queueNews.length) list.push(newsItem(queueNews.shift(), s));
@@ -559,7 +610,7 @@ body.no-weather #side-clock { display: block; }
         }
         // Important messages come back halfway through a long round
         if (important.length && list.length > 5) {
-            list.splice(Math.floor(list.length * .75), 0, ...important.map((m) => ({ type: 'msg', key: 'msg2:' + m.id, html: messageSlide(m), seconds: m.duration || s.slide_seconds })));
+            list.splice(Math.floor(list.length * .75), 0, ...important.map((m) => msgItem(m, s, 'msg2:')));
         }
         if (!list.length) list.push({ type: 'welcome', key: 'welcome', html: welcomeSlide(), seconds: 30 });
         // Random order (setting Weergave › Volgorde): shuffle every round
@@ -630,12 +681,29 @@ body.no-weather #side-clock { display: block; }
         const old = [...stage.querySelectorAll('.slide')].filter((s) => s !== el);
         setTimeout(() => old.forEach((s) => s.remove()), 1000);
 
-        const ms = Math.max(5, item.seconds || 12) * 1000;
         const bar = $('progress');
-        bar.style.transition = 'none'; bar.style.width = '0';
-        requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${ms}ms linear`; bar.style.width = '100%'; }));
-        bar.style.display = playlist.length > 1 ? '' : 'none';
-        slideTimer = setTimeout(nextSlide, ms);
+        const run = (ms) => {
+            clearTimeout(slideTimer);
+            bar.style.transition = 'none'; bar.style.width = '0';
+            requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${ms}ms linear`; bar.style.width = '100%'; }));
+            bar.style.display = playlist.length > 1 ? '' : 'none';
+            slideTimer = setTimeout(nextSlide, ms);
+        };
+        const vid = el.querySelector('video');
+        if (vid) {
+            // Uploaded video (2.13.0): play to the end (or the set time); skip it quickly when it cannot play
+            vid.muted = true;
+            const p = vid.play(); if (p && p.catch) p.catch(() => {});
+            vid.addEventListener('error', () => { item.broken = true; run(1500); }, { once: true });
+            if (item.seconds) { vid.loop = true; run(item.seconds * 1000); }
+            else {
+                run(90 * 1000); // until the length is known
+                vid.addEventListener('loadedmetadata', () => { if (isFinite(vid.duration) && vid.duration > 0) run(Math.min(vid.duration, 900) * 1000 + 300); }, { once: true });
+                vid.addEventListener('ended', () => nextSlide(), { once: true });
+            }
+            return;
+        }
+        run(Math.max(5, item.seconds || 12) * 1000);
     }
 
     // ── Combined mode: Google Slides in the main area, messages in the sidebar ──
@@ -673,7 +741,7 @@ body.no-weather #side-clock { display: block; }
     }
 
     function rotateNote() {
-        const messages = (data && data.messages) || [];
+        const messages = liveMessages(data).filter((m) => m.kind !== 'video' && m.kind !== 'poster');
         const card = $('notes-card');
         card.classList.toggle('has-notes', messages.length > 0);
         if (!messages.length) return;
@@ -766,7 +834,7 @@ body.no-weather #side-clock { display: block; }
     let tickerAnim = null;
     function renderTicker(d) {
         const items = [];
-        (d.messages || []).filter((m) => m.priority).forEach((m) => items.push(`<span class="item important"><span class="src">Belangrijk</span>${esc(m.title)}</span>`));
+        liveMessages(d).filter((m) => m.priority).forEach((m) => items.push(`<span class="item important"><span class="src">Belangrijk</span>${esc(m.title)}</span>`));
         if (d.settings.birthday_slide && (d.birthdays || []).length) {
             items.push(`<span class="item bday-item"><span class="src">🎂 Vandaag jarig</span>${esc(nameList(d.birthdays))}</span>`);
         }

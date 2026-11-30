@@ -249,6 +249,15 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   `pd_media_shrink()` scales images down with GD (1920 px, logos 1200, photos 500). `pd_media_forget()` deletes a
   replaced photo or logo when nothing else uses it. Removing from the Media page is only for unused files older
   than 10 minutes, within the user's scope (`pd_media_scope()`), after a confirmation.
+- **Posters, video and schedule (2.13.0).** `infoscreen_messages.kind` (message, poster, video), `video_url`
+  (YouTube/Vimeo link or `uploads/media/…`), `days` ('1,2,3,4,5', NULL = every day), `time_from`/`time_to`.
+  `pd_infoscreen_video()` only accepts YouTube, Vimeo and uploaded files and builds muted autoplay embeds
+  (youtube-nocookie, Vimeo dnt). Uploaded videos (MP4/WEBM, max 50 MB) go to `uploads/media/` with its own
+  `.htaccess` (the uploads/.htaccess only allows images), count for the media quota and are left out of
+  `admin/backup.php`. The screen checks the schedule itself (`onNow()` in infoscherm.php) so a message appears
+  and disappears on time between fetches; `pd_infoscreen_schedule_now()` gives the status in the list.
+  `infoscherm.php?preview=1&msg=<id>` (API `?msg=`) shows one message, also outside its period and schedule,
+  for users with the right Berichten for its locations.
 - **Edition (2.11.0).** `includes/edition.php`, `config.edition` = `full` (default, every existing install)
   or `infoscreen`. Chosen in `install.php` step 6, changed by a SuperAdmin in `config_manage.php`.
   `pd_infoscreen_only()` hides check-in, overview, employees, badges, bulk, visitors, departments,

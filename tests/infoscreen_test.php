@@ -514,5 +514,33 @@ if (function_exists('imagecreatetruecolor')) {
     @unlink($tmp);
 }
 
+// ── Posters, video and schedule (2.13.0) ─────────────────────────────────
+eq(pd_infoscreen_video('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10')['id'] ?? null, 'dQw4w9WgXcQ', 'video: YouTube watch link');
+eq(pd_infoscreen_video('https://youtu.be/dQw4w9WgXcQ?si=x')['type'] ?? null, 'youtube', 'video: youtu.be');
+eq(pd_infoscreen_video('https://www.youtube.com/shorts/dQw4w9WgXcQ')['id'] ?? null, 'dQw4w9WgXcQ', 'video: YouTube Shorts');
+check(str_contains(pd_infoscreen_video('https://youtu.be/dQw4w9WgXcQ')['src'], 'youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1'), 'video: YouTube without cookies, muted, autoplay');
+eq(pd_infoscreen_video('https://vimeo.com/76979871')['src'] ?? null, 'https://player.vimeo.com/video/76979871?autoplay=1&muted=1&loop=1&background=1&dnt=1', 'video: Vimeo');
+check(str_contains(pd_infoscreen_video('https://vimeo.com/76979871/ab12cd34ef')['src'], '&h=ab12cd34ef'), 'video: unlisted Vimeo keeps its hash');
+eq(pd_infoscreen_video('uploads/media/video_1_ab.mp4', '/pd')['src'] ?? null, '/pd/uploads/media/video_1_ab.mp4', 'video: uploaded file');
+eq(pd_infoscreen_video('uploads/media/../../includes/db.php'), null, 'video: no path traversal');
+eq(pd_infoscreen_video('https://voorbeeld.nl/film.mp4'), null, 'video: no other websites');
+eq(pd_infoscreen_video('javascript:alert(1)'), null, 'video: no script links');
+eq(pd_media_kind('uploads/media/video_1.mp4'), 'video', 'media: uploaded video');
+eq(pd_infoscreen_schedule_from_post(['days' => ['1', '2', '3', '4', '5', '9'], 'time_from' => '11:00', 'time_to' => '14:00']), ['1,2,3,4,5', '11:00:00', '14:00:00'], 'schedule: weekdays and times');
+eq(pd_infoscreen_schedule_from_post(['days' => range(1, 7)]), [null, null, null], 'schedule: every day, all day = no schedule');
+foreach ([['days' => []], ['days' => [1], 'time_from' => '11:00'], ['days' => [1], 'time_from' => '14:00', 'time_to' => '11:00']] as $bad) {
+    $ok = false;
+    try { pd_infoscreen_schedule_from_post($bad); } catch (RuntimeException $e) { $ok = true; }
+    check($ok, 'schedule: refused ' . json_encode($bad));
+}
+eq(pd_infoscreen_schedule_label('1,2,3,4,5', '11:00:00', '14:00:00'), 'ma–vr 11:00–14:00', 'schedule label: weekdays');
+eq(pd_infoscreen_schedule_label('6,7', null, null), 'za, zo', 'schedule label: weekend');
+eq(pd_infoscreen_schedule_label(null, null, null), '', 'schedule label: always');
+$tz = new DateTimeZone('Europe/Amsterdam');
+$mon12 = new DateTimeImmutable('2026-11-30 12:00', $tz); // a Monday
+check(pd_infoscreen_schedule_now('1,2,3,4,5', '11:00:00', '14:00:00', $mon12), 'schedule now: Monday lunch');
+check(!pd_infoscreen_schedule_now('1,2,3,4,5', '11:00:00', '14:00:00', $mon12->setTime(14, 0)), 'schedule now: ends at 14:00');
+check(!pd_infoscreen_schedule_now('6,7', null, null, $mon12), 'schedule now: weekend only');
+
 echo ($failures ? "FAILED: $failures of $count checks\n" : "OK: $count infoscreen checks passed\n");
 exit($failures ? 1 : 0);
