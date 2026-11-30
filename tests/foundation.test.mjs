@@ -516,3 +516,21 @@ test('posters, video and schedule (2.13.0)', () => {
   assert.match(read('install.sql'), /`video_url`\s+varchar\(500\)/);
   assert.match(read('install.sql'), /`time_from`\s+time/);
 });
+
+test('playlists, parts per screen, QR code and opening hours (2.14.0)', () => {
+  const manage = read('admin/infoscreen_manage.php');
+  for (const action of ['save_playlist', 'delete_playlist', 'save_hours']) {
+    assert.match(manage, new RegExp(`case '${action}':[\\s\\S]{0,120}\\$need\\('(messages|screens)'`), `${action} needs a right`);
+  }
+  assert.match(manage, /\$loadPlaylist = function[\s\S]*?\$canItem/, 'a playlist of other locations cannot be changed');
+  assert.match(manage, /Only messages this user can see/, 'a playlist only gets messages this user can see');
+  assert.match(manage, /\$visiblePlaylistIds/, 'a screen can only be set to a playlist this user can see');
+  assert.match(read('admin/users_manage.php'), /infoscreenPlaylist/, 'saving a user keeps the playlist of the screen');
+  const lib = read('includes/infoscreen.php');
+  assert.match(lib, /TCPDF2DBarcode\(\$url, 'QRCODE,M'\)/, 'QR codes are made on the server');
+  assert.match(read('infoscherm.php'), /\^data:image\\\/svg\\\+xml;base64,/, 'the screen only shows a QR image made by the server');
+  assert.match(read('infoscherm.php'), /!EMBED && !PREVIEW && !!data && !openNow\(data\.hours\)/, 'the quiet clock never covers the check-in kiosk or a preview');
+  for (const t of ['infoscreen_playlists', 'infoscreen_playlist_items', 'infoscreen_hours']) {
+    assert.match(read('install.sql'), new RegExp('CREATE TABLE IF NOT EXISTS `' + t + '`'));
+  }
+});

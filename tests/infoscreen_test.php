@@ -542,5 +542,28 @@ check(pd_infoscreen_schedule_now('1,2,3,4,5', '11:00:00', '14:00:00', $mon12), '
 check(!pd_infoscreen_schedule_now('1,2,3,4,5', '11:00:00', '14:00:00', $mon12->setTime(14, 0)), 'schedule now: ends at 14:00');
 check(!pd_infoscreen_schedule_now('6,7', null, null, $mon12), 'schedule now: weekend only');
 
+// ── QR code and opening hours (2.14.0) ───────────────────────────────────
+eq(pd_infoscreen_qr_clean('https://voorbeeld.nl/menu'), 'https://voorbeeld.nl/menu', 'qr: web address');
+eq(pd_infoscreen_qr_clean(''), '', 'qr: empty = none');
+eq(pd_infoscreen_qr_clean('javascript:alert(1)'), null, 'qr: no script links');
+eq(pd_infoscreen_qr_clean('https://a.nl/"><script>'), null, 'qr: no markup');
+$qr = pd_infoscreen_qr_image('https://voorbeeld.nl/menu');
+check(is_string($qr) && str_starts_with($qr, 'data:image/svg+xml;base64,'), 'qr: an SVG image made on the server');
+check(!str_contains((string)base64_decode(substr((string)$qr, 26)), 'voorbeeld.nl'), 'qr: the link is not in the image as text');
+foreach (['8:00-17:30' => '08:00-17:30', '8-17.30' => '08:00-17:30', '9 tot 12' => '09:00-12:00', '0-24' => '00:00-24:00', 'dicht' => '', '' => '', '17-8' => null, '25-26' => null, 'altijd' => null] as $in => $want) {
+    eq(pd_infoscreen_hours_clean($in), $want, 'hours: ' . var_export($in, true));
+}
+$rows = ['A' => ['1' => '08:00-12:00'], 'B' => ['1' => '13:00-17:00', '6' => '10:00-14:00'], '' => ['1' => '07:00-19:00']];
+eq(pd_infoscreen_screen_hours($rows, ['A', 'C']), null, 'hours: a location without hours = always on');
+$hb = pd_infoscreen_screen_hours($rows, ['A', 'B']);
+eq($hb['1'], [['08:00', '12:00'], ['13:00', '17:00']], 'hours: two locations together');
+eq($hb['7'], [], 'hours: closed on Sunday');
+eq(pd_infoscreen_screen_hours($rows, [])['1'], [['07:00', '19:00']], 'hours: a screen for all locations uses the organisation');
+$mon = new DateTimeImmutable('2026-11-30 12:30', new DateTimeZone('Europe/Amsterdam')); // Monday
+check(!pd_infoscreen_hours_open($hb, $mon), 'hours: closed during the lunch break of both');
+check(pd_infoscreen_hours_open($hb, $mon->setTime(13, 0)), 'hours: open again at 13:00');
+check(!pd_infoscreen_hours_open($hb, $mon->setTime(17, 0)), 'hours: closed at closing time');
+check(pd_infoscreen_hours_open(null, $mon), 'hours: no hours = always on');
+
 echo ($failures ? "FAILED: $failures of $count checks\n" : "OK: $count infoscreen checks passed\n");
 exit($failures ? 1 : 0);

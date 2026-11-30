@@ -190,11 +190,12 @@ function pd_dev_player(?string $ua): string
     return trim($os . ($os && $br ? ' · ' : '') . $br);
 }
 
-/** What a device shows: [locations, per-screen overrides, huisstijl choice] for pd_infoscreen_screen_data(). */
+/** What a device shows: [locations, per-screen overrides, huisstijl choice, playlist] for pd_infoscreen_screen_data(). */
 function pd_dev_screen_args(array $device): array
 {
     $parts = json_decode((string)($device['parts'] ?? ''), true);
     $overrides = pd_infoscreen_screen_overrides(json_encode(['infoscreenParts' => is_array($parts) ? $parts : []]));
     $brand = $device['brand'] ?? null;
-    return [pd_infoscreen_locs($device['locations'] ?? null), $overrides, $brand === null ? null : (string)$brand];
+    return [pd_infoscreen_locs($device['locations'] ?? null), $overrides, $brand === null ? null : (string)$brand,
+        !empty($device['playlist_id']) ? (int)$device['playlist_id'] : null];
 }

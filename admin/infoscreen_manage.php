@@ -40,6 +40,7 @@ if ($scope === null) {
 $appRoot = dirname(__DIR__);
 $tabs = [
     'berichten' => '📝 Berichten',
+    'afspeellijsten' => '📋 Afspeellijsten',
     'nieuws'    => '📰 Nieuws',
     'weer'      => '🌤️ Weer',
     'agenda'    => '📅 Agenda',
@@ -49,7 +50,7 @@ $tabs = [
     'schermen'  => '🖥️ Schermen',
 ];
 // Each tab needs its own right (2.10.0)
-const PD_IS_TAB_RIGHTS = ['berichten' => 'messages', 'nieuws' => 'news', 'weer' => 'weather', 'agenda' => 'agenda',
+const PD_IS_TAB_RIGHTS = ['berichten' => 'messages', 'afspeellijsten' => 'messages', 'nieuws' => 'news', 'weer' => 'weather', 'agenda' => 'agenda',
     'koppelingen' => 'connections', 'weergave' => 'display', 'huisstijl' => 'branding', 'schermen' => 'screens'];
 $tabs = array_filter($tabs, fn($k) => pd_infoscreen_scope_can($scope, PD_IS_TAB_RIGHTS[$k]), ARRAY_FILTER_USE_KEY);
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : array_key_first($tabs);
@@ -102,6 +103,34 @@ $loadDevice = function (int $id) use ($db, $scope): array {
     if (!$dev || !pd_infoscreen_scope_sees_screen($scope, pd_infoscreen_locs($dev['locations']))) throw new RuntimeException('Dit scherm bestaat niet (meer) of valt buiten uw locaties.');
     return $dev;
 };
+// Playlists (2.14.0): visible when their locations can reach this user's screens, editable within the own locations
+$allPlaylists = $db->query("SELECT p.*, (SELECT COUNT(*) FROM infoscreen_playlist_items i WHERE i.playlist_id = p.id) AS item_count
+                            FROM infoscreen_playlists p ORDER BY p.name")->fetchAll(PDO::FETCH_ASSOC);
+$editablePlaylists = array_values(array_filter($allPlaylists, fn($p) => $canItem(pd_infoscreen_locs($p['locations']))));
+// Playlists a screen may be set to: those whose locations can reach this user's screens
+$visiblePlaylistIds = array_map(fn($p) => (int)$p['id'], array_filter($allPlaylists, fn($p) => $scope['all']
+    || ($scope['locations'] && pd_infoscreen_locs_match(pd_infoscreen_locs($p['locations']), $scope['locations']))));
+$loadPlaylist = function (int $id) use ($db, $canItem): array {
+    $st = $db->prepare("SELECT * FROM infoscreen_playlists WHERE id = ?");
+    $st->execute([$id]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$p || !$canItem(pd_infoscreen_locs($p['locations']))) throw new RuntimeException('Deze afspeellijst bestaat niet (meer) of is ook voor andere locaties; dat past de beheerder aan.');
+    return $p;
+};
+// Membership from the message form: only playlists this user may edit change; new ones go to the end
+$savePlaylists = function (int $messageId) use ($db, $editablePlaylists): void {
+    if (!$messageId || !isset($_POST['playlists_shown'])) return;
+    $want = array_map('intval', (array)($_POST['playlists'] ?? []));
+    foreach ($editablePlaylists as $p) {
+        $pid = (int)$p['id'];
+        if (in_array($pid, $want, true)) {
+            $db->prepare("INSERT IGNORE INTO infoscreen_playlist_items (playlist_id, message_id, sort_order)
+                          SELECT ?, ?, COALESCE(MAX(sort_order), 0) + 1 FROM infoscreen_playlist_items WHERE playlist_id = ?")->execute([$pid, $messageId, $pid]);
+        } else {
+            $db->prepare("DELETE FROM infoscreen_playlist_items WHERE playlist_id = ? AND message_id = ?")->execute([$pid, $messageId]);
+        }
+    }
+};
 $loadMessage = function (int $id) use ($db, $canItem): array {
     $stmt = $db->prepare("SELECT * FROM infoscreen_messages WHERE id = ?");
     $stmt->execute([$id]);
@@ -139,6 +168,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $kind = isset(PD_IS_KINDS[$_POST['kind'] ?? '']) ? $_POST['kind'] : 'message';
                 $duration = trim((string)($_POST['duration_seconds'] ?? '')) === '' ? null : max(5, min($kind === 'video' ? 900 : 300, (int)$_POST['duration_seconds']));
                 [$days, $timeFrom, $timeTo] = pd_infoscreen_schedule_from_post($_POST);
+                // QR code in the corner (2.14.0)
+                $qrUrl = $kind === 'video' ? '' : pd_infoscreen_qr_clean($_POST['qr_url'] ?? '');
+                if ($qrUrl === null) throw new RuntimeException('De link voor de QR-code moet een webadres zijn dat begint met https:// (of http://).');
+                $qrLabel = mb_substr(trim((string)($_POST['qr_label'] ?? '')), 0, 60);
                 $locs = pd_infoscreen_locs_from_post($pickable, $scope['all']);
                 if ($locs === false) pd_is_redirect('berichten', 'Kies minimaal één locatie.', false, $id ? '&edit=' . $id : '&new=1');
                 $priority = !empty($_POST['priority']) ? 1 : 0;
@@ -173,17 +206,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if ($id) {
-                    $db->prepare("UPDATE infoscreen_messages SET title = ?, kind = ?, body = ?, image_path = ?, image_layout = ?, image_fit = ?, image_size = ?, video_url = ?,
+                    $db->prepare("UPDATE infoscreen_messages SET title = ?, kind = ?, body = ?, image_path = ?, image_layout = ?, image_fit = ?, image_size = ?, video_url = ?, qr_url = ?, qr_label = ?,
                                   locations = ?, starts_at = ?, ends_at = ?, days = ?, time_from = ?, time_to = ?, duration_seconds = ?, priority = ?, color = ?, active = ? WHERE id = ?")
-                       ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, $id]);
+                       ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $qrUrl ?: null, $qrUrl ? ($qrLabel ?: null) : null, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, $id]);
+                    $savePlaylists($id);
                     if (($old['image_path'] ?? null) && $old['image_path'] !== $image) pd_infoscreen_delete_image($db, $old['image_path'], $appRoot);
                     if (($old['video_url'] ?? null) && $old['video_url'] !== $video) pd_media_forget($db, $appRoot, $old['video_url']);
                     pd_is_redirect('berichten', PD_IS_KINDS[$kind] . ' opgeslagen.');
                 }
-                $db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, image_layout, image_fit, image_size, video_url, locations, starts_at, ends_at, days, time_from, time_to, duration_seconds, priority, color, active, created_by)
-                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-                   ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, (int)$_SESSION['user_id']]);
+                $db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, image_layout, image_fit, image_size, video_url, qr_url, qr_label, locations, starts_at, ends_at, days, time_from, time_to, duration_seconds, priority, color, active, created_by)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                   ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $qrUrl ?: null, $qrUrl ? ($qrLabel ?: null) : null, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, (int)$_SESSION['user_id']]);
+                $savePlaylists((int)$db->lastInsertId());
                 pd_is_redirect('berichten', PD_IS_KINDS[$kind] . ' toegevoegd.');
+
+            // Playlists (2.14.0)
+            case 'save_playlist':
+                $need('messages', 'afspeellijsten');
+                $pid = (int)($_POST['id'] ?? 0);
+                $name = mb_substr(trim((string)($_POST['name'] ?? '')), 0, 100);
+                if ($name === '') throw new RuntimeException('Geef de afspeellijst een naam, bijvoorbeeld „Kantine" of „Wachtkamer".');
+                $plocs = pd_infoscreen_locs_from_post($pickable, $scope['all']);
+                if ($plocs === false) throw new RuntimeException('Kies minimaal één locatie.');
+                if ($pid) {
+                    $loadPlaylist($pid);
+                    $db->prepare("UPDATE infoscreen_playlists SET name = ?, locations = ? WHERE id = ?")->execute([$name, $plocs, $pid]);
+                } else {
+                    $db->prepare("INSERT INTO infoscreen_playlists (name, locations, created_by) VALUES (?, ?, ?)")->execute([$name, $plocs, (int)$_SESSION['user_id']]);
+                    $pid = (int)$db->lastInsertId();
+                }
+                // Order and contents from the list on the page
+                if (isset($_POST['items_shown'])) {
+                    $order = array_values(array_unique(array_map('intval', (array)($_POST['items'] ?? []))));
+                    // Only messages this user can see (own locations or all locations)
+                    $known = [];
+                    foreach ($db->query("SELECT id, locations FROM infoscreen_messages")->fetchAll(PDO::FETCH_ASSOC) as $km) {
+                        $kl = pd_infoscreen_locs($km['locations']);
+                        if ($scope['all'] || ($scope['locations'] && pd_infoscreen_locs_match($kl, $scope['locations']))) $known[] = (int)$km['id'];
+                    }
+                    $order = array_values(array_intersect($order, $known));
+                    $db->prepare("DELETE FROM infoscreen_playlist_items WHERE playlist_id = ?")->execute([$pid]);
+                    $ins = $db->prepare("INSERT INTO infoscreen_playlist_items (playlist_id, message_id, sort_order) VALUES (?, ?, ?)");
+                    foreach ($order as $i => $mid) $ins->execute([$pid, $mid, $i + 1]);
+                }
+                pd_is_redirect('afspeellijsten', 'Afspeellijst „' . $name . '" opgeslagen.', true, '&edit=' . $pid);
+
+            case 'delete_playlist':
+                $need('messages', 'afspeellijsten');
+                $pl = $loadPlaylist((int)($_POST['id'] ?? 0));
+                $db->prepare("DELETE FROM infoscreen_playlist_items WHERE playlist_id = ?")->execute([$pl['id']]);
+                $db->prepare("DELETE FROM infoscreen_playlists WHERE id = ?")->execute([$pl['id']]);
+                $db->prepare("UPDATE infoscreen_devices SET playlist_id = NULL WHERE playlist_id = ?")->execute([$pl['id']]);
+                pd_is_redirect('afspeellijsten', 'Afspeellijst „' . $pl['name'] . '" verwijderd. Schermen met deze lijst tonen weer alles van hun locaties.');
 
             case 'toggle_message':
                 $need('messages', 'berichten');
@@ -195,6 +269,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $need('messages', 'berichten');
                 $gone = $loadMessage((int)$_POST['id']);
                 $db->prepare("DELETE FROM infoscreen_messages WHERE id = ?")->execute([(int)$_POST['id']]);
+                $db->prepare("DELETE FROM infoscreen_playlist_items WHERE message_id = ?")->execute([(int)$_POST['id']]);
                 pd_infoscreen_delete_image($db, $gone['image_path'] ?: null, $appRoot);
                 if (!empty($gone['video_url'])) pd_media_forget($db, $appRoot, $gone['video_url']);
                 pd_is_redirect('berichten', 'Bericht verwijderd.');
@@ -404,9 +479,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // Huisstijl of this screen (2.9.0): automatic, organisation or one location
                     $brandIn = $_POST['brand'][$userId] ?? '*auto*';
                     $brand = $brandIn === '*org*' ? '' : (in_array($brandIn, $pickable, true) ? $brandIn : null);
-                    if ($parts === ($feat['infoscreenParts'] ?? []) && $brand === ($feat['infoscreenBrand'] ?? null)) continue;
+                    // Playlist (2.14.0): only one this user can see, or keep the current one
+                    $plIn = (int)($_POST['playlist'][$userId] ?? 0);
+                    $plNow = isset($feat['infoscreenPlaylist']) ? (int)$feat['infoscreenPlaylist'] : 0;
+                    $plNew = $plIn === 0 || $plIn === $plNow || in_array($plIn, $visiblePlaylistIds, true) ? $plIn : $plNow;
+                    if ($parts === ($feat['infoscreenParts'] ?? []) && $brand === ($feat['infoscreenBrand'] ?? null) && $plNew === $plNow) continue;
                     if ($parts) $feat['infoscreenParts'] = $parts; else unset($feat['infoscreenParts']);
                     if ($brand !== null) $feat['infoscreenBrand'] = $brand; else unset($feat['infoscreenBrand']);
+                    if ($plNew) $feat['infoscreenPlaylist'] = $plNew; else unset($feat['infoscreenPlaylist']);
                     $featSave->execute([json_encode($feat, JSON_UNESCAPED_UNICODE), (int)$userId]);
                 }
                 pd_is_redirect('schermen', 'Schermen opgeslagen. Een scherm neemt de keuze over na het opnieuw laden van de pagina.');
@@ -428,6 +508,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare("UPDATE infoscreen_devices SET name = ?, locations = ? WHERE id = ?")->execute([mb_substr($name, 0, 100), $locs, $dev['id']]);
                 pd_is_redirect('schermen', 'Scherm „' . $name . '" opgeslagen. Het neemt de wijziging over bij de volgende verversing (binnen 5 minuten).');
 
+            // Opening hours per location (2.14.0)
+            case 'save_hours':
+                $need('screens', 'schermen');
+                $dayNames = [1 => 'maandag', 2 => 'dinsdag', 3 => 'woensdag', 4 => 'donderdag', 5 => 'vrijdag', 6 => 'zaterdag', 7 => 'zondag'];
+                foreach (array_merge($scope['all'] ? [''] : [], $pickable) as $hl) {
+                    $key = $hl === '' ? '__org' : $hl;
+                    if (empty($_POST['hours_use'][$key])) {
+                        $db->prepare("DELETE FROM infoscreen_hours WHERE location_name = ?")->execute([$hl]);
+                        continue;
+                    }
+                    $week = [];
+                    foreach ($dayNames as $dn => $dname) {
+                        $v = pd_infoscreen_hours_clean($_POST['hours'][$key][$dn] ?? '');
+                        if ($v === null) throw new RuntimeException('Openingstijd van ' . ($hl === '' ? 'de organisatie' : $hl) . ' op ' . $dname . ' klopt niet. Schrijf bijv. 8:00-17:30, of laat het leeg als het dicht is.');
+                        if ($v !== '') $week[(string)$dn] = $v;
+                    }
+                    $db->prepare("INSERT INTO infoscreen_hours (location_name, hours) VALUES (?, ?) ON DUPLICATE KEY UPDATE hours = VALUES(hours)")
+                       ->execute([$hl, json_encode($week)]);
+                }
+                pd_is_redirect('schermen', 'Openingstijden opgeslagen. Schermen nemen ze over bij de volgende verversing (binnen 5 minuten).');
+
             case 'save_devices':
                 $need('screens', 'schermen');
                 if (isset($_POST['unpair'])) {
@@ -435,12 +536,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->prepare("DELETE FROM infoscreen_devices WHERE id = ?")->execute([$dev['id']]);
                     pd_is_redirect('schermen', 'Scherm „' . $dev['name'] . '" is ontkoppeld. Het toont nu weer een koppelcode.');
                 }
-                $save = $db->prepare("UPDATE infoscreen_devices SET brand = ?, parts = ? WHERE id = ?");
+                $save = $db->prepare("UPDATE infoscreen_devices SET brand = ?, parts = ?, playlist_id = ? WHERE id = ?");
                 foreach ((array)($_POST['dev_brand'] ?? []) as $devId => $brandIn) {
                     try { $dev = $loadDevice((int)$devId); } catch (RuntimeException $e) { continue; }
                     $brand = $brandIn === '*org*' ? '' : (in_array($brandIn, $pickable, true) ? $brandIn : null);
                     $parts = pd_infoscreen_screen_parts_clean(is_array($_POST['dev_parts'][$devId] ?? null) ? $_POST['dev_parts'][$devId] : []);
-                    $save->execute([$brand, $parts ? json_encode($parts) : null, $dev['id']]);
+                    $plIn = (int)($_POST['dev_playlist'][$devId] ?? 0);
+                    $plNow = (int)($dev['playlist_id'] ?? 0);
+                    $plNew = $plIn === 0 || $plIn === $plNow || in_array($plIn, $visiblePlaylistIds, true) ? $plIn : $plNow;
+                    $save->execute([$brand, $parts ? json_encode($parts) : null, $plNew ?: null, $dev['id']]);
                 }
                 pd_is_redirect('schermen', 'Schermen opgeslagen. Een scherm neemt de keuze over bij de volgende verversing (binnen 5 minuten).');
         }
@@ -480,6 +584,14 @@ $messages = $withFlags($db->query("SELECT * FROM infoscreen_messages ORDER BY ac
 $sources = $withFlags($db->query("SELECT s.*, (SELECT COUNT(*) FROM infoscreen_items i WHERE i.source_id = s.id) AS item_count,
                               (SELECT COUNT(*) FROM infoscreen_items i WHERE i.source_id = s.id AND i.image_url IS NOT NULL) AS image_count
                        FROM infoscreen_sources s ORDER BY s.type, s.sort_order, s.id")->fetchAll(PDO::FETCH_ASSOC));
+// Playlists (2.14.0): which screens use them
+$playlistUse = [];
+foreach ($db->query("SELECT playlist_id, name FROM infoscreen_devices WHERE status = 'active' AND playlist_id IS NOT NULL") as $r) $playlistUse[(int)$r['playlist_id']][] = '📺 ' . $r['name'];
+foreach ($db->query("SELECT display_name, username, features FROM users WHERE deleted_at IS NULL") as $r) {
+    $pl = pd_infoscreen_screen_playlist($r['features']);
+    if ($pl) $playlistUse[$pl][] = '🖥️ ' . ($r['display_name'] ?: $r['username']);
+}
+$visiblePlaylists = array_values(array_filter($allPlaylists, fn($p) => $visibleItem(pd_infoscreen_locs($p['locations']))));
 // Where is it shown (2.10.0): infoscreen accounts and how many show each location
 $screenAccounts = pd_infoscreen_screen_accounts($db);
 $screenCounts = pd_infoscreen_screen_counts($pickable, $screenAccounts);
@@ -536,6 +648,27 @@ if ($tab === 'schermen') {
     $devEdit = null;
     foreach ($devices as $d) if ((int)$d['id'] === (int)($_GET['dev_edit'] ?? 0)) $devEdit = $d;
     $infoOnly = pd_infoscreen_only($db);
+    // Parts per screen (2.14.0: also news, weather, agenda and ticker); no employees in the infoscreen edition
+    $screenParts = array_filter(PD_IS_SCREEN_PART_LABELS, fn($k) => !$infoOnly || !in_array($k, ['birthdays', 'bhv'], true), ARRAY_FILTER_USE_KEY);
+    // The on/off choices fold away: most screens follow the standard (Weergave)
+    $partsOpen = function (array $parts) use ($screenParts): string {
+        $changed = count(array_intersect_key(array_filter($parts, fn($v) => $v === 'on' || $v === 'off'), $screenParts));
+        return '<details class="parts-more"' . ($changed ? ' open' : '') . '><summary>Onderdelen: ' . ($changed ? $changed . ' aangepast' : 'standaard') . '</summary><div class="screen-parts">';
+    };
+    $partsClose = '</div></details>';
+    $playlistSelect = function (string $name, ?int $current) use ($visiblePlaylists): string {
+        $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+        $o = '<label>Inhoud</label><select name="' . $h($name) . '" title="Een afspeellijst toont alleen de berichten uit die lijst, in de volgorde van de lijst">'
+           . '<option value="0">Alles van de locaties</option>';
+        $found = false;
+        foreach ($visiblePlaylists as $p) {
+            $sel = (int)$p['id'] === $current;
+            $found = $found || $sel;
+            $o .= '<option value="' . (int)$p['id'] . '"' . ($sel ? ' selected' : '') . '>📋 ' . $h($p['name']) . '</option>';
+        }
+        if ($current && !$found) $o .= '<option value="' . $current . '" selected>📋 (lijst van een andere locatie)</option>';
+        return $o . '</select>';
+    };
     // Edition "Alleen infoscherm": user accounts are no screens, except old ones that already show the infoscreen
     if ($infoOnly) $screens = array_values(array_filter($screens, fn($u) => $u['screen_mode'] !== 'slides'));
 }
@@ -653,6 +786,28 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
     .sched .times { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     .sched .times input { width: 120px; }
     .pill.kind { background: #f5f3ff; color: #5b21b6; }
+    .qr-row { display: grid; grid-template-columns: 1fr 220px; gap: 10px; }
+    .pl-checks { display: flex; flex-direction: column; gap: 6px; }
+    .pl-items { list-style: none; margin: 0; padding: 0; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
+    .pl-items li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #f0f1f3; }
+    .pl-items li:last-child { border-bottom: 0; }
+    .pl-items .nr { width: 26px; color: #9ca3af; font-weight: 700; text-align: right; }
+    .pl-items .t { flex: 1; min-width: 0; }
+    .pl-items .mv { display: flex; gap: 4px; }
+    .pl-items .mv button { border: 1px solid #d1d5db; background: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
+    .pl-items .thumb { width: 54px; height: 34px; }
+    .hours-wrap { overflow-x: auto; }
+    .hours-table { width: 100%; table-layout: fixed; min-width: 760px; }
+    .hours-table th, .hours-table td { padding: 6px 3px; }
+    .hours-table th.loc { width: 17%; } .hours-table th.use { width: 92px; } .hours-table th.copy { width: 74px; }
+    .hours-table td.loc strong { word-break: break-word; }
+    .hours-table input[type=text] { width: 100%; min-width: 0; padding: 6px 2px; font-size: 12.5px; text-align: center; }
+    .hours-table .btn-sm { padding: 5px 7px; font-size: 12px; }
+    .hours-table input:disabled { opacity: .4; }
+    details.parts-more { grid-column: 1 / -1; }
+    details.parts-more summary { cursor: pointer; font-size: 12.5px; color: #4338ca; font-weight: 600; padding: 2px 0; }
+    details.parts-more .screen-parts { margin-top: 6px; }
+    .hours-table input.bad { border-color: #ef4444; background: #fef2f2; }
     .thumb.vid { display: flex; align-items: center; justify-content: center; font-size: 20px; }
     .grid > .grid { grid-column: 1 / -1; }
     [hidden] { display: none !important; }
@@ -806,6 +961,14 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                 <div class="full grid" data-for="message">
                 <?= pd_infoscreen_message_style_fields($m, $orgBrand) ?>
                 </div>
+                <div class="full" data-for="message poster">
+                    <label class="f" for="qr_url">QR-code op de dia</label>
+                    <div class="qr-row">
+                        <input type="url" id="qr_url" name="qr_url" maxlength="500" value="<?= $h($m['qr_url'] ?? '') ?>" placeholder="https://… bijv. het menu, een aanmeldformulier of de website">
+                        <input type="text" name="qr_label" maxlength="60" value="<?= $h($m['qr_label'] ?? '') ?>" placeholder="Scan mij">
+                    </div>
+                    <div class="help">Leeg = geen QR-code. De code staat rechtsonder op de dia met de tekst ernaast; kijkers scannen hem met hun telefoon. De code wordt op deze server gemaakt.</div>
+                </div>
                 <div>
                     <label class="f" for="starts_at">Tonen vanaf</label>
                     <input type="datetime-local" id="starts_at" name="starts_at" value="<?= $dtValue($m['starts_at']) ?>">
@@ -830,6 +993,16 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                 <div>
                     <label class="f">Locaties</label>
                     <?= pd_infoscreen_location_picker($pickable, pd_infoscreen_locs($m['locations']), $scope['all'], ($scope['all'] ? 'Kies één of meer locaties, of “Alle locaties” voor een bericht dat overal moet staan. ' : '') . 'Een scherm toont de berichten van zijn locaties; 📺 = aantal infoschermen per locatie.', $screenCounts) ?>
+                    <?php if ($editablePlaylists):
+                        $inLists = [];
+                        if ($m['id']) { $st = $db->prepare("SELECT playlist_id FROM infoscreen_playlist_items WHERE message_id = ?"); $st->execute([(int)$m['id']]); $inLists = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)); } ?>
+                    <label class="f" style="margin-top:14px">Afspeellijsten</label>
+                    <input type="hidden" name="playlists_shown" value="1">
+                    <div class="pl-checks">
+                        <?php foreach ($editablePlaylists as $pl): ?><label class="check"><input type="checkbox" name="playlists[]" value="<?= (int)$pl['id'] ?>" <?= in_array((int)$pl['id'], $inLists, true) ? 'checked' : '' ?>> 📋 <?= $h($pl['name']) ?></label><?php endforeach; ?>
+                    </div>
+                    <div class="help">Een scherm met een afspeellijst toont alleen wat in die lijst staat, in de volgorde van de lijst (tabblad Afspeellijsten).</div>
+                    <?php endif; ?>
                 </div>
                 <div>
                     <label class="f" for="duration_seconds">Tijd in beeld (seconden)</label>
@@ -904,6 +1077,127 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
         <?php endforeach; ?>
         </tbody>
     </table>
+    <?php endif; ?>
+
+<?php elseif ($tab === 'afspeellijsten'):
+    $plEdit = null;
+    if ($editId) foreach ($editablePlaylists as $p) if ((int)$p['id'] === $editId) $plEdit = $p;
+    $plNew = !$plEdit && !empty($_GET['new']) && ($scope['all'] || $pickable); ?>
+    <div class="info"><strong>Afspeellijsten</strong> — een vaste reeks berichten, posters en video's voor een bepaald scherm, bijvoorbeeld <em>Kantine</em> of <em>Wachtkamer</em>.
+        Zet een scherm bij <strong>Schermen</strong> op een afspeellijst; het toont dan alleen wat in die lijst staat, in deze volgorde (met periode en planning van elk bericht).
+        Schermen zonder afspeellijst tonen zoals altijd alles van hun locaties. Nieuws, weer en agenda blijven er tussendoor komen, tenzij u die bij Schermen voor dat scherm uitzet.</div>
+    <?php if ($plEdit || $plNew):
+        $pl = $plEdit ?? ['id' => 0, 'name' => '', 'locations' => null];
+        $items = [];
+        if ($pl['id']) {
+            $st = $db->prepare("SELECT m.* FROM infoscreen_playlist_items i JOIN infoscreen_messages m ON m.id = i.message_id WHERE i.playlist_id = ? ORDER BY i.sort_order, i.message_id");
+            $st->execute([(int)$pl['id']]);
+            $items = $st->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $inIds = array_map(fn($i) => (int)$i['id'], $items);
+        $itemLi = function (array $m) use ($h): string {
+            [$st] = pd_is_status($m);
+            $thumb = ($m['kind'] ?? '') === 'video' ? '<span class="thumb vid">🎬</span>' : ($m['image_path'] ? '<img class="thumb" src="../' . $h($m['image_path']) . '" alt="">' : '<span class="thumb"></span>');
+            return '<li data-id="' . (int)$m['id'] . '"><span class="nr"></span>' . $thumb . '<span class="t"><strong>' . $h($m['title']) . '</strong> '
+                . (($m['kind'] ?? 'message') !== 'message' ? '<span class="pill kind">' . $h(PD_IS_KINDS[$m['kind']] ?? '') . '</span> ' : '')
+                . '<span class="muted">' . $h($st) . '</span></span>'
+                . '<span class="mv"><button type="button" data-mv="-1" title="Omhoog">▲</button><button type="button" data-mv="1" title="Omlaag">▼</button><button type="button" data-rm title="Uit de lijst halen">✕</button></span>'
+                . '<input type="hidden" name="items[]" value="' . (int)$m['id'] . '"></li>';
+        }; ?>
+    <div class="panel">
+        <h2><?= $pl['id'] ? '✏️ Afspeellijst bewerken' : '➕ Nieuwe afspeellijst' ?></h2>
+        <form method="post" data-pl-form>
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="action" value="save_playlist">
+            <input type="hidden" name="tab" value="afspeellijsten">
+            <input type="hidden" name="id" value="<?= (int)$pl['id'] ?>">
+            <input type="hidden" name="items_shown" value="1">
+            <div class="grid">
+                <div>
+                    <label class="f" for="pl_name">Naam *</label>
+                    <input type="text" id="pl_name" name="name" maxlength="100" required value="<?= $h($pl['name']) ?>" placeholder="Bijv. Kantine, Wachtkamer, Entree">
+                    <label class="f" style="margin-top:14px">In de lijst (van boven naar beneden)</label>
+                    <ul class="pl-items" data-pl-items><?= implode('', array_map($itemLi, $items)) ?></ul>
+                    <div class="muted" data-pl-empty <?= $items ? 'hidden' : '' ?> style="margin-top:6px">Nog leeg. Voeg hieronder berichten, posters of video's toe.</div>
+                    <div style="display:flex;gap:8px;margin-top:10px">
+                        <select data-pl-add>
+                            <option value="">➕ Toevoegen…</option>
+                            <?php foreach ($messages as $mm): ?><option value="<?= (int)$mm['id'] ?>" <?= in_array((int)$mm['id'], $inIds, true) ? 'disabled' : '' ?>><?= $h((($mm['kind'] ?? 'message') === 'poster' ? '🖼️ ' : (($mm['kind'] ?? '') === 'video' ? '🎬 ' : '📝 ')) . $mm['title']) ?></option><?php endforeach; ?>
+                        </select>
+                    </div>
+                    <template data-pl-templates><?= implode('', array_map($itemLi, $messages)) ?></template>
+                </div>
+                <div>
+                    <label class="f">Locaties</label>
+                    <?= pd_infoscreen_location_picker($pickable, pd_infoscreen_locs($pl['locations']), $scope['all'], 'Wie de lijst mag aanpassen: iemand met het recht Berichten voor deze locaties.') ?>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">💾 Opslaan</button>
+                <a class="btn btn-light" href="?tab=afspeellijsten">Terug</a>
+            </div>
+        </form>
+    </div>
+    <script>
+    (function () {
+        const form = document.querySelector('[data-pl-form]');
+        const list = form.querySelector('[data-pl-items]');
+        const tpl = form.querySelector('[data-pl-templates]');
+        const add = form.querySelector('[data-pl-add]');
+        function renumber() {
+            [...list.children].forEach((li, i) => { li.querySelector('.nr').textContent = i + 1; });
+            form.querySelector('[data-pl-empty]').hidden = list.children.length > 0;
+            const ids = [...list.children].map((li) => li.dataset.id);
+            [...add.options].forEach((o) => { if (o.value) o.disabled = ids.includes(o.value); });
+        }
+        list.addEventListener('click', (e) => {
+            const li = e.target.closest('li');
+            if (!li) return;
+            if (e.target.dataset.rm !== undefined) li.remove();
+            const mv = +e.target.dataset.mv;
+            if (mv === -1 && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
+            if (mv === 1 && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+            renumber();
+        });
+        add.addEventListener('change', () => {
+            const src = tpl.content.querySelector('li[data-id="' + add.value + '"]');
+            if (src) list.appendChild(src.cloneNode(true));
+            add.value = '';
+            renumber();
+        });
+        renumber();
+    })();
+    </script>
+    <?php else: ?>
+    <div class="toolbar">
+        <div class="muted"><?= count($visiblePlaylists) ?> afspeellijst(en)</div>
+        <?php if ($scope['all'] || $pickable): ?><a class="btn btn-primary" href="?tab=afspeellijsten&amp;new=1">➕ Nieuwe afspeellijst</a><?php endif; ?>
+    </div>
+    <?php if (!$visiblePlaylists): ?>
+        <div class="empty"><div class="big">📋</div>Nog geen afspeellijsten. Zonder afspeellijst toont elk scherm alles van zijn locaties.</div>
+    <?php else: ?>
+    <table>
+        <thead><tr><th>Afspeellijst</th><th>Locaties</th><th>Inhoud</th><th>Gebruikt op</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($visiblePlaylists as $p): $pLocs = pd_infoscreen_locs($p['locations']); $use = $playlistUse[(int)$p['id']] ?? []; ?>
+            <tr>
+                <td><strong>📋 <?= $h($p['name']) ?></strong></td>
+                <td><?= $h(pd_infoscreen_locs_label($pLocs)) ?></td>
+                <td><?= (int)$p['item_count'] ?> item(s)</td>
+                <td><?= $use ? $h(implode(', ', $use)) : '<span class="muted">nog geen scherm</span>' ?></td>
+                <td>
+                    <?php if (!$canItem($pLocs)): ?><?= $readOnly($pLocs) ?><?php else: ?>
+                    <div class="actions">
+                        <a class="btn btn-light btn-sm" href="?tab=afspeellijsten&amp;edit=<?= (int)$p['id'] ?>">Bewerken</a>
+                        <form method="post" onsubmit="return confirm('Afspeellijst verwijderen? De berichten zelf blijven bestaan.')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="tab" value="afspeellijsten"><input type="hidden" name="action" value="delete_playlist"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="btn btn-danger btn-sm">Verwijderen</button></form>
+                    </div>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
     <?php endif; ?>
 
 <?php elseif ($tab === 'nieuws'): ?>
@@ -1670,14 +1964,17 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                                     <option value="<?= $h($l) ?>" <?= $db_ === $l ? 'selected' : '' ?>><?= $h($l) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <?php if (!$infoOnly): foreach (['birthdays' => ['birthday_slide', 'Vandaag jarig'], 'bhv' => ['bhv_card', 'BHV aanwezig']] as $pk => [$sk, $pl]): $cur = $dp[$pk] ?? 'default'; ?>
+                            <?= $playlistSelect('dev_playlist[' . (int)$d['id'] . ']', !empty($d['playlist_id']) ? (int)$d['playlist_id'] : null) ?>
+                            <?= $partsOpen($dp) ?>
+                            <?php foreach ($screenParts as $pk => [$sk, $pl]): $cur = $dp[$pk] ?? 'default'; ?>
                             <label><?= $pl ?></label>
                             <select name="dev_parts[<?= (int)$d['id'] ?>][<?= $pk ?>]">
                                 <option value="default" <?= $cur === 'default' ? 'selected' : '' ?>>Standaard (<?= $settings[$sk] === '1' ? 'aan' : 'uit' ?>)</option>
                                 <option value="on" <?= $cur === 'on' ? 'selected' : '' ?>>Aan</option>
                                 <option value="off" <?= $cur === 'off' ? 'selected' : '' ?>>Uit</option>
                             </select>
-                            <?php endforeach; endif; ?>
+                            <?php endforeach; ?>
+                            <?= $partsClose ?>
                             </div>
                         </td>
                         <td class="dev-actions">
@@ -1694,6 +1991,49 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
         <?php else: ?>
         <p class="muted" style="margin-top:14px">Er zijn nog geen gekoppelde schermen<?= $scope['all'] ? '' : ' voor uw locaties' ?>.</p>
         <?php endif; ?>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+        <h2>🕘 Openingstijden</h2>
+        <p class="help" style="font-size:14px;color:#374151;margin:-4px 0 12px">Buiten de openingstijden toont een scherm een rustig zwart beeld met de klok (en het logo), zodat het niet inbrandt en niets laadt.
+            Een scherm met meer locaties is aan zolang één van zijn locaties open is. Een locatie zonder openingstijden is altijd aan. Een kiosk met medewerkerskaarten doet hier niet aan mee.
+            Schrijf bijv. <code>8:00-17:30</code>; leeg = de hele dag dicht.</p>
+        <?php $hoursRows = pd_infoscreen_hours_rows($db); $dayShort = PD_IS_DAYS; ?>
+        <form method="post">
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="action" value="save_hours">
+            <input type="hidden" name="tab" value="schermen">
+            <div class="hours-wrap">
+            <table class="hours-table">
+                <thead><tr><th class="loc">Locatie</th><th class="use">Gebruiken</th><?php foreach ($dayShort as $dl): ?><th><?= $dl ?></th><?php endforeach; ?><th class="copy"></th></tr></thead>
+                <tbody>
+                <?php foreach (array_merge($scope['all'] ? [''] : [], $pickable) as $hl): $key = $hl === '' ? '__org' : $hl; $row = $hoursRows[$hl] ?? null; ?>
+                    <tr data-hours-row>
+                        <td class="loc"><strong><?= $hl === '' ? '🌐 Organisatie' : '📍 ' . $h($hl) ?></strong><?php if ($hl === ''): ?><div class="muted">schermen voor alle locaties</div><?php endif; ?></td>
+                        <td><label class="check"><input type="checkbox" name="hours_use[<?= $h($key) ?>]" value="1" <?= $row !== null ? 'checked' : '' ?>> Aan</label></td>
+                        <?php foreach ($dayShort as $dn => $dl): ?>
+                        <td><input type="text" name="hours[<?= $h($key) ?>][<?= $dn ?>]" value="<?= $h($row[(string)$dn] ?? ($row === null && $dn <= 5 ? '8:00-17:30' : '')) ?>" placeholder="dicht"></td>
+                        <?php endforeach; ?>
+                        <td><button type="button" class="btn btn-light btn-sm" data-copy-mon title="Zet de tijden van maandag ook bij di t/m vr">ma → vr</button></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">💾 Openingstijden opslaan</button></div>
+        </form>
+        <script>
+        document.querySelectorAll('[data-hours-row]').forEach((row) => {
+            const use = row.querySelector('input[type=checkbox]');
+            const inputs = [...row.querySelectorAll('input[type=text]')];
+            const sync = () => inputs.forEach((i) => { i.disabled = !use.checked; });
+            use.addEventListener('change', sync); sync();
+            row.querySelector('[data-copy-mon]').addEventListener('click', () => { for (let i = 1; i < 5; i++) inputs[i].value = inputs[0].value; });
+            inputs.forEach((i) => i.addEventListener('input', () => {
+                i.classList.toggle('bad', i.value.trim() !== '' && !/^\s*\d{1,2}([:.]\d{2})?\s*(-|–|tot)\s*\d{1,2}([:.]\d{2})?\s*$/.test(i.value) && !/^(dicht|gesloten)$/i.test(i.value.trim()));
+            }));
+        });
+        </script>
     </div>
 
     <?php if (!$infoOnly || $screens): ?>
@@ -1733,7 +2073,9 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                                 <option value="<?= $h($l) ?>" <?= $ub === $l ? 'selected' : '' ?>><?= $h($l) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <?php if (!$infoOnly) foreach (['birthdays' => ['birthday_slide', 'Vandaag jarig'], 'bhv' => ['bhv_card', 'BHV aanwezig']] as $pk => [$sk, $pl]):
+                        <?= $playlistSelect('playlist[' . (int)$u['id'] . ']', pd_infoscreen_screen_playlist($u['features'])) ?>
+                        <?= $partsOpen(is_array($parts) ? $parts : []) ?>
+                        <?php foreach ($screenParts as $pk => [$sk, $pl]):
                             $cur = $parts[$pk] ?? 'default'; ?>
                         <label><?= $pl ?></label>
                         <select name="parts[<?= (int)$u['id'] ?>][<?= $pk ?>]" title="Standaard = de instelling bij Weergave">
@@ -1742,6 +2084,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                             <option value="off" <?= $cur === 'off' ? 'selected' : '' ?>>Uit</option>
                         </select>
                         <?php endforeach; ?>
+                        <?= $partsClose ?>
                         </div>
                     </td>
                     <td>

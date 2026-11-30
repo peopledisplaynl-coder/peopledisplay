@@ -450,6 +450,44 @@ shot('infoscherm-poster', async () => {
   await p.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect && a.effect.target && a.effect.target.id === 'ticker-track') a.pause(); }));
   await save('infoscherm-poster', p);
 });
+// 2.14.0: playlists, opening hours and the quiet clock outside them
+shot('infoscherm-afspeellijst', async () => {
+  const p = await pageFor('admin');
+  await open(p, 'admin/infoscreen_manage.php?tab=afspeellijsten', 300);
+  const href = await p.locator('tr:has-text("Kantine") a:has-text("Bewerken")').getAttribute('href');
+  await open(p, 'admin/infoscreen_manage.php' + href, 600);
+  await save('infoscherm-afspeellijst', p, { selector: '.panel', pad: 0 });
+});
+shot('infoscherm-openingstijden', async () => {
+  const p = await pageFor('admin');
+  await open(p, 'admin/infoscreen_manage.php?tab=schermen', 600);
+  await save('infoscherm-openingstijden', p, { selector: '.panel:has(.hours-table)', pad: 0 });
+});
+shot('infoscherm-rustbeeld', async () => {
+  // A Sunday evening, for a screen that is open on weekdays only (the API answer gets those hours)
+  const ctx = await browser.newContext({ viewport: SCREEN, deviceScaleFactor: 1, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' });
+  await offlineCdn(ctx);
+  const p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-06T21:30:00+01:00') });
+  await p.goto(`${BASE}/login.php`);
+  await p.fill('input[name=username]', 'admin'); await p.fill('input[name=password]', PASSWORD);
+  await Promise.all([p.waitForNavigation(), p.press('input[name=password]', 'Enter')]);
+  await p.addInitScript(() => {
+    const orig = window.fetch;
+    window.fetch = async (...args) => {
+      const res = await orig(...args);
+      if (!String(args[0]).includes('infoscreen_data.php')) return res;
+      const json = await res.clone().json();
+      const day = [['08:00', '17:30']];
+      json.hours = { 1: day, 2: day, 3: day, 4: day, 5: day, 6: [], 7: [] };
+      return new Response(JSON.stringify(json), { status: res.status, headers: { 'Content-Type': 'application/json' } });
+    };
+  });
+  await open(p, 'infoscherm.php', 1500);
+  await p.evaluate(() => { const b = document.querySelector('#rest .rest-box'); if (b) b.style.transform = 'none'; });
+  await save('infoscherm-rustbeeld', p);
+  await ctx.close();
+});
 shot('infoscherm-website', async () => {
   const p = await pageFor('admin');
   await open(p, 'admin/infoscreen_manage.php?tab=nieuws&new=web', 800);

@@ -258,6 +258,14 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   and disappears on time between fetches; `pd_infoscreen_schedule_now()` gives the status in the list.
   `infoscherm.php?preview=1&msg=<id>` (API `?msg=`) shows one message, also outside its period and schedule,
   for users with the right Berichten for its locations.
+- **Playlists, parts, QR, opening hours (2.14.0).** `infoscreen_playlists` + `infoscreen_playlist_items` (ordered);
+  a screen uses one through `infoscreen_devices.playlist_id` or `users.features.infoscreenPlaylist` and then gets the
+  playlist's messages in their own order instead of the messages of its locations (`pd_infoscreen_screen_data()`
+  `$playlistId`). `PD_IS_SCREEN_PARTS` now also has news, weather, agenda and ticker per screen. `qr_url`/`qr_label`
+  on a message: `pd_infoscreen_qr_image()` makes the QR code with TCPDF as an SVG data URI (no outside service).
+  `infoscreen_hours` (per location, '' = organisation, JSON weekday => "08:00-17:30"); `pd_infoscreen_screen_hours()`
+  merges a screen's locations (open when one is open, a location without hours = always), the screen checks it every
+  minute and shows `#rest` (clock that moves a little, logo) outside the hours; not in the kiosk overlay or previews.
 - **Edition (2.11.0).** `includes/edition.php`, `config.edition` = `full` (default, every existing install)
   or `infoscreen`. Chosen in `install.php` step 6, changed by a SuperAdmin in `config_manage.php`.
   `pd_infoscreen_only()` hides check-in, overview, employees, badges, bulk, visitors, departments,

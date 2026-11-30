@@ -302,6 +302,8 @@ For a message you fill in:
 - **Planning** (schedule) — on which **days** and between which **times** the message is shown, for example the lunch menu only Mon–Fri from 11:00 to 14:00. All days ticked and no times = always (within the period). The screen keeps track of the schedule itself, so the message appears and disappears on time. This also works for posters and videos.
 - **Locaties** (locations) — tick **🌐 Alle locaties** (all locations) for a message that must be everywhere, or tick one or more locations. A screen shows the messages of the locations set for its user account.
 - **Belangrijk** (important) — the message gets a red label, appears more often and is also shown in the news ticker.
+- **QR-code op de dia** (QR code on the slide, message and poster) — enter a web address, for example the menu or a sign-up form, and optionally a short text (default *Scan mij*, scan me). The QR code is shown at the bottom right of the slide and is made on your own server.
+- **Afspeellijsten** (playlists) — put the message in one or more [playlists](#playlists) right away.
 
 ![A new message for two locations](../images/infoscherm-nieuw-bericht.png)
 
@@ -346,6 +348,14 @@ On the welcome screen the user gets the button **📝 Infoscherm** (an admin als
 ![The infoscreen for a chief editor of two locations](../images/infoscherm-redacteur.png)
 
 From before version 2.10.0: an admin with the old permission *Infoscherm beheren* now has *Beheerder infoscherm, all locations*, and an editor keeps their rights and locations. The tab shows this; it is stored as soon as you save the user.
+
+## Playlists
+
+A **playlist** is a fixed series of messages, posters and videos for a certain screen, for example *Kantine* (canteen) or *Wachtkamer* (waiting room). On the **📋 Afspeellijsten** tab you create a list with a name and the locations (who may change it). **➕ Toevoegen** (add) puts messages in the list, ▲ and ▼ put them in the right order and ✕ removes one. Then click **Opslaan** (save). You can also put a message in a list from the message form.
+
+![A playlist for the canteen](../images/infoscherm-afspeellijst.png)
+
+Under **Schermen** you choose a playlist per screen under **Inhoud** (content). That screen then shows only what is in the list, in that order. The period and schedule of each message still apply. Screens without a playlist show everything of their locations, as always. If you do not want news, weather or agenda in between on such a screen, switch them off under **Onderdelen** (parts) for that screen.
 
 ## News
 
@@ -469,6 +479,14 @@ Someone with the permission *Schermen* can pair screens for their own locations 
 
 > **Tip** — Put the screen's browser in full screen (F11 or the player's kiosk mode) and set it to open `scherm.php` at start-up. A paired screen then carries on by itself after a power cut.
 
+### Opening hours
+
+Under **🕘 Openingstijden** (opening hours) you set the times per weekday for each location, for example `8:00-17:30` (empty = closed all day). Tick **Aan** (on) to use them; **ma → vr** copies Monday's times to the whole working week. Outside the opening hours a screen shows a quiet black picture with the clock and the logo: the screen does not burn in and loads nothing. A screen with more locations is on as long as one of its locations is open; a location without opening hours is always on. Under **Organisatie** you set the times for screens for all locations. A kiosk with staff cards does not take part, so checking in and out always works.
+
+![Opening hours per location](../images/infoscherm-openingstijden.png)
+
+![A screen outside the opening hours](../images/infoscherm-rustbeeld.png)
+
 ### Screen accounts
 
 A screen account (TV, kiosk or tablet) is a user account. On the **Schermen** tab you see the **locations** of each account and choose what its screen shows: **Google Slides**, **Infoscherm** or **Slides + infoscherm** (the presentation large, with the weather, notices and the news ticker around it). The same choice is also on the user's *Presentatie* tab.
@@ -484,7 +502,7 @@ A screen account (TV, kiosk or tablet) is a user account. On the **Schermen** ta
 
 A **kiosk** with staff cards for several locations always shows the content of all its locations on the infoscreen, also when one location is chosen on the kiosk.
 
-In the column **Infoscherm** you choose per screen the **Huisstijl** (*Automatisch* (automatic), *Organisatie* (organisation) or a location with its own house style). For **Vandaag jarig** (birthdays) and **BHV aanwezig** (emergency responders) you choose per screen **Standaard** (follows the setting under Weergave), **Aan** (on) or **Uit** (off). For example, the screen in the school shows birthdays and the screen of the childcare does not. A screen always shows only the birthdays and emergency responders of its own locations. An account without ticked locations sees all locations, so always tick the location(s) for a screen in a building.
+In the column **Infoscherm** you choose per screen the **Huisstijl** (*Automatisch* (automatic), *Organisatie* (organisation) or a location with its own house style) and under **Inhoud** (content) *Alles van de locaties* (everything of its locations) or a [playlist](#playlists). Under **Onderdelen** (parts) you choose per screen for **Nieuwsdia's** (news slides), **Weerdia** (weather slide), **Agendadia** (agenda slide), **Nieuwsbalk** (ticker), **Vandaag jarig** (birthdays) and **BHV aanwezig** (emergency responders): **Standaard** (follows the setting under Weergave), **Aan** (on) or **Uit** (off). For example, the screen in the school shows birthdays and the screen of the childcare does not, or the canteen shows only its own playlist without news. Parts that differ from the standard are shown open. You choose the same for a paired screen. A screen always shows only the birthdays and emergency responders of its own locations. An account without ticked locations sees all locations, so always tick the location(s) for a screen in a building.
 
 **👁️ Voorbeeld** (preview) next to an account opens, in a new window, exactly what that screen shows: the messages, news, weather and emergency responders of that account's locations. For a screen with Google Slides only, **👁️ Slides** opens the presentation. The preview shows the saved choice, so save first after a change.
 

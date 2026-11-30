@@ -8,7 +8,7 @@
 -- Run this script ONCE during installation.
 -- All statements use IF NOT EXISTS — safe to re-run.
 --
--- Tables: 45
+-- Tables: 48
 --
 -- Single source: edit THIS file (repository root). install/sql/install.sql
 -- is an exact copy for the install wizard — run `npm run sync-sql` after editing.
@@ -762,6 +762,8 @@ CREATE TABLE IF NOT EXISTS `infoscreen_messages` (
   `image_fit`        varchar(10)  NOT NULL DEFAULT 'cover' COMMENT 'cover of contain',
   `image_size`       tinyint(3)   NOT NULL DEFAULT 50 COMMENT 'Deel van de dia in procenten, 30-70',
   `video_url`        varchar(500) DEFAULT NULL COMMENT 'YouTube- of Vimeo-link, of uploads/media/…',
+  `qr_url`           varchar(500) DEFAULT NULL COMMENT 'Link achter de QR-code op de dia',
+  `qr_label`         varchar(60)  DEFAULT NULL COMMENT 'Tekst bij de QR-code',
   `location`         varchar(100) DEFAULT NULL COMMENT 'Verouderd sinds 2.6.0, zie locations',
   `locations`        text DEFAULT NULL COMMENT 'JSON-lijst van locations.location_name, NULL = alle locaties',
   `starts_at`        datetime     DEFAULT NULL,
@@ -846,6 +848,41 @@ CREATE TABLE IF NOT EXISTS `infoscreen_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- TABLE: infoscreen_playlists (2.14.0)
+-- A fixed series of messages, posters and videos for a screen.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `infoscreen_playlists` (
+  `id`         int(11)      NOT NULL AUTO_INCREMENT,
+  `name`       varchar(100) NOT NULL,
+  `locations`  text         DEFAULT NULL COMMENT 'JSON list: who may edit it (NULL = all locations)',
+  `created_by` int(11)      DEFAULT NULL,
+  `created_at` datetime     NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- TABLE: infoscreen_playlist_items (2.14.0)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `infoscreen_playlist_items` (
+  `playlist_id` int(11) NOT NULL,
+  `message_id`  int(11) NOT NULL,
+  `sort_order`  int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`playlist_id`, `message_id`),
+  KEY `idx_message` (`message_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- TABLE: infoscreen_hours (2.14.0)
+-- Opening hours per location: outside them a screen shows a quiet clock.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `infoscreen_hours` (
+  `location_name` varchar(100) NOT NULL COMMENT 'empty = organisation (screens for all locations)',
+  `hours`         text         NOT NULL COMMENT 'JSON: weekday 1-7 => 08:00-17:30 (missing = closed)',
+  `updated_at`    datetime     DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`location_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- TABLE: media (2.12.0)
 -- Every uploaded file with who uploaded it and for which locations.
 -- Whether a file is used is worked out from the tables that point at it.
@@ -888,6 +925,7 @@ CREATE TABLE IF NOT EXISTS `infoscreen_devices` (
   `locations`       text         DEFAULT NULL COMMENT 'JSON-lijst van locaties, NULL = alle locaties',
   `brand`           varchar(100) DEFAULT NULL COMMENT 'NULL = automatisch, leeg = organisatie, anders een locatie',
   `parts`           text         DEFAULT NULL COMMENT 'JSON: birthdays/bhv on/off per scherm',
+  `playlist_id`     int(11)      DEFAULT NULL COMMENT 'Afspeellijst (2.14.0). NULL = alles van de locaties',
   `created_ip`      varchar(45)  DEFAULT NULL,
   `paired_by`       int(11)      DEFAULT NULL,
   `paired_at`       datetime     DEFAULT NULL,
@@ -972,6 +1010,6 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================
 -- END OF SCHEMA
--- Tables created: 45
+-- Tables created: 48
 -- Run install.php after this to create your admin account
 -- ============================================================

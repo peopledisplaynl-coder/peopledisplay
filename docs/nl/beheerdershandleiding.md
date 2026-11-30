@@ -300,6 +300,8 @@ Voor een bericht vul je in:
 - **Planning** — op welke **dagen** en tussen welke **tijden** het bericht te zien is, bijvoorbeeld het lunchmenu alleen ma–vr van 11:00 tot 14:00. Alle dagen aangevinkt en geen tijden = altijd (binnen de periode). Het scherm houdt de planning zelf bij, dus het bericht verschijnt en verdwijnt op tijd. Dit geldt ook voor posters en video's.
 - **Locaties** — vink **🌐 Alle locaties** aan voor een bericht dat overal moet staan, of vink één of meer locaties aan. Een scherm toont de berichten van de locaties die bij zijn gebruikersaccount zijn ingesteld.
 - **Belangrijk** — het bericht krijgt een rode markering, komt vaker in beeld en staat ook in de nieuwsbalk.
+- **QR-code op de dia** (bericht en poster) — vul een webadres in, bijvoorbeeld het menu of een aanmeldformulier, en eventueel een korte tekst (standaard *Scan mij*). De QR-code staat rechtsonder op de dia en wordt op de eigen server gemaakt.
+- **Afspeellijsten** — zet het bericht meteen in één of meer [afspeellijsten](#afspeellijsten).
 
 ![Een nieuw bericht voor twee locaties](../images/infoscherm-nieuw-bericht.png)
 
@@ -344,6 +346,14 @@ De gebruiker krijgt op het welkomstscherm de knop **📝 Infoscherm** (een admin
 ![Het infoscherm voor een hoofdredacteur van twee locaties](../images/infoscherm-redacteur.png)
 
 Van vóór versie 2.10.0: een admin met het oude recht *Infoscherm beheren* heeft nu *Beheerder infoscherm, alle locaties*, en een redacteur houdt zijn rechten en locaties. Dat zie je op het tabblad; het wordt vastgelegd zodra je de gebruiker opslaat.
+
+## Afspeellijsten
+
+Een **afspeellijst** is een vaste reeks berichten, posters en video's voor een bepaald scherm, bijvoorbeeld *Kantine* of *Wachtkamer*. Op het tabblad **📋 Afspeellijsten** maak je een lijst met een naam en de locaties (wie hem mag aanpassen). Met **➕ Toevoegen** zet je berichten in de lijst, met ▲ en ▼ zet je ze in de goede volgorde en met ✕ haal je er een uit. Klik daarna op **Opslaan**. Een bericht zet je ook in een lijst vanuit het berichtformulier.
+
+![Een afspeellijst voor de kantine](../images/infoscherm-afspeellijst.png)
+
+Bij **Schermen** kies je per scherm bij **Inhoud** een afspeellijst. Dat scherm toont dan alleen wat in de lijst staat, in die volgorde. Periode en planning van elk bericht blijven gelden. Schermen zonder afspeellijst tonen zoals altijd alles van hun locaties. Wil je op zo'n scherm geen nieuws, weer of agenda tussendoor, zet die dan uit bij **Onderdelen** van dat scherm.
 
 ## Nieuws
 
@@ -467,6 +477,14 @@ Iemand met het recht *Schermen* kan schermen koppelen voor zijn eigen locaties e
 
 > **Tip** — Zet de browser van het scherm op volledig scherm (F11 of de kioskmodus van de speler) en stel hem in om bij het opstarten `scherm.php` te openen. Een gekoppeld scherm gaat dan na een stroomstoring vanzelf verder.
 
+### Openingstijden
+
+Onder **🕘 Openingstijden** zet je per locatie de tijden per weekdag, bijvoorbeeld `8:00-17:30` (leeg = de hele dag dicht). Vink **Aan** aan om ze te gebruiken; met **ma → vr** neem je de tijden van maandag over voor de hele werkweek. Buiten de openingstijden toont een scherm een rustig zwart beeld met de klok en het logo: het scherm brandt niet in en laadt niets. Een scherm met meer locaties is aan zolang één van zijn locaties open is; een locatie zonder openingstijden is altijd aan. Bij **Organisatie** stel je de tijden in voor schermen voor alle locaties. Een kiosk met medewerkerskaarten doet hier niet aan mee, zodat in- en uitchecken altijd werkt.
+
+![Openingstijden per locatie](../images/infoscherm-openingstijden.png)
+
+![Een scherm buiten de openingstijden](../images/infoscherm-rustbeeld.png)
+
 ### Schermaccounts
 
 Een schermaccount (tv, kiosk of tablet) is een gebruikersaccount. Op het tabblad **Schermen** zie je per account de **locaties** en kies je wat het scherm toont: **Google Slides**, **Infoscherm** of **Slides + infoscherm** (de presentatie groot in beeld, met het weer, de mededelingen en de nieuwsbalk eromheen). Dezelfde keuze staat ook bij de gebruiker op het tabblad *Presentatie*.
@@ -482,7 +500,7 @@ Een schermaccount (tv, kiosk of tablet) is een gebruikersaccount. Op het tabblad
 
 Een **kiosk** met medewerkerskaarten voor meerdere locaties toont op het infoscherm altijd de inhoud van al zijn locaties, ook als op de kiosk één locatie is gekozen.
 
-In de kolom **Infoscherm** kies je per scherm de **Huisstijl** (*Automatisch*, *Organisatie* of een locatie met een eigen huisstijl). Bij **Vandaag jarig** en **BHV aanwezig** kies je per scherm **Standaard** (volgt de instelling bij Weergave), **Aan** of **Uit**. Zo toont bijvoorbeeld het scherm in de school de jarigen wel en het scherm van de opvang niet. Een scherm toont altijd alleen de jarigen en BHV'ers van zijn eigen locaties. Een account zonder aangevinkte locaties ziet alle locaties; vink bij een scherm in een gebouw dus altijd de locatie(s) aan.
+In de kolom **Infoscherm** kies je per scherm de **Huisstijl** (*Automatisch*, *Organisatie* of een locatie met een eigen huisstijl) en bij **Inhoud** *Alles van de locaties* of een [afspeellijst](#afspeellijsten). Onder **Onderdelen** kies je per scherm voor **Nieuwsdia's**, **Weerdia**, **Agendadia**, **Nieuwsbalk**, **Vandaag jarig** en **BHV aanwezig**: **Standaard** (volgt de instelling bij Weergave), **Aan** of **Uit**. Zo toont bijvoorbeeld het scherm in de school de jarigen wel en het scherm van de opvang niet, of de kantine alleen de eigen afspeellijst zonder nieuws. Onderdelen die afwijken van de standaard staan meteen open. Hetzelfde kies je bij een gekoppeld scherm. Een scherm toont altijd alleen de jarigen en BHV'ers van zijn eigen locaties. Een account zonder aangevinkte locaties ziet alle locaties; vink bij een scherm in een gebouw dus altijd de locatie(s) aan.
 
 Met **👁️ Voorbeeld** achter een account zie je in een nieuw venster precies wat dat scherm toont: de berichten, het nieuws, het weer en de BHV'ers van de locaties van dat account. Bij een scherm met alleen Google Slides opent **👁️ Slides** de presentatie. Het voorbeeld toont de opgeslagen keuze; sla dus eerst op na een wijziging.
 

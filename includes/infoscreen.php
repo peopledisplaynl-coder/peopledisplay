@@ -252,6 +252,9 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
             'days'         => "ALTER TABLE `infoscreen_messages` ADD COLUMN `days` varchar(20) DEFAULT NULL COMMENT 'Weekdagen 1-7 (ma = 1), komma-gescheiden; NULL = elke dag' AFTER `ends_at`",
             'time_from'    => "ALTER TABLE `infoscreen_messages` ADD COLUMN `time_from` time DEFAULT NULL COMMENT 'Elke dag vanaf; NULL = hele dag' AFTER `days`",
             'time_to'      => "ALTER TABLE `infoscreen_messages` ADD COLUMN `time_to` time DEFAULT NULL COMMENT 'Elke dag tot' AFTER `time_from`",
+            // 2.14.0: a QR code in the corner of a message or poster
+            'qr_url'       => "ALTER TABLE `infoscreen_messages` ADD COLUMN `qr_url` varchar(500) DEFAULT NULL COMMENT 'Link achter de QR-code op de dia' AFTER `video_url`",
+            'qr_label'     => "ALTER TABLE `infoscreen_messages` ADD COLUMN `qr_label` varchar(60) DEFAULT NULL COMMENT 'Tekst bij de QR-code' AFTER `qr_url`",
         ] as $column => $sql) {
             if (!$db->query("SHOW COLUMNS FROM `infoscreen_messages` LIKE '$column'")->fetch()) {
                 $db->exec($sql);
@@ -260,6 +263,7 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
         pd_branding_schema($db);
         pd_dev_schema($db); // 2.11.0: screens as devices
         pd_media_schema($db); // 2.12.0: media library
+        pd_infoscreen_schema_2140($db); // 2.14.0: playlists, opening hours
 
         $col = $db->query("SHOW COLUMNS FROM `users` LIKE 'screen_mode'")->fetch();
         if (!$col) {
@@ -354,11 +358,40 @@ function pd_infoscreen_locs_label(array $names): string
     return $names ? implode(', ', $names) : 'Alle locaties';
 }
 
+/** Playlists and opening hours (2.14.0). */
+function pd_infoscreen_schema_2140(PDO $db): void
+{
+    $db->exec("CREATE TABLE IF NOT EXISTS `infoscreen_playlists` (
+        `id`         int(11)      NOT NULL AUTO_INCREMENT,
+        `name`       varchar(100) NOT NULL,
+        `locations`  text         DEFAULT NULL COMMENT 'JSON list: who may edit it (NULL = all locations)',
+        `created_by` int(11)      DEFAULT NULL,
+        `created_at` datetime     NOT NULL DEFAULT current_timestamp(),
+        PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->exec("CREATE TABLE IF NOT EXISTS `infoscreen_playlist_items` (
+        `playlist_id` int(11) NOT NULL,
+        `message_id`  int(11) NOT NULL,
+        `sort_order`  int(11) NOT NULL DEFAULT 0,
+        PRIMARY KEY (`playlist_id`, `message_id`),
+        KEY `idx_message` (`message_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->exec("CREATE TABLE IF NOT EXISTS `infoscreen_hours` (
+        `location_name` varchar(100) NOT NULL COMMENT 'empty = organisation (screens for all locations)',
+        `hours`         text         NOT NULL COMMENT 'JSON: weekday 1-7 => \"08:00-17:30\" (missing = closed)',
+        `updated_at`    datetime     DEFAULT NULL ON UPDATE current_timestamp(),
+        PRIMARY KEY (`location_name`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    if (!$db->query("SHOW COLUMNS FROM `infoscreen_devices` LIKE 'playlist_id'")->fetch()) {
+        $db->exec("ALTER TABLE `infoscreen_devices` ADD COLUMN `playlist_id` int(11) DEFAULT NULL COMMENT 'Afspeellijst (2.14.0); NULL = alles van de locaties' AFTER `parts`");
+    }
+}
+
 /** Keep infoscreen items pointing at a location after it is renamed (called from locations_manage.php). */
 function pd_infoscreen_rename_location(PDO $db, string $old, string $new): void
 {
     if ($old === '' || $old === $new || !pd_infoscreen_ensure_schema($db)) return;
-    foreach (['infoscreen_messages', 'infoscreen_sources', 'infoscreen_api_keys', 'infoscreen_devices'] as $table) {
+    foreach (['infoscreen_messages', 'infoscreen_sources', 'infoscreen_api_keys', 'infoscreen_devices', 'infoscreen_playlists'] as $table) {
         $rows = $db->query("SELECT id, locations FROM `$table` WHERE locations IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC);
         $upd = $db->prepare("UPDATE `$table` SET locations = ? WHERE id = ?");
         foreach ($rows as $r) {
@@ -370,6 +403,7 @@ function pd_infoscreen_rename_location(PDO $db, string $old, string $new): void
     }
     // Huisstijl of the location and the huisstijl a screen chose (2.12.0; before that they kept the old name)
     $db->prepare("UPDATE IGNORE infoscreen_branding SET location_name = ? WHERE location_name = ?")->execute([$new, $old]);
+    $db->prepare("UPDATE IGNORE infoscreen_hours SET location_name = ? WHERE location_name = ?")->execute([$new, $old]);
     $db->prepare("UPDATE infoscreen_devices SET brand = ? WHERE brand = ?")->execute([$new, $old]);
     pd_media_rename_location($db, $old, $new);
 }
@@ -1170,12 +1204,18 @@ function pd_infoscreen_message_out(array $m, string $baseUrl): ?array
         'duration' => $m['duration_seconds'] ? (int)$m['duration_seconds'] : null,
         'priority' => (int)$m['priority'] === 1,
         'color'    => isset(PD_IS_MESSAGE_COLORS[$m['color']]) ? $m['color'] : 'blauw',
+        // QR code in the corner (2.14.0), only on messages and posters
+        'qr'       => $kind !== 'video' && !empty($m['qr_url']) && ($qr = pd_infoscreen_qr_image((string)$m['qr_url']))
+            ? ['img' => $qr, 'label' => (string)($m['qr_label'] ?? '') !== '' ? $m['qr_label'] : 'Scan mij'] : null,
     ];
 }
 
-/** Everything a screen needs, already filtered for its locations. */
 /** Parts a screen can switch on or off itself (Infoscherm › Schermen): settings key => features key */
-const PD_IS_SCREEN_PARTS = ['birthday_slide' => 'birthdays', 'bhv_card' => 'bhv'];
+const PD_IS_SCREEN_PARTS = ['news_slides' => 'news', 'weather_slide' => 'weather', 'agenda_slide' => 'agenda', 'ticker' => 'ticker',
+    'birthday_slide' => 'birthdays', 'bhv_card' => 'bhv'];
+/** Labels in the Schermen tab (2.14.0: also news, weather, agenda and ticker per screen); the last two need employees */
+const PD_IS_SCREEN_PART_LABELS = ['news' => ['news_slides', "Nieuwsdia's"], 'weather' => ['weather_slide', 'Weerdia'], 'agenda' => ['agenda_slide', 'Agendadia'],
+    'ticker' => ['ticker', 'Nieuwsbalk'], 'birthdays' => ['birthday_slide', 'Vandaag jarig'], 'bhv' => ['bhv_card', 'BHV aanwezig']];
 
 /**
  * Per-screen choices from users.features.infoscreenParts: ['birthday_slide' => '1'|'0', ...].
@@ -1199,6 +1239,13 @@ function pd_infoscreen_screen_brand(?string $featuresJson): ?string
     return is_string($v) ? $v : null;
 }
 
+/** Playlist chosen for a screen account (users.features.infoscreenPlaylist, 2.14.0): null = everything of its locations. */
+function pd_infoscreen_screen_playlist(?string $featuresJson): ?int
+{
+    $v = (json_decode((string)$featuresJson, true) ?: [])['infoscreenPlaylist'] ?? null;
+    return is_int($v) && $v > 0 ? $v : null;
+}
+
 /** Value for users.features.infoscreenParts from form input ('default' | 'on' | 'off' per part). */
 function pd_infoscreen_screen_parts_clean(array $input): array
 {
@@ -1210,7 +1257,11 @@ function pd_infoscreen_screen_parts_clean(array $input): array
     return $out;
 }
 
-function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = '', array $overrides = [], ?string $brandChoice = null): array
+/**
+ * Everything a screen needs, already filtered for its locations.
+ * $playlistId (2.14.0): the screen shows that playlist (in its own order) instead of the messages of its locations.
+ */
+function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = '', array $overrides = [], ?string $brandChoice = null, ?int $playlistId = null): array
 {
     $settings = pd_infoscreen_settings($db);
     foreach ($overrides as $k => $v) {
@@ -1222,13 +1273,23 @@ function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = 
         $settings['birthday_slide'] = '0';
     }
 
-    // Messages within their time window, for this screen's locations
-    $stmt = $db->query("SELECT * FROM infoscreen_messages
-        WHERE active = 1 AND (starts_at IS NULL OR starts_at <= NOW()) AND (ends_at IS NULL OR ends_at >= NOW())
-        ORDER BY priority DESC, sort_order, id DESC LIMIT 300");
+    // Messages within their time window, for this screen's locations, or the screen's playlist
+    $inPlaylist = false;
+    if ($playlistId) {
+        $stmt = $db->prepare("SELECT m.* FROM infoscreen_playlist_items i JOIN infoscreen_messages m ON m.id = i.message_id
+            WHERE i.playlist_id = ? AND m.active = 1 AND (m.starts_at IS NULL OR m.starts_at <= NOW()) AND (m.ends_at IS NULL OR m.ends_at >= NOW())
+            ORDER BY i.sort_order, i.message_id LIMIT 300");
+        $stmt->execute([$playlistId]);
+        $inPlaylist = (bool)$db->query("SELECT COUNT(*) FROM infoscreen_playlists WHERE id = " . (int)$playlistId)->fetchColumn();
+    }
+    if (!$inPlaylist) {
+        $stmt = $db->query("SELECT * FROM infoscreen_messages
+            WHERE active = 1 AND (starts_at IS NULL OR starts_at <= NOW()) AND (ends_at IS NULL OR ends_at >= NOW())
+            ORDER BY priority DESC, sort_order, id DESC LIMIT 300");
+    }
     $messages = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
-        if (!pd_infoscreen_locs_match(pd_infoscreen_locs($m['locations']), $locations)) continue;
+        if (!$inPlaylist && !pd_infoscreen_locs_match(pd_infoscreen_locs($m['locations']), $locations)) continue;
         if (count($messages) >= 50) break;
         $out = pd_infoscreen_message_out($m, $baseUrl);
         if ($out) $messages[] = $out;
@@ -1332,6 +1393,9 @@ function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = 
             ? pd_infoscreen_bhv_present($db, $locations, $settings['bhv_names'] === '1')
             : null,
         'birthdays' => $settings['birthday_slide'] === '1' ? pd_infoscreen_birthdays($db, $locations) : [],
+        // Opening hours (2.14.0): outside them the screen shows a quiet clock; null = always on
+        'hours'     => pd_infoscreen_screen_hours(pd_infoscreen_hours_rows($db), $locations),
+        'playlist'  => $inPlaylist ? (int)$playlistId : null,
     ];
 }
 
@@ -1674,6 +1738,103 @@ function pd_infoscreen_schedule_now(?string $days, ?string $from, ?string $to, ?
         if ($t < $from || $t >= $to) return false;
     }
     return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// QR code and opening hours (2.14.0)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A link for a QR code: http(s) only. Returns the cleaned link, '' for none, or null when it is not a web address. */
+function pd_infoscreen_qr_clean(?string $url): ?string
+{
+    $url = trim((string)$url);
+    if ($url === '') return '';
+    if (!preg_match('~^https?://[^\s<>"]+$~i', $url) || strlen($url) > 500) return null;
+    return $url;
+}
+
+/** QR code as an image (data URI with an SVG), made on this server: the link never goes to another service. */
+function pd_infoscreen_qr_image(string $url): ?string
+{
+    static $cache = [];
+    if (isset($cache[$url])) return $cache[$url];
+    $tcpdf = dirname(__DIR__) . '/tcpdf/tcpdf_barcodes_2d.php';
+    if (!is_file($tcpdf)) return null;
+    try {
+        require_once $tcpdf;
+        $svg = (new TCPDF2DBarcode($url, 'QRCODE,M'))->getBarcodeSVGcode(4, 4, 'black');
+    } catch (\Throwable $e) {
+        error_log('infoscreen qr: ' . $e->getMessage());
+        return null;
+    }
+    $svg = preg_replace(['/^<\?xml[^>]*\?>\s*/', '/<!DOCTYPE[^>]*>\s*/', '~<desc>.*?</desc>~s'], '', $svg);
+    if (preg_match('/<svg width="(\d+(?:\.\d+)?)" height="(\d+(?:\.\d+)?)"/', $svg, $m)) {
+        $svg = str_replace($m[0], '<svg viewBox="0 0 ' . $m[1] . ' ' . $m[2] . '" shape-rendering="crispEdges"', $svg);
+    }
+    return $cache[$url] = 'data:image/svg+xml;base64,' . base64_encode($svg);
+}
+
+/** "8:00-17:30", "8-17.30", "08:00 – 17:30" → "08:00-17:30"; '' / "dicht" / "gesloten" → '' (closed); anything else → null. */
+function pd_infoscreen_hours_clean(?string $text): ?string
+{
+    $t = mb_strtolower(trim((string)$text));
+    if ($t === '' || in_array($t, ['dicht', 'gesloten', 'closed', '-', '–'], true)) return '';
+    if (!preg_match('/^(\d{1,2})(?:[:.](\d{2}))?\s*[-–tot]+\s*(\d{1,2})(?:[:.](\d{2}))?$/u', $t, $m)) return null;
+    [$h1, $m1, $h2, $m2] = [(int)$m[1], (int)($m[2] ?? 0), (int)$m[3], (int)($m[4] ?? 0)];
+    if ($h1 > 23 || $m1 > 59 || $h2 > 24 || $m2 > 59 || ($h2 === 24 && $m2 > 0)) return null;
+    $from = sprintf('%02d:%02d', $h1, $m1);
+    $to = $h2 === 24 ? '24:00' : sprintf('%02d:%02d', $h2, $m2);
+    return $to > $from ? $from . '-' . $to : null;
+}
+
+/** Opening hours per location: [location => [weekday 1-7 => "08:00-17:30"]] ('' = organisation). */
+function pd_infoscreen_hours_rows(PDO $db): array
+{
+    $out = [];
+    try {
+        foreach ($db->query("SELECT location_name, hours FROM infoscreen_hours") as $r) {
+            $h = json_decode((string)$r['hours'], true);
+            $out[(string)$r['location_name']] = is_array($h) ? $h : [];
+        }
+    } catch (\Throwable $e) {
+        // table not created yet
+    }
+    return $out;
+}
+
+/**
+ * When a screen is on: per weekday the opening times of its locations together, or null = always.
+ * A screen is on when at least one of its locations is open; a location without opening hours is always open.
+ * A screen for all locations uses the opening hours of the organisation.
+ */
+function pd_infoscreen_screen_hours(array $rows, array $screenLocs): ?array
+{
+    $locs = $screenLocs ?: [''];
+    $days = [];
+    foreach ($locs as $l) {
+        if (!isset($rows[$l])) return null;
+        foreach ($rows[$l] as $day => $range) {
+            if (!preg_match('/^(\d{2}:\d{2})-(\d{2}:\d{2})$/', (string)$range, $m)) continue;
+            $days[(int)$day][] = [$m[1], $m[2]];
+        }
+    }
+    $out = [];
+    foreach (range(1, 7) as $d) {
+        $out[(string)$d] = $days[$d] ?? [];
+    }
+    return $out;
+}
+
+/** Is a screen with these hours on at $now (Europe/Amsterdam)? */
+function pd_infoscreen_hours_open(?array $hours, ?DateTimeImmutable $now = null): bool
+{
+    if ($hours === null) return true;
+    $now ??= new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam'));
+    $t = $now->format('H:i');
+    foreach ($hours[$now->format('N')] ?? [] as [$from, $to]) {
+        if ($t >= $from && $t < $to) return true;
+    }
+    return false;
 }
 
 /** Delete a message image when no other message uses it. */

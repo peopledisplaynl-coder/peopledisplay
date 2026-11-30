@@ -175,10 +175,25 @@ body.no-clock #datetime { display: none; }
 /* Poster and video (2.13.0) */
 .poster { background: #000; }
 .poster .poster-bg { position: absolute; inset: -6%; background-size: cover; background-position: center; filter: blur(4vmin) brightness(.55); }
-.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.poster > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .video { background: #000; }
 .video iframe, .video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; }
 .video iframe { pointer-events: none; }
+/* QR code in the corner (2.14.0) */
+.qr { position: absolute; right: 2.5%; bottom: 3.5%; z-index: 3; background: #fff; border-radius: 1.4vmin; padding: 1.1vmin 1.1vmin .8vmin;
+    display: flex; flex-direction: column; align-items: center; box-shadow: 0 .6vmin 2.4vmin rgba(0,0,0,.35); }
+.qr img { width: 17vmin; height: 17vmin; display: block; image-rendering: pixelated; }
+.qr span { color: #111; font-weight: 700; font-size: clamp(11px, 1.9vmin, 30px); margin-top: .5vmin; max-width: 19vmin; text-align: center; line-height: 1.2; }
+.msg.has-qr:not(.lay-right):not(.lay-full):not(.only-img) .msg-text { padding-right: calc(20vmin + 4%); }
+.msg.has-qr.lay-full .msg-text, .msg.has-qr.only-img .msg-text { padding-right: calc(20vmin + 4%); }
+/* Outside the opening hours (2.14.0): a quiet clock, slowly moving so nothing burns in */
+#rest { display: none; position: fixed; inset: 0; z-index: 100; background: #000; color: #8a8f98; cursor: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; }
+body.resting #rest { display: flex; }
+#rest .rest-box { display: flex; flex-direction: column; align-items: center; gap: 1.2vmin; transition: transform 2s ease; }
+#rest .rest-time { font-size: 16vmin; font-weight: 200; letter-spacing: .02em; line-height: 1; color: #9aa0a8; }
+#rest .rest-date { font-size: 3.2vmin; color: #6b7079; }
+#rest img { max-width: 30vmin; max-height: 12vmin; opacity: .35; margin-bottom: 2vmin; }
 .badge { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; background: #fff; color: #b91c1c; font-weight: 800;
     text-transform: uppercase; letter-spacing: .06em; font-size: clamp(12px, 1.9vmin, 30px); padding: .35em .8em; border-radius: 99px; margin-bottom: 1em; flex: 0 0 auto; }
 .msg.no-img .badge { align-self: center; }
@@ -349,6 +364,7 @@ body.no-weather #side-clock { display: block; }
 </style>
 </head>
 <body class="theme-donker<?= $embed ? ' embed' : '' ?>">
+<div id="rest"><div class="rest-box"><img id="rest-logo" alt="" hidden><div class="rest-time"></div><div class="rest-date"></div></div></div>
 <?php if ($preview): ?><div id="preview-bar"><?= htmlspecialchars($previewLabel) ?></div><?php endif; ?>
 <div id="screen">
     <header id="topbar">
@@ -377,6 +393,7 @@ body.no-weather #side-clock { display: block; }
     const FORCE_MODE = <?= json_encode($forceMode) ?>;
     const DATA_URL = <?= json_encode($dataUrl) ?>;
     const ONLY_MSG = <?= json_encode($onlyMsg) ?>;
+    const PREVIEW = <?= json_encode((bool)$preview) ?>;
     const CACHE_KEY = <?= json_encode($cacheKey) ?>;
     const REFRESH_MS = 5 * 60 * 1000;
     const REFRESH_BHV_MS = 2 * 60 * 1000;   // BHV presence changes more often
@@ -481,15 +498,21 @@ body.no-weather #side-clock { display: block; }
     function messageSlide(m) {
         const hasText = (m.body || '').trim() !== '';
         const lay = m.image && hasText ? ['lay-' + (m.layout || 'left'), 'fit-' + (m.fit || 'cover')] : [];
-        const cls = ['slide', 'msg', 'c-' + (m.color || 'blauw'), m.image ? (hasText ? '' : 'only-img') : 'no-img', ...lay].join(' ');
+        const cls = ['slide', 'msg', 'c-' + (m.color || 'blauw'), m.image ? (hasText ? '' : 'only-img') : 'no-img', m.qr ? 'has-qr' : '', ...lay].join(' ');
         const badge = m.priority ? '<span class="badge">⚠ Belangrijk</span>' : '';
         const img = m.image ? `<div class="msg-img${hasText ? '' : ' contain'}" style="background-image:${esc(cssUrl(m.image))}"></div>` : '';
         const size = m.image && hasText && m.layout !== 'full' ? ` style="--img:${Math.max(30, Math.min(70, +m.size || 50))}%"` : '';
-        return `<div class="${cls}"${size}>${img}<div class="msg-text">${badge}<h1>${esc(m.title)}</h1>${hasText ? `<p>${esc(m.body)}</p>` : ''}</div></div>`;
+        return `<div class="${cls}"${size}>${img}<div class="msg-text">${badge}<h1>${esc(m.title)}</h1>${hasText ? `<p>${esc(m.body)}</p>` : ''}</div>${qrHtml(m)}</div>`;
+    }
+
+    // QR code in the corner (2.14.0); the image is made on the server
+    function qrHtml(m) {
+        if (!m.qr || !/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/.test(m.qr.img)) return '';
+        return `<div class="qr"><img src="${m.qr.img}" alt=""><span>${esc(m.qr.label)}</span></div>`;
     }
 
     function posterSlide(m) {
-        return `<div class="slide poster"><div class="poster-bg" style="background-image:${esc(cssUrl(m.image))}"></div><img src="${esc(m.image)}" alt=""></div>`;
+        return `<div class="slide poster"><div class="poster-bg" style="background-image:${esc(cssUrl(m.image))}"></div><img src="${esc(m.image)}" alt="">${qrHtml(m)}</div>`;
     }
 
     // Video (2.13.0): always muted; YouTube/Vimeo as an embed, an uploaded file as <video>
@@ -648,6 +671,7 @@ body.no-weather #side-clock { display: block; }
     async function nextSlide() {
         clearTimeout(slideTimer);
         if (pendingReload) { location.reload(); return; }
+        if (resting) return;
         if (currentMode === 'combined') return;
         if (!playlist.length) return;
 
@@ -874,7 +898,7 @@ body.no-weather #side-clock { display: block; }
             'theme-' + theme, EMBED ? 'embed' : '', 'mode-' + mode, brandColors ? 'branded' : '',
             hasLogo ? 'has-logo' : '', hasLogo && b.logo_mode === 'logo' ? 'logo-only' : '',
             s.sidebar || mode === 'combined' ? '' : 'no-sidebar', s.show_clock ? '' : 'no-clock',
-            document.body.classList.contains('hide-cursor') ? 'hide-cursor' : '',
+            document.body.classList.contains('hide-cursor') ? 'hide-cursor' : '', resting ? 'resting' : '',
         ].filter(Boolean).join(' ');
         const modeChanged = mode !== currentMode;
         currentMode = mode;
@@ -910,12 +934,54 @@ body.no-weather #side-clock { display: block; }
             if (modeChanged || index === -1) { index = resumeAt; nextSlide(); }
             else if (index >= playlist.length) index = -1;
         }
+        checkHours();
         // A new PeopleDisplay version or a page open for more than a day: reload at the next slide
         if (!fromCache && (d.version !== VERSION || Date.now() - PAGE_STARTED > 24 * 3600 * 1000)) {
             pendingReload = true;
             if (mode === 'combined') location.reload();
         }
     }
+
+    // ── Opening hours (2.14.0): outside them a quiet clock instead of the slides ──
+    let resting = false;
+    function openNow(hours) {
+        if (!hours) return true;
+        const now = new Date();
+        const day = String((now.getDay() + 6) % 7 + 1);
+        const t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        return (hours[day] || []).some(([from, to]) => t >= from && t < to);
+    }
+    function restTick() {
+        if (!resting) return;
+        const now = new Date();
+        document.querySelector('#rest .rest-time').textContent = fmtTime.format(now);
+        document.querySelector('#rest .rest-date').textContent = upperFirst(fmtDate.format(now));
+        // Move a little every minute, so nothing burns into the screen
+        document.querySelector('#rest .rest-box').style.transform =
+            `translate(${Math.round((Math.random() - .5) * 30)}vw, ${Math.round((Math.random() - .5) * 30)}vh)`;
+    }
+    function checkHours() {
+        // Not inside a check-in kiosk (touching it has to work) and not in a preview
+        const rest = !EMBED && !PREVIEW && !!data && !openNow(data.hours);
+        if (rest === resting) { restTick(); return; }
+        resting = rest;
+        document.body.classList.toggle('resting', resting);
+        if (resting) {
+            clearTimeout(slideTimer);
+            document.querySelectorAll('#stage .slide').forEach((el) => el.remove());
+            const frame = $('slides-frame');
+            if (frame) frame.remove();
+            const b = data.branding;
+            const logo = $('rest-logo');
+            if (b && b.logo) { logo.src = b.logo; logo.hidden = false; } else { logo.hidden = true; }
+            restTick();
+        } else {
+            currentMode = null; // start the slides (or Google Slides) again
+            index = -1;
+            apply(data, true);
+        }
+    }
+    setInterval(checkHours, 60 * 1000);
 
     // Huisstijl (2.9.0): colours, font and logo
     function applyBranding(b, hasLogo) {

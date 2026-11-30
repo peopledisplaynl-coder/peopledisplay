@@ -100,7 +100,7 @@ try {
         if (empty($device['_preview'])) {
             pd_dev_touch($db, $device, (string)($_SERVER['REMOTE_ADDR'] ?? ''), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
         }
-        [$devLocs, $devOverrides, $devBrand] = pd_dev_screen_args($device);
+        [$devLocs, $devOverrides, $devBrand, $devPlaylist] = pd_dev_screen_args($device);
         $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
         echo json_encode([
             'success'         => true,
@@ -108,7 +108,7 @@ try {
             'server_time'     => date('c'),
             'screen_mode'     => 'infoscreen',
             'presentation_id' => null,
-        ] + pd_infoscreen_screen_data($db, $devLocs, $base, $devOverrides, $devBrand), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ] + pd_infoscreen_screen_data($db, $devLocs, $base, $devOverrides, $devBrand, $devPlaylist), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     } else {
 
         $stmt = $db->prepare("SELECT u.screen_mode, u.presentation_id, u.features, c.presentationID AS global_presentation
@@ -120,7 +120,8 @@ try {
         $data = $previewLoc !== null
             ? pd_infoscreen_screen_data($db, [$previewLoc], $base)
             : pd_infoscreen_screen_data($db, pd_infoscreen_user_locations($db, $userId), $base,
-                pd_infoscreen_screen_overrides($user['features'] ?? null), pd_infoscreen_screen_brand($user['features'] ?? null));
+                pd_infoscreen_screen_overrides($user['features'] ?? null), pd_infoscreen_screen_brand($user['features'] ?? null),
+                pd_infoscreen_screen_playlist($user['features'] ?? null));
 
         // ?msg=<id> (2.13.0): preview of one message, poster or video, also outside its period or schedule
         if (isset($_GET['msg'])) {

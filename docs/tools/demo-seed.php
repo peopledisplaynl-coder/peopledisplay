@@ -234,12 +234,20 @@ if (function_exists('imagettftext') && is_file($pttf)) {
 }
 imagejpeg($poster, $imgDir . '/poster_kerstmarkt.jpg', 86);
 imagedestroy($poster);
-$db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, locations, priority, color, active, created_by, sort_order)
-              VALUES ('Poster kerstmarkt', 'poster', '', ?, NULL, 0, 'huisstijl', 1, ?, 20)")
+$db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, qr_url, qr_label, locations, priority, color, active, created_by, sort_order)
+              VALUES ('Poster kerstmarkt', 'poster', '', ?, 'https://www.voorbeeldschool.test/kerstmarkt', 'Meer info', NULL, 0, 'huisstijl', 1, ?, 20)")
    ->execute([PD_IS_UPLOAD_DIR . '/poster_kerstmarkt.jpg', $concierge]);
 $db->prepare("INSERT INTO infoscreen_messages (title, body, locations, days, time_from, time_to, priority, color, active, created_by, sort_order)
               VALUES ('Lunch in de kantine', 'Vandaag: tomatensoep en broodjes. Neem gerust een collega mee!', '[\"Hoofdgebouw\"]', '1,2,3,4,5', '11:00:00', '14:00:00', 0, 'groen', 1, ?, 21)")
    ->execute([$concierge]);
+
+// 2.14.0: a playlist for the canteen screen and opening hours of the day care
+$db->prepare("INSERT INTO infoscreen_playlists (name, locations, created_by) VALUES ('Kantine', '[\"Hoofdgebouw\"]', ?)")->execute([$concierge]);
+$kantine = (int)$db->lastInsertId();
+$pi = $db->prepare("INSERT INTO infoscreen_playlist_items (playlist_id, message_id, sort_order) SELECT ?, id, ? FROM infoscreen_messages WHERE title = ?");
+foreach (['Lunch in de kantine', 'Poster kerstmarkt', 'Boekenmarkt in de aula', 'Studiedag vrijdag'] as $i => $t) $pi->execute([$kantine, $i + 1, $t]);
+$db->prepare("INSERT INTO infoscreen_hours (location_name, hours) VALUES ('KDV Het Speelhuis', ?)")
+   ->execute([json_encode(['1' => '07:00-18:30', '2' => '07:00-18:30', '3' => '07:00-18:30', '4' => '07:00-18:30', '5' => '07:00-18:30'])]);
 
 // Huisstijl of BSO De Vlinder (2.9.0): fictional logo, own colours and font
 $logo = imagecreatetruecolor(600, 200);

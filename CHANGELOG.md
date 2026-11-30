@@ -2,6 +2,14 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.14.0 — 2026-11-30
+
+- Nieuw: afspeellijsten (tabblad Afspeellijsten). Zet berichten, posters en video's in een lijst zoals Kantine of Wachtkamer, in je eigen volgorde, en kies bij Schermen welk scherm welke lijst toont. Schermen zonder lijst tonen zoals altijd alles van hun locaties
+- Nieuw: per scherm nieuwsdia's, weerdia, agendadia en nieuwsbalk aan of uit (naast Vandaag jarig en BHV aanwezig), onder Onderdelen bij Schermen
+- Nieuw: QR-code op een bericht of poster: vul een link in en de QR-code staat rechtsonder op de dia, met een korte tekst zoals Scan mij. De code wordt op de eigen server gemaakt
+- Nieuw: openingstijden per locatie (bij Schermen). Buiten de openingstijden toont een scherm een rustig zwart beeld met klok en logo; een kiosk met medewerkerskaarten doet niet mee
+- Opgelost: bij het hernoemen van een locatie gaan ook afspeellijsten en openingstijden mee
+
 ## v2.13.0 — 2026-11-30
 
 - Nieuw: soorten op het infoscherm: Bericht, Poster (één afbeelding over het hele scherm, staand of liggend, met een vervaagde achtergrond) en Video

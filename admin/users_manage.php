@@ -341,6 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         'admin_features' => $adminFeatures,   // ← NEW: Admin feature permissions
     ] + (isset($oldFeatures['infoscreenParts']) ? ['infoscreenParts' => $oldFeatures['infoscreenParts']] : [])
       + (isset($oldFeatures['infoscreenBrand']) ? ['infoscreenBrand' => $oldFeatures['infoscreenBrand']] : [])
+      + (isset($oldFeatures['infoscreenPlaylist']) ? ['infoscreenPlaylist' => $oldFeatures['infoscreenPlaylist']] : [])
       + ($infoscreenNew ?? array_intersect_key($oldFeatures, array_flip(['infoscreenRights', 'infoscreenAllLocations', 'infoscreenLocations', 'infoscreenEditor', 'infoscreenBranding']))));
     
     
