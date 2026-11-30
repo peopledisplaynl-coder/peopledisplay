@@ -202,7 +202,7 @@ function pd_branding_resolve(array $rows, array $screenLocs, string $theme = 'do
 }
 
 /** Store an uploaded logo (PNG, JPG, GIF or WEBP). Returns the relative path. Throws RuntimeException. */
-function pd_branding_store_logo(array $file, string $appRoot): string
+function pd_branding_store_logo(array $file, string $appRoot, ?PDO $db = null, string $location = '', int $userId = 0): string
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         throw new RuntimeException('Uploaden van het logo mislukt');
@@ -219,10 +219,16 @@ function pd_branding_store_logo(array $file, string $appRoot): string
     if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
         throw new RuntimeException('Map voor afbeeldingen kon niet worden aangemaakt');
     }
+    // 2.12.0: at most 1200 px, within the storage limit, registered in the media library
+    pd_media_shrink($file['tmp_name'], 1200);
+    clearstatcache(true, $file['tmp_name']);
+    $locJson = $location === '' ? null : pd_infoscreen_locs_json([$location]);
+    if ($db) pd_media_check_quota($db, $appRoot, $locJson, (int)filesize($file['tmp_name']));
     $name = 'logo_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name) && !rename($file['tmp_name'], $dir . '/' . $name)) {
         throw new RuntimeException('Het logo kon niet worden opgeslagen');
     }
+    if ($db) pd_media_register($db, $appRoot, PD_IS_UPLOAD_DIR . '/' . $name, $locJson, $userId, (string)($file['name'] ?? ''));
     return PD_IS_UPLOAD_DIR . '/' . $name;
 }
 
@@ -244,7 +250,7 @@ function pd_branding_save(PDO $db, string $location, array $post, array $files, 
 
     $logo = $old['logo_path'] ?? null;
     if (!empty($post['remove_logo'])) $logo = null;
-    if (!empty($files['logo']['name'])) $logo = pd_branding_store_logo($files['logo'], $appRoot);
+    if (!empty($files['logo']['name'])) $logo = pd_branding_store_logo($files['logo'], $appRoot, $db, $location, $userId);
 
     $useColors = !empty($post['use_colors']) ? 1 : 0;
     $color = function (string $key, string $fallback) use ($post): string {

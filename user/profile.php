@@ -23,6 +23,7 @@ header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/license_check.php';
+require_once __DIR__ . '/../includes/media.php';
 
 // Check if user is logged in
 if (!isset($_SESSION['user_id'])) {
@@ -121,46 +122,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     
-    // ✅ Update foto URL (gebruik bestaande profile_photo kolom)
+    // Photo from a web address (2.12.0: only http(s), the old uploaded photo is removed)
     if ($action === 'update_photo') {
-        $foto_url = trim($_POST['foto_url']);
-        
-        try {
-            $stmt = $db->prepare("UPDATE users SET profile_photo = ? WHERE id = ?");
-            $stmt->execute([$foto_url, $user_id]);
-            
-            $message = 'Foto URL bijgewerkt!';
-            $user['profile_photo'] = $foto_url;
-        } catch (PDOException $e) {
-            $error = 'Fout bij bijwerken foto: ' . $e->getMessage();
+        $foto_url = trim((string)($_POST['foto_url'] ?? ''));
+        $old = (string)($user['profile_photo'] ?? '');
+        if ($foto_url !== '' && $foto_url !== $old && !preg_match('~^https://[^\s"<>]+$~i', $foto_url)) {
+            $error = 'Vul een webadres in dat begint met https://, of laat het veld leeg.';
+        } else {
+            try {
+                $stmt = $db->prepare("UPDATE users SET profile_photo = ? WHERE id = ?");
+                $stmt->execute([$foto_url !== '' ? $foto_url : null, $user_id]);
+                if ($old !== $foto_url) pd_media_forget($db, dirname(__DIR__), $old);
+                $message = 'Foto URL bijgewerkt!';
+                $user['profile_photo'] = $foto_url;
+            } catch (PDOException $e) {
+                error_log('profile photo url: ' . $e->getMessage());
+                $error = 'Het bijwerken van de foto is niet gelukt.';
+            }
         }
     }
-    
-    // ✅ Upload foto (gebruik bestaande profile_photo kolom)
+
+    // Upload a photo (2.12.0: checked by content, made smaller, the old one is removed)
     if ($action === 'upload_photo') {
         if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
-            $allowed = ['jpg', 'jpeg', 'png', 'gif'];
-            $ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
-            
-            if (!in_array($ext, $allowed)) {
-                $error = 'Alleen JPG, PNG en GIF toegestaan';
-            } elseif ($_FILES['photo']['size'] > 5 * 1024 * 1024) {
-                $error = 'Bestand te groot (max 5MB)';
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($_FILES['photo']['tmp_name']);
+            $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'][$mime] ?? null;
+
+            if ($ext === null || @getimagesize($_FILES['photo']['tmp_name']) === false) {
+                $error = 'Alleen JPG, PNG, GIF en WEBP toegestaan';
+            } elseif ($_FILES['photo']['size'] > 15 * 1024 * 1024) {
+                $error = 'Bestand te groot (max 15MB)';
             } else {
                 $upload_dir = __DIR__ . '/../uploads/profiles/';
                 if (!is_dir($upload_dir)) {
                     mkdir($upload_dir, 0755, true);
                 }
-                
-                $new_filename = 'user_' . $user_id . '_' . time() . '.' . $ext;
+                pd_media_shrink($_FILES['photo']['tmp_name'], 500);
+
+                $new_filename = 'user_' . $user_id . '_' . time() . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
                 $upload_path = $upload_dir . $new_filename;
-                
+
                 if (move_uploaded_file($_FILES['photo']['tmp_name'], $upload_path)) {
                     $foto_url = '/uploads/profiles/' . $new_filename;
-                    
+                    $old = (string)($user['profile_photo'] ?? '');
+
                     $stmt = $db->prepare("UPDATE users SET profile_photo = ? WHERE id = ?");
                     $stmt->execute([$foto_url, $user_id]);
-                    
+                    pd_media_register($db, dirname(__DIR__), 'uploads/profiles/' . $new_filename, null, (int)$user_id, (string)$_FILES['photo']['name']);
+                    pd_media_forget($db, dirname(__DIR__), $old);
+
                     $message = 'Foto geüpload!';
                     $user['profile_photo'] = $foto_url;
                 } else {
@@ -318,7 +328,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 <div class="form-group">
                     <label>📁 Upload Foto</label>
-                    <input type="file" name="photo" accept="image/jpeg,image/png,image/gif" required>
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp" required>
                     <small>JPG, PNG of GIF - Max 5MB</small>
                 </div>
                 

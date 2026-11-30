@@ -299,6 +299,21 @@ $db->prepare("UPDATE employees SET verjaardag = ? WHERE voornaam IN ('Bram', 'Lo
 $db->prepare("UPDATE employees SET verjaardag = ? WHERE voornaam IN ('Anna', 'Isa')")->execute([date('m-d', strtotime('+40 days'))]);
 $db->exec("UPDATE users SET screen_mode = 'infoscreen', can_show_presentation = 1 WHERE username = 'receptie'");
 
+// ── Media (2.12.0): who uploaded what, and one old poster that nothing uses any more ──
+$demoImage('bericht_kerstmarkt_vorig_jaar.jpg', [200, 60, 60], [240, 200, 120], 'books');
+touch($imgDir . '/bericht_kerstmarkt_vorig_jaar.jpg', strtotime('-40 days'));
+pd_media_schema($db);
+$admin = (int)$db->query("SELECT id FROM users WHERE username = 'admin'")->fetchColumn();
+$med = $db->prepare("INSERT INTO media (path, kind, bytes, locations, original_name, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+foreach ([
+    ['demo-bericht-1.jpg', 'image', null, 'boekenmarkt.jpg', $admin, '-3 days'],
+    ['demo-nieuws-2.jpg', 'image', '["BSO De Vlinder"]', 'fietsdag.jpg', $concierge, '-2 days'],
+    ['logo_demo_vlinder.png', 'logo', '["BSO De Vlinder"]', 'logo-de-vlinder.png', $admin, '-20 days'],
+    ['bericht_kerstmarkt_vorig_jaar.jpg', 'image', '["Hoofdgebouw"]', 'kerstmarkt-2025.jpg', $concierge, '-40 days'],
+] as [$f, $k, $l, $orig, $by, $when]) {
+    $med->execute([PD_IS_UPLOAD_DIR . '/' . $f, $k, filesize($imgDir . '/' . $f), $l, $orig, $by ?: null, date('Y-m-d H:i:s', strtotime($when))]);
+}
+
 // ── Organisation settings and demo licence (local only) ───────────────
 $db->prepare("UPDATE config SET
         visibleFields = ?, locations = ?, button1_name = 'PAUZE', button2_name = 'THUISWERKEN', button3_name = 'VAKANTIE',

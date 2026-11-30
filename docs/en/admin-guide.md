@@ -286,7 +286,7 @@ The screen has three parts:
 Click **Nieuw bericht** (new message) and fill in:
 
 - **Titel** (title) and a short **Tekst** (text). A message with only an image and no text shows the image large, for example a poster. Below the text you see how many characters you used and the advice (about 250 with an image, about 450 without). When a message does not fit the screen, the screen makes the text smaller by itself, so the title and *Belangrijk* always stay visible.
-- **Afbeelding** (image: JPG, PNG, GIF or WEBP, at most 5 MB), with its **place** (left, right, top, or across the whole slide with the text on top), whether it **fills** the space or is shown **completely**, and its **size** (30 to 70% of the slide). A landscape photo that is cut off at the sides: choose *Boven* (top) or *Helemaal tonen* (show completely). A small sketch on the right of the form shows the result right away.
+- **Afbeelding** (image: JPG, PNG, GIF or WEBP, at most 15 MB; PeopleDisplay scales it down to at most 1920 pixels), with its **place** (left, right, top, or across the whole slide with the text on top), whether it **fills** the space or is shown **completely**, and its **size** (30 to 70% of the slide). A landscape photo that is cut off at the sides: choose *Boven* (top) or *Helemaal tonen* (show completely). A small sketch on the right of the form shows the result right away.
 - **Achtergrondkleur** (background colour) — a fixed colour, or **Huisstijl** or **Accent**: then every screen shows the message in the colours of its own [huisstijl](#huisstijl-house-style). New messages get *Huisstijl* by default.
 - **Tonen vanaf** and **Tonen tot en met** (show from / until; empty = now and indefinitely) and **Tijd in beeld** (time on screen).
 - **Locaties** (locations) — tick **🌐 Alle locaties** (all locations) for a message that must be everywhere, or tick one or more locations. A screen shows the messages of the locations set for its user account.
@@ -483,6 +483,25 @@ In the column **Infoscherm** you choose per screen the **Huisstijl** (*Automatis
 The infoscreen fetches new data every 5 minutes, keeps showing the last data during a short internet outage and reloads itself after an update.
 
 > **Updating news and weather** — News and weather are updated every 15 minutes, as soon as a screen asks for data. With the cron job `cron/cron_infoscreen.php` (see [Scheduled tasks](#scheduled-tasks)) a screen never has to wait for it.
+
+# Media
+
+**🖼️ Media** (dashboard, group *Systeem Configuratie*, or the *Media* tab of the infoscreen) shows every uploaded file: message images, logos, staff photos and profile photos. Each file shows its size, who uploaded it and when, which locations it is for and **where it is used**, with a link to the message, logo or staff member.
+
+![Media with the storage per location](../images/media-beheer.png)
+
+- **Who sees what** — someone with the infoscreen permission *Berichten* or *Huisstijl* sees the images and logos of their own locations. Staff photos are only shown to administrators (admin, SuperAdmin and employee managers), profile photos only to admins, the SuperAdmin and user managers.
+- **Storage per location** — infoscreen images and logos count for the location where they are shown. A file for all locations counts for the *Organisatie* (organisation). Every location has **1 GB** by default. The **SuperAdmin** changes this under **⚙️ Opslaglimieten** (storage limits): the default for all locations and an own limit per location. Keep your hosting package in mind: all locations together cannot use more than there is. Staff and profile photos are small and do not count.
+- **Full?** — from 80% the bar turns orange and the dashboard shows a notice. When the limit is reached, nothing more can be uploaded for that location. Everything already there stays on the screens.
+- **Smaller on upload** — infoscreen images are scaled down to at most 1920 pixels, logos to 1200 and photos to 500. A photo from a phone (often 4 to 8 MB) becomes a few hundred kB.
+
+## Cleaning up unused files
+
+A file that is **in use** cannot be deleted: first change the message, logo or staff member. The file is then *Niet in gebruik* (not in use) and gets a **🗑️ Verwijderen** (delete) button. When files are no longer used anywhere, Media shows at the top how many there are. **Bekijken en opruimen** (view and clean up) shows the list. Untick what you want to keep and click **Aangevinkte bestanden verwijderen** (delete ticked files). Deleting is permanent and always asks for confirmation first. A file uploaded less than 10 minutes ago is never offered.
+
+![Cleaning up unused files](../images/media-opruimen.png)
+
+When you replace a profile photo, a staff photo or a logo, PeopleDisplay deletes the old one right away, when nothing else uses it. A deleted staff member keeps their photo, because you can restore them.
 
 # Scheduled tasks
 

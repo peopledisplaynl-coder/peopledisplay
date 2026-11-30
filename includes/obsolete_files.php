@@ -17,7 +17,7 @@
  * Voeg hier nooit een map of een patroon toe.
  */
 
-const PD_OBSOLETE_FILES_VERSION = '2.8.2';
+const PD_OBSOLETE_FILES_VERSION = '2.12.0';
 
 /** @return string[] */
 function pd_obsolete_files_list(): array
@@ -99,6 +99,11 @@ function pd_obsolete_files_list(): array
         'clear_cache.php',
         'clear_opcache.php',
         'admin/check_telefoon_column.php',
+
+        // Oude profielfoto-API's (2.12.0): nergens meer gebruikt, en ze verwijderden het bestand
+        // waar profile_photo naar wees zonder het pad te controleren
+        'admin/api/upload_profile_photo.php',
+        'admin/api/delete_profile_photo.php',
     ];
 }
 

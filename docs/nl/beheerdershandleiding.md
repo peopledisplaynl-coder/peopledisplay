@@ -284,7 +284,7 @@ Het scherm bestaat uit:
 Klik op **Nieuw bericht** en vul in:
 
 - **Titel** en (korte) **tekst**. Een bericht met alleen een afbeelding en geen tekst toont de afbeelding groot, bijvoorbeeld een poster. Onder de tekst zie je hoeveel tekens je hebt gebruikt en wat het advies is (met afbeelding ongeveer 250, zonder ongeveer 450). Past een bericht niet op het scherm, dan maakt het scherm de tekst vanzelf kleiner, zodat titel en *Belangrijk* altijd in beeld blijven.
-- **Afbeelding** (JPG, PNG, GIF of WEBP, maximaal 5 MB), met de **plaats** (links, rechts, boven of over de hele dia met de tekst eroverheen), of hij de ruimte moet **vullen** of **helemaal** zichtbaar moet zijn, en de **grootte** (30 tot 70% van de dia). Een liggende foto die aan de zijkanten wordt afgekapt, zet je *Boven* of op *Helemaal tonen*. Rechts in het formulier zie je meteen een kleine schets.
+- **Afbeelding** (JPG, PNG, GIF of WEBP, maximaal 15 MB; PeopleDisplay verkleint hem tot maximaal 1920 pixels), met de **plaats** (links, rechts, boven of over de hele dia met de tekst eroverheen), of hij de ruimte moet **vullen** of **helemaal** zichtbaar moet zijn, en de **grootte** (30 tot 70% van de dia). Een liggende foto die aan de zijkanten wordt afgekapt, zet je *Boven* of op *Helemaal tonen*. Rechts in het formulier zie je meteen een kleine schets.
 - **Achtergrondkleur** — een vaste kleur, of **Huisstijl** of **Accent**: dan toont elk scherm het bericht in de kleuren van zijn eigen [huisstijl](#huisstijl). Nieuwe berichten krijgen standaard *Huisstijl*.
 - **Tonen vanaf** en **Tonen tot en met** (leeg = direct en blijvend) en de **Tijd in beeld**.
 - **Locaties** — vink **🌐 Alle locaties** aan voor een bericht dat overal moet staan, of vink één of meer locaties aan. Een scherm toont de berichten van de locaties die bij zijn gebruikersaccount zijn ingesteld.
@@ -481,6 +481,25 @@ Met **👁️ Voorbeeld** achter een account zie je in een nieuw venster precies
 Het infoscherm haalt elke 5 minuten nieuwe gegevens op, blijft bij een korte internetstoring het laatste tonen en laadt zichzelf opnieuw na een update.
 
 > **Bijwerken van nieuws en weer** — Nieuws en weer worden elke 15 minuten bijgewerkt, zodra een scherm gegevens opvraagt. Met de cronjob `cron/cron_infoscreen.php` (zie [Automatische taken](#automatische-taken)) hoeft een scherm daar nooit op te wachten.
+
+# Media
+
+Via **🖼️ Media** (dashboard, groep *Systeem Configuratie*, of het tabblad *Media* bij Infoscherm) zie je alle geüploade bestanden: afbeeldingen bij berichten, logo's, foto's van medewerkers en profielfoto's. Bij elk bestand staat hoe groot het is, wie het wanneer heeft geüpload, voor welke locaties het is en **waar het gebruikt wordt**, met een link naar het bericht, het logo of de medewerker.
+
+![Media met de opslag per locatie](../images/media-beheer.png)
+
+- **Wie ziet wat** — iemand met het infoscherm-recht *Berichten* of *Huisstijl* ziet de afbeeldingen en logo's van zijn eigen locaties. Foto's van medewerkers zien alleen beheerders (admin, SuperAdmin en medewerkerbeheerders), profielfoto's alleen admins, de SuperAdmin en gebruikersbeheerders.
+- **Opslag per locatie** — afbeeldingen en logo's voor het infoscherm tellen mee voor de locatie waar ze getoond worden. Een bestand voor alle locaties telt bij de *Organisatie*. Elke locatie heeft standaard **1 GB**. De **SuperAdmin** past dit aan bij **⚙️ Opslaglimieten**: de standaard voor alle locaties en een eigen limiet per locatie. Houd rekening met de ruimte van je hostingpakket: alle locaties samen mogen niet meer gebruiken dan er is. Foto's van medewerkers en profielfoto's zijn klein en tellen niet mee.
+- **Vol?** — vanaf 80 % kleurt de balk oranje en toont het dashboard een melding. Is de limiet bereikt, dan kun je voor die locatie niets meer uploaden. Alles wat er al staat, blijft gewoon op de schermen.
+- **Kleiner bij het uploaden** — afbeeldingen voor het infoscherm worden verkleind tot maximaal 1920 pixels, logo's tot 1200 en foto's tot 500. Een foto van de telefoon (vaak 4 tot 8 MB) wordt zo een paar honderd kB.
+
+## Ongebruikte bestanden opruimen
+
+Een bestand dat **in gebruik** is, kun je niet verwijderen: pas eerst het bericht, het logo of de medewerker aan. Daarna is het bestand *Niet in gebruik* en verschijnt er een knop **🗑️ Verwijderen**. Wordt een bestand nergens meer gebruikt, dan toont Media bovenaan hoeveel bestanden dat zijn. Met **Bekijken en opruimen** zie je de lijst. Haal het vinkje weg bij wat je wilt bewaren en klik op **Aangevinkte bestanden verwijderen**. Verwijderen is definitief en vraagt altijd eerst om bevestiging. Een bestand dat net is geüpload (minder dan 10 minuten geleden), wordt nooit aangeboden.
+
+![Ongebruikte bestanden opruimen](../images/media-opruimen.png)
+
+Vervang je een profielfoto, de foto van een medewerker of een logo, dan verwijdert PeopleDisplay de oude meteen, als niets anders hem gebruikt. Een verwijderde medewerker houdt zijn foto, want je kunt hem herstellen.
 
 # Automatische taken
 

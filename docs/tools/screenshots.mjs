@@ -367,6 +367,17 @@ shot('infoscherm-apparaten', async () => {
   await open(p, 'admin/infoscreen_manage.php?tab=schermen', 800);
   await save('infoscherm-apparaten', p, { selector: '.panel:has(.dev-pair)', pad: 0 });
 });
+// Media (2.12.0)
+shot('media-beheer', async () => {
+  const p = await pageFor('admin', { width: 1366, height: 1000 });
+  await open(p, 'admin/media_manage.php', 1200);
+  await save('media-beheer', p, { full: true });
+});
+shot('media-opruimen', async () => {
+  const p = await pageFor('admin');
+  await open(p, 'admin/media_manage.php?opruimen=1', 800);
+  await save('media-opruimen', p, { selector: '.container', pad: 0 });
+});
 shot('infoscherm-schermen', async () => {
   const p = await pageFor('admin');
   await open(p, 'admin/infoscreen_manage.php?tab=schermen', 800);

@@ -8,7 +8,7 @@
 -- Run this script ONCE during installation.
 -- All statements use IF NOT EXISTS — safe to re-run.
 --
--- Tables: 43
+-- Tables: 45
 --
 -- Single source: edit THIS file (repository root). install/sql/install.sql
 -- is an exact copy for the install wizard — run `npm run sync-sql` after editing.
@@ -841,6 +841,35 @@ CREATE TABLE IF NOT EXISTS `infoscreen_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- TABLE: media (2.12.0)
+-- Every uploaded file with who uploaded it and for which locations.
+-- Whether a file is used is worked out from the tables that point at it.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `media` (
+  `id`            int(11)      NOT NULL AUTO_INCREMENT,
+  `path`          varchar(255) NOT NULL COMMENT 'relative to the app root, e.g. uploads/infoscreen/bericht_x.jpg',
+  `kind`          varchar(20)  NOT NULL DEFAULT 'image',
+  `bytes`         bigint       NOT NULL DEFAULT 0,
+  `locations`     text         DEFAULT NULL COMMENT 'JSON list at upload, NULL = organisation / all locations',
+  `original_name` varchar(255) DEFAULT NULL,
+  `uploaded_by`   int(11)      DEFAULT NULL,
+  `created_at`    datetime     NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_path` (`path`),
+  KEY `idx_kind` (`kind`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- TABLE: media_quotas (2.12.0)
+-- Storage limit per location in MB: '*' = default for every location, '' = organisation.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `media_quotas` (
+  `location_name` varchar(100) NOT NULL COMMENT '* = default for every location, empty = organisation',
+  `quota_mb`      int(11)      NOT NULL,
+  PRIMARY KEY (`location_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- TABLE: infoscreen_devices
 -- Infoscherm: schermen als apparaten, gekoppeld met een koppelcode (2.11.0)
 -- ============================================================
@@ -938,6 +967,6 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================
 -- END OF SCHEMA
--- Tables created: 43
+-- Tables created: 45
 -- Run install.php after this to create your admin account
 -- ============================================================

@@ -2,6 +2,16 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.12.0 — 2026-11-30
+
+- Nieuw: de pagina Media (dashboard en tabblad bij Infoscherm) met alle geüploade afbeeldingen, logo's en foto's: grootte, wie het uploadde, voor welke locaties en waar het gebruikt wordt
+- Nieuw: opslag per locatie met een meter, standaard 1 GB per locatie; de SuperAdmin past de limiet aan, ook per locatie. Vanaf 80% een melding op het dashboard, bij 100% kan er voor die locatie niets meer bij
+- Nieuw: ongebruikte bestanden opruimen, altijd met een lijst om te bevestigen. Een bestand dat nog gebruikt wordt, kan niet worden verwijderd
+- Verbeterd: afbeeldingen voor het infoscherm worden bij het uploaden verkleind (maximaal 1920 pixels), logo's en profielfoto's ook; uploads tot 15 MB
+- Verbeterd: een vervangen profielfoto, medewerkersfoto of logo wordt meteen verwijderd als niets anders hem gebruikt
+- Beveiliging: profielfoto's worden op inhoud gecontroleerd, een foto-adres moet met https:// beginnen, en twee oude profielfoto-API's die bestanden konden verwijderen zijn weggehaald
+- Opgelost: bij het hernoemen van een locatie volgen ook de huisstijl van die locatie en de gekoppelde schermen de nieuwe naam
+
 ## v2.11.0 — 2026-11-28
 
 - Nieuw: een tv, mediaspeler of tablet koppelen zonder gebruikersaccount. Open op het scherm /scherm.php, er verschijnt een code; vul die in bij Infoscherm > Schermen, geef het scherm een naam en kies de locaties. Het scherm blijft gekoppeld, ook na een herstart

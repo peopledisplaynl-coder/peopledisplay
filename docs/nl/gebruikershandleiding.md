@@ -217,7 +217,7 @@ Via **Mijn Profiel** (welkomstscherm of het menu onder je initiaal) pas je je ei
 ![De profielpagina](../images/profiel.png)
 
 - **Profielgegevens** — weergavenaam en e-mailadres. Je rol en gebruikersnaam zie je ter informatie.
-- **Profielfoto** — upload een JPG-, PNG- of GIF-bestand (maximaal 5 MB) of plak de link naar een foto.
+- **Profielfoto** — upload een JPG-, PNG-, GIF- of WEBP-bestand (maximaal 15 MB; de foto wordt verkleind en je vorige foto verwijderd) of plak de link naar een foto (beginnend met https://).
 - **Wachtwoord wijzigen** — vul je huidige wachtwoord in en twee keer het nieuwe (minimaal 10 tekens). Kies bij voorkeur een zin van drie of vier woorden.
 - **Tweestapsverificatie** — zet de extra beveiliging met een app op je telefoon aan of beheer die (zie het volgende hoofdstuk).
 

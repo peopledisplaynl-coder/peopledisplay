@@ -480,3 +480,26 @@ test('edition (2.11.0): installer choice, SuperAdmin switch, existing installs s
     assert.match(read(f), /pd_infoscreen_only\(\$db\)/, `${f} knows the edition`);
   }
 });
+
+test('media (2.12.0): only unused files are removed, within the user\'s scope, after confirmation', () => {
+  const page = read('admin/media_manage.php');
+  assert.match(page, /pd_infoscreen_csrf_ok/, 'actions need the form token');
+  assert.match(page, /\$byPath = array_column\(\$visible/, 'only files this user may see can be removed');
+  assert.match(page, /if \(!\$scope\['settings'\]\)/, 'only the SuperAdmin changes the limits');
+  assert.match(page, /confirm\(/, 'removing asks for confirmation');
+  const lib = read('includes/media.php');
+  assert.match(lib, /function pd_media_delete[\s\S]*?\$item\['removable'\][\s\S]*?pd_media_usage\(\$db\)/, 'checks again that nothing uses the file right before deleting');
+  assert.match(lib, /str_contains\(\$path, '\.\.'\)/, 'no path traversal');
+  for (const f of ['includes/infoscreen.php', 'includes/infoscreen_branding.php', 'includes/infoscreen_api.php']) {
+    assert.match(read(f), /pd_media_check_quota\(/, `${f} checks the storage limit before storing`);
+  }
+  assert.match(read('user/profile.php'), /finfo\(FILEINFO_MIME_TYPE\)/, 'profile photos are checked by content');
+  assert.match(read('user/profile.php'), /pd_media_forget\(/, 'a replaced profile photo is removed');
+  assert.match(read('admin/employees_manage.php'), /pd_media_forget\(\$db, dirname\(__DIR__\), \$oldPhoto\)/, 'a replaced staff photo is removed');
+  assert.ok(!existsSync(join(ROOT, 'admin/api/upload_profile_photo.php')), 'old profile photo API removed');
+  assert.ok(!existsSync(join(ROOT, 'admin/api/delete_profile_photo.php')), 'old profile photo API removed');
+  const obsolete = read('includes/obsolete_files.php');
+  assert.match(obsolete, /'admin\/api\/delete_profile_photo\.php'/, 'and removed from existing servers');
+  assert.match(read('install.sql'), /CREATE TABLE IF NOT EXISTS `media`/);
+  assert.match(read('install.sql'), /CREATE TABLE IF NOT EXISTS `media_quotas`/);
+});

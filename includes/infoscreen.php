@@ -31,6 +31,7 @@ require_once __DIR__ . '/infoscreen_branding.php';
 require_once __DIR__ . '/infoscreen_rights.php';
 require_once __DIR__ . '/infoscreen_devices.php';
 require_once __DIR__ . '/edition.php';
+require_once __DIR__ . '/media.php';
 
 const PD_IS_MODES = ['slides', 'infoscreen', 'combined'];
 // Message colours: fixed colours plus the two huisstijl colours (2.9.0)
@@ -246,6 +247,7 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
         }
         pd_branding_schema($db);
         pd_dev_schema($db); // 2.11.0: screens as devices
+        pd_media_schema($db); // 2.12.0: media library
 
         $col = $db->query("SHOW COLUMNS FROM `users` LIKE 'screen_mode'")->fetch();
         if (!$col) {
@@ -344,7 +346,7 @@ function pd_infoscreen_locs_label(array $names): string
 function pd_infoscreen_rename_location(PDO $db, string $old, string $new): void
 {
     if ($old === '' || $old === $new || !pd_infoscreen_ensure_schema($db)) return;
-    foreach (['infoscreen_messages', 'infoscreen_sources', 'infoscreen_api_keys'] as $table) {
+    foreach (['infoscreen_messages', 'infoscreen_sources', 'infoscreen_api_keys', 'infoscreen_devices'] as $table) {
         $rows = $db->query("SELECT id, locations FROM `$table` WHERE locations IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC);
         $upd = $db->prepare("UPDATE `$table` SET locations = ? WHERE id = ?");
         foreach ($rows as $r) {
@@ -354,6 +356,10 @@ function pd_infoscreen_rename_location(PDO $db, string $old, string $new): void
             }
         }
     }
+    // Huisstijl of the location and the huisstijl a screen chose (2.12.0; before that they kept the old name)
+    $db->prepare("UPDATE IGNORE infoscreen_branding SET location_name = ? WHERE location_name = ?")->execute([$new, $old]);
+    $db->prepare("UPDATE infoscreen_devices SET brand = ? WHERE brand = ?")->execute([$new, $old]);
+    pd_media_rename_location($db, $old, $new);
 }
 
 /**
@@ -1488,14 +1494,19 @@ function pd_infoscreen_message_style_js(): string
 JS;
 }
 
-/** Store an uploaded message image. Returns the relative path. Throws RuntimeException. */
-function pd_infoscreen_store_upload(array $file, string $appRoot): string
+/**
+ * Store an uploaded message image. Returns the relative path. Throws RuntimeException.
+ * 2.12.0: made smaller (at most 1920 px), checked against the storage limit of the
+ * message's locations ($locationsJson, null = organisation) and registered in the media library.
+ */
+function pd_infoscreen_store_upload(array $file, string $appRoot, ?PDO $db = null, ?string $locationsJson = null, int $userId = 0): string
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Uploaden mislukt');
+        throw new RuntimeException(($file['error'] ?? 0) === UPLOAD_ERR_INI_SIZE || ($file['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE
+            ? 'Afbeelding is te groot voor deze server (maximaal ' . pd_media_size(pd_media_php_limit()) . ')' : 'Uploaden mislukt');
     }
-    if ($file['size'] > 5 * 1024 * 1024) {
-        throw new RuntimeException('Afbeelding is te groot (maximaal 5 MB)');
+    if ($file['size'] > 15 * 1024 * 1024) {
+        throw new RuntimeException('Afbeelding is te groot (maximaal 15 MB)');
     }
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'][$mime] ?? null;
@@ -1506,10 +1517,18 @@ function pd_infoscreen_store_upload(array $file, string $appRoot): string
     if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
         throw new RuntimeException('Map voor afbeeldingen kon niet worden aangemaakt');
     }
+    pd_media_shrink($file['tmp_name']);
+    clearstatcache(true, $file['tmp_name']);
+    $bytes = (int)filesize($file['tmp_name']);
+    if ($bytes > 5 * 1024 * 1024) {
+        throw new RuntimeException('Afbeelding is te groot (maximaal 5 MB; deze server kan hem niet verkleinen)');
+    }
+    if ($db) pd_media_check_quota($db, $appRoot, $locationsJson, $bytes);
     $name = 'bericht_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name) && !rename($file['tmp_name'], $dir . '/' . $name)) {
         throw new RuntimeException('Afbeelding kon niet worden opgeslagen');
     }
+    if ($db) pd_media_register($db, $appRoot, PD_IS_UPLOAD_DIR . '/' . $name, $locationsJson, $userId, (string)($file['name'] ?? ''));
     return PD_IS_UPLOAD_DIR . '/' . $name;
 }
 

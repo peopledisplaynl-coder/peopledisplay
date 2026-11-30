@@ -20,6 +20,7 @@
 
 session_start();
 require_once __DIR__ . '/../../includes/db.php';
+require_once __DIR__ . '/../../includes/media.php';
 
 header('Content-Type: application/json');
 
@@ -138,6 +139,9 @@ try {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $host   = $_SERVER['HTTP_HOST'] ?? '';
     $url    = $scheme . '://' . $host . '/images/' . $filename;
+
+    // Media library (2.12.0). Not saved with an employee within 10 minutes = offered for removal at Media.
+    pd_media_register($db, dirname(__DIR__, 2), 'images/' . $filename, null, (int)$_SESSION['user_id'], (string)$file['name']);
 
     echo json_encode([
         'success'    => true,

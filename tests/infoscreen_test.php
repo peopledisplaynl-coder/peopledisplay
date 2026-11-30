@@ -466,5 +466,53 @@ eq(pd_infoscreen_screens_showing(['B'], $scr), ['MFA', 'Alles'], 'shown on: scre
 eq(pd_infoscreen_screens_showing([], $scr), ['Hal', 'MFA', 'Alles'], 'shown on: message for all locations');
 eq(pd_infoscreen_screen_counts(['A', 'B', 'C'], $scr), ['A' => 3, 'B' => 2, 'C' => 1], 'screen counts per location');
 
+// ── Media (2.12.0) ───────────────────────────────────────────────────────
+eq(pd_media_kind('uploads/infoscreen/bericht_1.jpg'), 'image', 'media: message image');
+eq(pd_media_kind('uploads/infoscreen/logo_1.png'), 'logo', 'media: logo');
+eq(pd_media_kind('uploads/profiles/user_3_1.jpg'), 'profile', 'media: profile photo');
+eq(pd_media_kind('images/emp_ab_1.jpg'), 'employee', 'media: staff photo');
+eq(pd_media_kind('images/favicons/no-photo.png'), null, 'media: app images are never media');
+eq(pd_media_kind('images/logo.png'), null, 'media: only emp_ files in images/');
+eq(pd_media_kind('uploads/infoscreen/../../includes/db.php'), null, 'media: no path traversal');
+eq(pd_media_kind('uploads/infoscreen/x.php'), null, 'media: only image types');
+eq(pd_media_ref('/uploads/profiles/user_3_1.jpg'), 'uploads/profiles/user_3_1.jpg', 'media ref: leading slash');
+eq(pd_media_ref('https://oud.voorbeeld.nl/images/emp_ab_1.jpg'), 'images/emp_ab_1.jpg', 'media ref: full URL, also of an old domain');
+eq(pd_media_ref('https://demo.test/sub/uploads/infoscreen/bericht_1.jpg?v=2'), 'uploads/infoscreen/bericht_1.jpg', 'media ref: subfolder and query');
+eq(pd_media_ref('emp_ab_1.jpg'), 'images/emp_ab_1.jpg', 'media ref: bare staff photo name');
+eq(pd_media_ref('https://i.pravatar.cc/200?img=9'), null, 'media ref: outside picture');
+eq(pd_media_ref('../includes/config.php'), null, 'media ref: never a file outside media');
+eq(pd_media_ref(''), null, 'media ref: empty');
+$it = fn(array $usage, ?string $locs = null) => ['usage' => $usage, 'locations' => $locs];
+eq(pd_media_buckets($it([])), [''], 'buckets: unused, uploaded for all = organisation');
+eq(pd_media_buckets($it([], '["A","B"]')), ['A', 'B'], 'buckets: unused, upload locations');
+eq(pd_media_buckets($it([['locs' => ['A']], ['locs' => ['B', 'A']]], '["C"]')), ['A', 'B'], 'buckets: used = where it is shown');
+eq(pd_media_buckets($it([['locs' => null]])), [''], 'buckets: used for all locations = organisation');
+eq(pd_media_used([['counts' => true, 'buckets' => ['A', 'B'], 'bytes' => 100], ['counts' => true, 'buckets' => ['A'], 'bytes' => 50],
+    ['counts' => false, 'buckets' => [''], 'bytes' => 999]]), ['A' => 150, 'B' => 100], 'used per location, photos do not count');
+eq(pd_media_limit_mb([], 'A'), 1024, 'limit: 1 GB per location by default');
+eq(pd_media_limit_mb(['*' => 500, 'A' => 2048], 'A'), 2048, 'limit: own limit of a location');
+eq(pd_media_limit_mb(['*' => 500], 'B'), 500, 'limit: changed default');
+$sc = ['infoscreen' => true, 'all' => false, 'locations' => ['A', 'B'], 'employee' => false, 'profile' => false];
+check(pd_media_visible($sc, ['kind' => 'image', 'buckets' => ['A']]), 'visible: own location');
+check(!pd_media_visible($sc, ['kind' => 'image', 'buckets' => ['A', 'C']]), 'visible: not when also another location');
+check(!pd_media_visible($sc, ['kind' => 'image', 'buckets' => ['']]), 'visible: not organisation media');
+check(!pd_media_visible($sc, ['kind' => 'employee', 'buckets' => ['A']]), 'visible: no staff photos for an editor');
+eq(pd_media_size(1536), '2 kB', 'size: kB');
+eq(pd_media_size(5 * 1048576), '5,0 MB', 'size: MB');
+// Shrinking: a large photo becomes at most 1920 px, a small one stays as it is
+if (function_exists('imagecreatetruecolor')) {
+    $tmp = tempnam(sys_get_temp_dir(), 'pdm');
+    $im = imagecreatetruecolor(3000, 2000);
+    imagejpeg($im, $tmp, 95);
+    pd_media_shrink($tmp);
+    eq(array_slice(getimagesize($tmp), 0, 2), [1920, 1280], 'shrink: 3000x2000 becomes 1920x1280');
+    $im = imagecreatetruecolor(800, 600);
+    imagepng($im, $tmp);
+    $before = md5_file($tmp);
+    pd_media_shrink($tmp);
+    eq(md5_file($tmp), $before, 'shrink: small image untouched');
+    @unlink($tmp);
+}
+
 echo ($failures ? "FAILED: $failures of $count checks\n" : "OK: $count infoscreen checks passed\n");
 exit($failures ? 1 : 0);

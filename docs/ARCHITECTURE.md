@@ -37,6 +37,7 @@ Browser / PWA / kiosk screen
 | `index.php` + `app.js`, `style.css` | the card check-in screen (IN/OUT, sub-status, location pin, filters, sort, zoom, BHV) |
 | `inuitbord.php` | IN/UIT board display mode (two columns, auto-refresh) |
 | `infoscherm.php` | Infoscreen: own messages, news slides, weather, clock and a headline ticker; `?embed=1` inside the idle overlay of `index.php`, combined mode shows Google Slides in the main area |
+| `admin/media_manage.php` | Media (2.12.0): every uploaded file, where it is used, storage per location, removing unused files (scope per user) |
 | `scherm.php` | pairing page for a screen without an account (2.11.0): shows a code, polls `api/screen_pair.php`, goes to `infoscherm.php` once paired |
 | `infoscherm_berichten.php` | infoscreen messages for editors (users with the feature `infoscreenEditor`): only for their own locations; admins with *Infoscherm beheren* may use all |
 | `overzicht.php` + `overzicht.js` | presence overview |
@@ -78,7 +79,7 @@ All return JSON and check the session/role themselves.
 | `kiosk_token_actions.php` | kiosk tokens |
 | `inuitbord-api.php` | data for the IN/UIT board |
 | `get-config.php` | configuration for screens |
-| `change_password.php`, `update_profile.php`, `upload_profile_photo.php`, `delete_profile_photo.php` | own profile |
+| `change_password.php`, `update_profile.php` | own profile (photos: `user/profile.php`) |
 | `changelog.php`, `dismiss_update.php` | update banner and changelog |
 | `proxy.php` | server-side proxy for external requests |
 | `infoscreen_web_preview.php` | infoscreen website source: fetch a page once and return the feeds it links to and the news lists it recognises (admins with `manage_infoscreen`, CSRF) |
@@ -238,6 +239,16 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   `parts` like `infoscreenParts`) and records `last_seen_at` (online = seen in the last 12 minutes).
   Unpairing deletes the row; the screen gets a 401, goes to `scherm.php` and shows a new code.
   Devices count in the 📺 numbers (`pd_infoscreen_screen_accounts()`, key `dev<id>`).
+- **Media (2.12.0).** `includes/media.php`, tables `media` (one row per file: kind, bytes, locations at upload,
+  uploader) and `media_quotas` (MB per location, `*` = default, '' = organisation; default 1024). Files stay in
+  `uploads/infoscreen`, `uploads/profiles` and `images/emp_*`; `pd_media_sync()` registers files that are not in
+  the table yet. Whether a file is used is always computed live (`pd_media_usage()`: messages, logos, news items
+  with a local picture, users.profile_photo, employees.foto_url — also full URLs of an old domain), so nothing
+  that is shown can be offered for removal. A file counts for the locations where it is used, otherwise those it
+  was uploaded for. `pd_media_check_quota()` runs before every infoscreen upload (form, Berichten-API, logo);
+  `pd_media_shrink()` scales images down with GD (1920 px, logos 1200, photos 500). `pd_media_forget()` deletes a
+  replaced photo or logo when nothing else uses it. Removing from the Media page is only for unused files older
+  than 10 minutes, within the user's scope (`pd_media_scope()`), after a confirmation.
 - **Edition (2.11.0).** `includes/edition.php`, `config.edition` = `full` (default, every existing install)
   or `infoscreen`. Chosen in `install.php` step 6, changed by a SuperAdmin in `config_manage.php`.
   `pd_infoscreen_only()` hides check-in, overview, employees, badges, bulk, visitors, departments,

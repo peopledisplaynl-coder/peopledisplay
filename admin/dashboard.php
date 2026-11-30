@@ -76,6 +76,21 @@ $canManageUsers          = hasAdminFeature('manage_users');
 $canCreateBackup         = ($userRole === 'superadmin') || hasAdminFeature('create_backup');
 require_once __DIR__ . '/../includes/infoscreen.php';
 $canManageInfoscreen     = pd_infoscreen_scope($db, (int)$_SESSION['user_id']) !== null; // 2.10.0: infoscreen rights per user
+$mediaScope              = pd_media_scope($db, (int)$_SESSION['user_id']); // 2.12.0
+// Locations whose media storage is at least 80 % full (only shown to whoever can clean up there)
+$mediaFull = [];
+if ($mediaScope && $mediaScope['infoscreen']) {
+    try {
+        $mediaQuotas = pd_media_quotas($db);
+        foreach (pd_media_used(pd_media_items($db, dirname(__DIR__))) as $mb => $bytes) {
+            if (!$mediaScope['all'] && ($mb === '' || !in_array($mb, $mediaScope['locations'], true))) continue;
+            $pct = (int)floor($bytes * 100 / (pd_media_limit_mb($mediaQuotas, $mb) * 1048576));
+            if ($pct >= 80) $mediaFull[] = ($mb === '' ? 'Organisatie' : $mb) . ' ' . $pct . '%';
+        }
+    } catch (\Throwable $e) {
+        error_log('dashboard media: ' . $e->getMessage());
+    }
+}
 
 // Cronjobs (2.6.0): warn while a cron job still uses the old public key
 $cronLegacyWarning = null;
@@ -432,6 +447,12 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
         <?php endif; ?>
 
         <?php $pdInfoOnly = pd_infoscreen_only($db); // Edition "Alleen infoscherm" (2.11.0): no check-in parts ?>
+        <?php if ($mediaFull): ?>
+        <div style="background:#fffbeb;border:1.5px solid #f59e0b;color:#5b4204;border-radius:10px;padding:12px 18px;margin-bottom:18px;font-size:14px">
+            💾 <strong>De opslag voor media raakt vol:</strong> <?= htmlspecialchars(implode(', ', $mediaFull)) ?>.
+            <a href="media_manage.php" style="color:#5b4204;font-weight:700">Naar Media →</a>
+        </div>
+        <?php endif; ?>
         <div class="section-header">📍 Navigatie</div>
         <div class="menu-grid">
             <a href="../frontpage.php" class="menu-card navigation">
@@ -592,6 +613,14 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
                 <h3>Kiosk Tokens <span style="font-size:11px;background:#eee;color:#888;padding:1px 6px;border-radius:10px;font-weight:400;">Upgrade</span></h3>
                 <p>Upgrade naar Business voor kiosk modus</p>
             </div>
+            <?php endif; ?>
+
+            <?php if ($mediaScope): ?>
+            <a href="media_manage.php" class="menu-card config">
+                <div class="menu-icon">🖼️</div>
+                <h3>Media</h3>
+                <p>Geüploade afbeeldingen en foto's, opslag per locatie</p>
+            </a>
             <?php endif; ?>
 
             <?php if ($canManageInfoscreen && !$pdInfoOnly): ?>

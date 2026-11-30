@@ -219,7 +219,7 @@ Use **Mijn Profiel** (welcome screen, or the menu under your initial) to change 
 ![The profile page](../images/profiel.png)
 
 - **Profielgegevens** (profile details) — display name and email address. Your role and username are shown for information.
-- **Profielfoto** (profile photo) — upload a JPG, PNG or GIF file (max. 5 MB) or paste a link to a photo.
+- **Profielfoto** (profile photo) — upload a JPG, PNG, GIF or WEBP file (max. 15 MB; the photo is made smaller and your previous photo deleted) or paste a link to a photo (starting with https://).
 - **Wachtwoord wijzigen** (change password) — enter your current password and the new one twice (at least 10 characters). Preferably choose a phrase of three or four words.
 - **Tweestapsverificatie** (two-step verification) — switch on or manage the extra protection with an app on your phone (see the next chapter).
 

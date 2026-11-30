@@ -20,6 +20,7 @@ session_start();
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/../includes/birthday.php';
+require_once __DIR__ . '/../includes/media.php';
 require_once 'auth_helper.php';
 requireAdmin();
 
@@ -134,6 +135,11 @@ $visible_locations_json = json_encode($visible_locations);
 // 🆕 Process allow_manual_location_change
 $allow_manual_location_change = isset($_POST['allow_manual_location_change']) && $_POST['allow_manual_location_change'] == '1' ? 1 : 0;
 
+// The photo before this change: removed below when nothing uses it any more (2.12.0)
+$oldPhotoStmt = $db->prepare("SELECT foto_url FROM employees WHERE id = ?");
+$oldPhotoStmt->execute([$id]);
+$oldPhoto = (string)$oldPhotoStmt->fetchColumn();
+
 $stmt = $db->prepare("
     UPDATE employees SET
         naam = ?, voornaam = ?, achternaam = ?,
@@ -149,6 +155,7 @@ $stmt->execute([
     $bhv, $afdeling, $locatie, $locatie,
     $foto_url, $notities, $visible_locations_json, $allow_manual_location_change, $id
 ]);
+                if ($oldPhoto !== $foto_url) pd_media_forget($db, dirname(__DIR__), $oldPhoto);
                 $bdayOk = pd_birthday_save($db, (int)$id, $_POST['verjaardag'] ?? '');
 
                 $_SESSION['pd_flash'] = "Medewerker bijgewerkt!"

@@ -102,11 +102,12 @@ function pd_is_api_date($value)
 }
 
 /** Store image bytes in uploads/infoscreen. Throws RuntimeException. */
-function pd_is_api_store_image_bytes(string $bytes, string $appRoot): string
+function pd_is_api_store_image_bytes(string $bytes, string $appRoot, ?PDO $db = null, ?string $locationsJson = null): string
 {
     if (strlen($bytes) > 5 * 1024 * 1024) {
         throw new RuntimeException('Afbeelding is te groot (maximaal 5 MB)');
     }
+    if ($db) pd_media_check_quota($db, $appRoot, $locationsJson, strlen($bytes));
     $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
     $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'][$mime] ?? null;
     if ($ext === null || @getimagesizefromstring($bytes) === false) {
@@ -120,6 +121,8 @@ function pd_is_api_store_image_bytes(string $bytes, string $appRoot): string
     if (file_put_contents($dir . '/' . $name, $bytes) === false) {
         throw new RuntimeException('Afbeelding kon niet worden opgeslagen');
     }
+    pd_media_shrink($dir . '/' . $name);
+    if ($db) pd_media_register($db, $appRoot, PD_IS_UPLOAD_DIR . '/' . $name, $locationsJson, 0, 'via koppeling');
     return PD_IS_UPLOAD_DIR . '/' . $name;
 }
 
@@ -173,11 +176,11 @@ function pd_is_api_save_message(PDO $db, array $keyRow, array $in, string $appRo
         $b64 = preg_replace('~^data:image/[a-z+]+;base64,~i', '', (string)$in['image_base64']);
         $bytes = base64_decode($b64, true);
         if ($bytes === false) throw new RuntimeException('image_base64 is geen geldige base64');
-        $image = pd_is_api_store_image_bytes($bytes, $appRoot);
+        $image = pd_is_api_store_image_bytes($bytes, $appRoot, $db, $locations);
     } elseif (!empty($in['image_url'])) {
         $res = pd_infoscreen_http_get((string)$in['image_url']);
         if (!$res['ok']) throw new RuntimeException('Afbeelding ophalen mislukt: ' . $res['error']);
-        $image = pd_is_api_store_image_bytes($res['body'], $appRoot);
+        $image = pd_is_api_store_image_bytes($res['body'], $appRoot, $db, $locations);
     }
 
     $existing = null;

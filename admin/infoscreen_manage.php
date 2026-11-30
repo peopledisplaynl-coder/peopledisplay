@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $image = $old['image_path'] ?? null;
                 if (!empty($_POST['remove_image'])) $image = null;
                 if (!empty($_FILES['image']['name'])) {
-                    $image = pd_infoscreen_store_upload($_FILES['image'], $appRoot);
+                    $image = pd_infoscreen_store_upload($_FILES['image'], $appRoot, $db, $locs, (int)$_SESSION['user_id']);
                 }
 
                 if ($id) {
@@ -697,6 +697,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
         <?php foreach ($tabs as $key => $label): ?>
             <a href="?tab=<?= $key ?>" class="<?= $key === $tab ? 'active' : '' ?>"><?= $label ?></a>
         <?php endforeach; ?>
+        <?php if (pd_media_scope($db, (int)$_SESSION['user_id'])['infoscreen'] ?? false): ?><a href="media_manage.php" title="Alle afbeeldingen, waar ze gebruikt worden en de opslag per locatie">🖼️ Media</a><?php endif; ?>
     </nav>
 
     <?php if ($flash): ?>
