@@ -281,11 +281,16 @@ Het scherm bestaat uit:
 
 ![Berichten op het infoscherm beheren](../images/infoscherm-berichten.png)
 
-Klik op **Nieuw bericht**, **Poster** of **Video**. Bovenaan het formulier kies je de **soort**:
+Klik op **Nieuw bericht**, **Poster**, **Video** of **Fotoreportage**. Bovenaan het formulier kies je de **soort**:
 
 - **📝 Bericht** — titel, tekst en eventueel een afbeelding (zie hieronder).
-- **🖼️ Poster** — één afbeelding over het hele scherm, bijvoorbeeld een flyer of affiche. De hele poster is te zien, staand of liggend; de ruimte eromheen wordt gevuld met een vervaagde versie van de poster. De titel staat niet op de dia: die is voor het overzicht.
+- **🖼️ Poster** — één afbeelding als dia, bijvoorbeeld een flyer of affiche. De hele poster is te zien, staand of liggend; de ruimte eromheen wordt gevuld met een vervaagde versie van de poster. De titel staat niet op de dia: die is voor het overzicht.
 - **🎬 Video** — een link van **YouTube** of **Vimeo**, of een **korte eigen video** (MP4 of WEBM, maximaal 50 MB). Het scherm speelt video's altijd zonder geluid. Een geüploade video speelt tot het einde, een YouTube- of Vimeo-video blijft standaard 60 seconden in beeld (in te stellen bij *Tijd in beeld*).
+- **📸 Fotoreportage** — een reeks foto's die na elkaar in beeld komen, bijvoorbeeld van een uitje, een feest of de sportdag. Kies tot **20 foto's** tegelijk (Ctrl of Shift ingedrukt houden), stel in hoeveel **seconden per foto** (standaard 6) en of de **titel op de foto's** staat. De foto's vloeien in elkaar over met een rustige zoom; linksonder staat de titel met *1 / 4*. Bij het bewerken vink je foto's aan om ze weg te halen; nieuwe foto's komen achteraan. Weggehaalde foto's worden meteen van de server verwijderd.
+
+Bij een poster, video en fotoreportage kun je **🖥️ Over het hele scherm** aanvinken. De dia bedekt dan het hele scherm, ook de kop met de klok, de zijbalk en de nieuwsbalk. Bij de volgende dia komen die vanzelf terug.
+
+> **Foto's van mensen** — zet alleen foto's op het scherm van mensen die daar toestemming voor hebben gegeven (AVG), zeker bij kinderen. Het scherm hangt vaak op een plek waar ook bezoekers langskomen.
 
 > **Houd video's kort en klein.** Een geüploade video telt mee voor de [opslag](#media) van de locatie en zit **niet** in de back-up: haal hem weg als hij niet meer nodig is. Langere video's zet je op YouTube (eventueel als *Verborgen*) of Vimeo, en je plakt de link. Dat spaart opslag en het scherm laadt sneller.
 
@@ -300,7 +305,7 @@ Voor een bericht vul je in:
 - **Planning** — op welke **dagen** en tussen welke **tijden** het bericht te zien is, bijvoorbeeld het lunchmenu alleen ma–vr van 11:00 tot 14:00. Alle dagen aangevinkt en geen tijden = altijd (binnen de periode). Het scherm houdt de planning zelf bij, dus het bericht verschijnt en verdwijnt op tijd. Dit geldt ook voor posters en video's.
 - **Locaties** — vink **🌐 Alle locaties** aan voor een bericht dat overal moet staan, of vink één of meer locaties aan. Een scherm toont de berichten van de locaties die bij zijn gebruikersaccount zijn ingesteld.
 - **Belangrijk** — het bericht krijgt een rode markering, komt vaker in beeld en staat ook in de nieuwsbalk.
-- **QR-code op de dia** (bericht en poster) — vul een webadres in, bijvoorbeeld het menu of een aanmeldformulier, en eventueel een korte tekst (standaard *Scan mij*). De QR-code staat rechtsonder op de dia en wordt op de eigen server gemaakt.
+- **QR-code op de dia** (bericht, poster en fotoreportage) — vul een webadres in, bijvoorbeeld het menu of een aanmeldformulier, en eventueel een korte tekst (standaard *Scan mij*). De QR-code staat rechtsonder op de dia en wordt op de eigen server gemaakt.
 - **Afspeellijsten** — zet het bericht meteen in één of meer [afspeellijsten](#afspeellijsten).
 
 ![Een nieuw bericht voor twee locaties](../images/infoscherm-nieuw-bericht.png)
@@ -310,6 +315,10 @@ Voor een bericht vul je in:
 In de lijst zie je per bericht voor welke locaties het is, de planning (🕒) en of het **Op het scherm** staat, **Gepland**, **Nu niet (planning)** of **Verlopen** is, of **Uit** staat. Met **Uitzetten** haal je een bericht weg zonder het te verwijderen. Met **👁️** zie je alleen dat bericht op een voorbeeldscherm, ook buiten de periode en planning; handig om een poster of video te controleren.
 
 ![Voorbeeld van een poster](../images/infoscherm-poster.png)
+
+![Een fotoreportage bewerken](../images/infoscherm-fotoreportage-formulier.png)
+
+![Een fotoreportage over het hele scherm](../images/infoscherm-fotoreportage.png)
 
 Achter elk bericht en elke bron staat **📺** met het aantal infoschermen dat het toont; wijs ernaar om de namen te zien. Bij het kiezen van locaties staat dat aantal per locatie. Ook nieuwsbronnen, weerplaatsen, agenda's en koppelingen kun je aan één, meer of alle locaties koppelen. Wijzig je de naam van een locatie, dan gaan berichten, bronnen en koppelingen automatisch mee.
 
@@ -344,6 +353,8 @@ Onderaan staat in één zin wat de gebruiker mag en voor welke locaties. Klik op
 De gebruiker krijgt op het welkomstscherm de knop **📝 Infoscherm** (een admin ook de tegel op het dashboard) en ziet alleen de tabbladen waarvoor hij of zij rechten heeft. Bovenaan staat voor welke locaties. Alles wat ook voor andere locaties of voor alle locaties geldt, staat er met **🔒 Alleen lezen** bij. Een SuperAdmin mag altijd alles.
 
 ![Het infoscherm voor een hoofdredacteur van twee locaties](../images/infoscherm-redacteur.png)
+
+Voor redacteuren is er een eigen, korte handleiding: de **Redacteurshandleiding**. Die kun je doorsturen aan wie alleen berichten op het infoscherm zet.
 
 Van vóór versie 2.10.0: een admin met het oude recht *Infoscherm beheren* heeft nu *Beheerder infoscherm, alle locaties*, en een redacteur houdt zijn rechten en locaties. Dat zie je op het tabblad; het wordt vastgelegd zodra je de gebruiker opslaat.
 

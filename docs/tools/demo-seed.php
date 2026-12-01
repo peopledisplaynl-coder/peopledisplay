@@ -241,6 +241,15 @@ $db->prepare("INSERT INTO infoscreen_messages (title, body, locations, days, tim
               VALUES ('Lunch in de kantine', 'Vandaag: tomatensoep en broodjes. Neem gerust een collega mee!', '[\"Hoofdgebouw\"]', '1,2,3,4,5', '11:00:00', '14:00:00', 0, 'groen', 1, ?, 21)")
    ->execute([$concierge]);
 
+// 2.16.0: a photo report of the sports day, over the whole screen
+$demoImage('demo-foto-1.jpg', [120, 200, 250], [210, 235, 250], 'bike');
+$demoImage('demo-foto-2.jpg', [140, 210, 245], [190, 230, 200], 'park');
+$demoImage('demo-foto-3.jpg', [250, 210, 150], [240, 150, 110], 'books');
+$demoImage('demo-foto-4.jpg', [100, 170, 230], [160, 200, 240], 'park');
+$db->prepare("INSERT INTO infoscreen_messages (title, kind, body, gallery, photo_seconds, show_title, full_screen, locations, priority, color, active, created_by, sort_order)
+              VALUES ('Sportdag groep 5 tot en met 8', 'gallery', '', ?, 5, 1, 1, NULL, 0, 'huisstijl', 1, ?, 22)")
+   ->execute([json_encode(array_map(fn($i) => PD_IS_UPLOAD_DIR . "/demo-foto-$i.jpg", [1, 2, 3, 4])), $concierge]);
+
 // 2.14.0: a playlist for the canteen screen and opening hours of the day care
 $db->prepare("INSERT INTO infoscreen_playlists (name, locations, created_by) VALUES ('Kantine', '[\"Hoofdgebouw\"]', ?)")->execute([$concierge]);
 $kantine = (int)$db->lastInsertId();
@@ -341,6 +350,10 @@ foreach ([
     ['demo-nieuws-2.jpg', 'image', '["BSO De Vlinder"]', 'fietsdag.jpg', $concierge, '-2 days'],
     ['logo_demo_vlinder.png', 'logo', '["BSO De Vlinder"]', 'logo-de-vlinder.png', $admin, '-20 days'],
     ['bericht_kerstmarkt_vorig_jaar.jpg', 'image', '["Hoofdgebouw"]', 'kerstmarkt-2025.jpg', $concierge, '-40 days'],
+    ['demo-foto-1.jpg', 'image', null, 'sportdag-1.jpg', $concierge, '-1 days'],
+    ['demo-foto-2.jpg', 'image', null, 'sportdag-2.jpg', $concierge, '-1 days'],
+    ['demo-foto-3.jpg', 'image', null, 'sportdag-3.jpg', $concierge, '-1 days'],
+    ['demo-foto-4.jpg', 'image', null, 'sportdag-4.jpg', $concierge, '-1 days'],
 ] as [$f, $k, $l, $orig, $by, $when]) {
     $med->execute([PD_IS_UPLOAD_DIR . '/' . $f, $k, filesize($imgDir . '/' . $f), $l, $orig, $by ?: null, date('Y-m-d H:i:s', strtotime($when))]);
 }

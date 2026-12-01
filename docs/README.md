@@ -7,6 +7,7 @@
 | Gebruikershandleiding | Iedereen die PeopleDisplay dagelijks gebruikt | [online](nl/gebruikershandleiding.md) | [PDF](pdf/gebruikershandleiding.pdf) | [Word](word/gebruikershandleiding.docx) |
 | Beheerdershandleiding | Beheerders van medewerkers, gebruikers en instellingen | [online](nl/beheerdershandleiding.md) | [PDF](pdf/beheerdershandleiding.pdf) | [Word](word/beheerdershandleiding.docx) |
 | Installatiehandleiding | Installeren, cronjobs, bijwerken en verhuizen | [online](nl/installatiehandleiding.md) | [PDF](pdf/installatiehandleiding.pdf) | [Word](word/installatiehandleiding.docx) |
+| Redacteurshandleiding | Redacteuren die berichten, posters, video's en fotoreportages op het infoscherm zetten | [online](nl/redacteurshandleiding.md) | [PDF](pdf/redacteurshandleiding.pdf) | [Word](word/redacteurshandleiding.docx) |
 
 ## Manuals (English)
 
@@ -15,6 +16,7 @@
 | User Guide | Everyone who uses PeopleDisplay day to day | [online](en/user-guide.md) | [PDF](pdf/user-guide.pdf) | [Word](word/user-guide.docx) |
 | Administrator Guide | Administrators of staff, users and settings | [online](en/admin-guide.md) | [PDF](pdf/admin-guide.pdf) | [Word](word/admin-guide.docx) |
 | Installation Guide | Installing, cron jobs, updating and moving | [online](en/installation-guide.md) | [PDF](pdf/installation-guide.pdf) | [Word](word/installation-guide.docx) |
+| Editor Guide | Editors who put messages, posters, videos and photo reports on the infoscreen | [online](en/editor-guide.md) | [PDF](pdf/editor-guide.pdf) | [Word](word/editor-guide.docx) |
 
 The PeopleDisplay interface is in Dutch; the English manuals show the Dutch labels with their meaning.
 

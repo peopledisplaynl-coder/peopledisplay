@@ -283,11 +283,16 @@ The screen has three parts:
 
 ![Managing infoscreen messages](../images/infoscherm-berichten.png)
 
-Click **Nieuw bericht** (new message), **Poster** or **Video**. At the top of the form you choose the **kind**:
+Click **Nieuw bericht** (new message), **Poster**, **Video** or **Fotoreportage** (photo report). At the top of the form you choose the **kind**:
 
 - **📝 Bericht** (message) — title, text and optionally an image (see below).
-- **🖼️ Poster** — one image across the whole screen, for example a flyer. The whole poster is visible, portrait or landscape; the space around it is filled with a blurred version of the poster. The title is not on the slide: it is for the overview.
+- **🖼️ Poster** — one image as a slide, for example a flyer. The whole poster is visible, portrait or landscape; the space around it is filled with a blurred version of the poster. The title is not on the slide: it is for the overview.
 - **🎬 Video** — a link from **YouTube** or **Vimeo**, or a **short video of your own** (MP4 or WEBM, at most 50 MB). The screen always plays videos without sound. An uploaded video plays to the end, a YouTube or Vimeo video stays 60 seconds by default (set it with *Tijd in beeld*).
+- **📸 Fotoreportage** (photo report) — a series of photos shown one after the other, for example of a trip, a party or sports day. Choose up to **20 photos** at once (hold Ctrl or Shift), set the **seconds per photo** (*Seconden per foto*, 6 by default) and whether the **title is on the photos** (*Titel op de foto's tonen*). The photos fade into each other with a slow zoom; the title is at the bottom left with *1 / 4*. When editing, tick photos to remove them (*weghalen*); new photos are added at the end. Removed photos are deleted from the server at once.
+
+For a poster, video and photo report you can tick **🖥️ Over het hele scherm** (across the whole screen). The slide then covers the whole screen, including the top bar with the clock, the sidebar and the news ticker. They come back by themselves with the next slide.
+
+> **Photos of people** — only show photos of people who have agreed to it (GDPR), especially children. The screen often hangs where visitors pass by too.
 
 > **Keep videos short and small.** An uploaded video counts for the [storage](#media) of the location and is **not** in the backup: remove it when it is no longer needed. Put longer videos on YouTube (as *Unlisted* if you like) or Vimeo and paste the link. That saves storage and the screen loads faster.
 
@@ -302,7 +307,7 @@ For a message you fill in:
 - **Planning** (schedule) — on which **days** and between which **times** the message is shown, for example the lunch menu only Mon–Fri from 11:00 to 14:00. All days ticked and no times = always (within the period). The screen keeps track of the schedule itself, so the message appears and disappears on time. This also works for posters and videos.
 - **Locaties** (locations) — tick **🌐 Alle locaties** (all locations) for a message that must be everywhere, or tick one or more locations. A screen shows the messages of the locations set for its user account.
 - **Belangrijk** (important) — the message gets a red label, appears more often and is also shown in the news ticker.
-- **QR-code op de dia** (QR code on the slide, message and poster) — enter a web address, for example the menu or a sign-up form, and optionally a short text (default *Scan mij*, scan me). The QR code is shown at the bottom right of the slide and is made on your own server.
+- **QR-code op de dia** (QR code on the slide, message, poster and photo report) — enter a web address, for example the menu or a sign-up form, and optionally a short text (default *Scan mij*, scan me). The QR code is shown at the bottom right of the slide and is made on your own server.
 - **Afspeellijsten** (playlists) — put the message in one or more [playlists](#playlists) right away.
 
 ![A new message for two locations](../images/infoscherm-nieuw-bericht.png)
@@ -312,6 +317,10 @@ For a message you fill in:
 The list shows for each message its locations, the schedule (🕒) and whether it is **Op het scherm** (on screen), **Gepland** (scheduled), **Nu niet (planning)** (not now, schedule), **Verlopen** (expired) or **Uit** (off). **Uitzetten** (switch off) removes a message from the screens without deleting it. **👁️** shows only that message on a preview screen, also outside its period and schedule; useful to check a poster or video.
 
 ![Preview of a poster](../images/infoscherm-poster.png)
+
+![Editing a photo report](../images/infoscherm-fotoreportage-formulier.png)
+
+![A photo report across the whole screen](../images/infoscherm-fotoreportage.png)
 
 After each message and source, **📺** shows how many infoscreens show it; point at it to see their names. When choosing locations, that number is shown per location. News sources, weather places, agendas and connections can also be linked to one, several or all locations. When you rename a location, messages, sources and connections follow automatically.
 
@@ -346,6 +355,8 @@ At the bottom, one sentence sums up what the user may do and for which locations
 On the welcome screen the user gets the button **📝 Infoscherm** (an admin also the tile on the dashboard) and only sees the tabs they have permissions for. The top shows for which locations. Everything that also applies to other locations, or to all locations, is marked **🔒 Alleen lezen** (read only). A SuperAdmin may always do everything.
 
 ![The infoscreen for a chief editor of two locations](../images/infoscherm-redacteur.png)
+
+Editors have a short guide of their own: the **Editor guide**. You can pass it on to anyone who only puts messages on the infoscreen.
 
 From before version 2.10.0: an admin with the old permission *Infoscherm beheren* now has *Beheerder infoscherm, all locations*, and an editor keeps their rights and locations. The tab shows this; it is stored as soon as you save the user.
 

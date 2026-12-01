@@ -575,5 +575,23 @@ check(str_contains($sw, "get('X-PD-Screen-Page') === '1'"), 'offline: the servic
 check(str_contains($sw, "[CACHE_NAME, SCREEN_PAGE_CACHE, 'pd-infoscreen-media'].includes(cacheName)"), 'offline: activating the service worker keeps the screen caches');
 check(!str_contains($sw, 'API_CACHE'), 'offline: no undefined cache name in the service worker');
 
+// ── Photo report and whole screen (2.16.0) ───────────────────────────────
+$up = PD_IS_UPLOAD_DIR;
+eq(pd_infoscreen_gallery(json_encode(["$up/a.jpg", "$up/b.jpg", "$up/a.jpg"])), ["$up/a.jpg", "$up/b.jpg"], 'gallery: list without doubles');
+eq(pd_infoscreen_gallery(json_encode(['../config.php', "$up/../x.php", 'uploads/profiles/p.jpg', "$up/ok.jpg"])), ["$up/ok.jpg"], 'gallery: only files in the upload folder');
+eq(pd_infoscreen_gallery('niet json'), [], 'gallery: broken JSON = no photos');
+eq(count(pd_infoscreen_gallery(json_encode(array_map(fn($i) => "$up/f$i.jpg", range(1, 30))))), PD_IS_GALLERY_MAX, 'gallery: at most the maximum');
+$files = pd_infoscreen_files_list(['name' => ['a.jpg', '', 'b.png'], 'type' => ['', '', ''], 'tmp_name' => ['/t/1', '', '/t/2'], 'error' => [0, UPLOAD_ERR_NO_FILE, 0], 'size' => [10, 0, 20]]);
+eq(array_column($files, 'name'), ['a.jpg', 'b.png'], 'gallery: multiple upload split into files, empty slot skipped');
+$gm = ['id' => 5, 'kind' => 'gallery', 'gallery' => json_encode(["$up/a.jpg", "$up/b.jpg"]), 'photo_seconds' => 4, 'show_title' => 1, 'full_screen' => 1,
+       'video_url' => null, 'days' => null, 'time_from' => null, 'time_to' => null, 'title' => 'Sportdag', 'body' => '', 'image_path' => null,
+       'image_layout' => 'left', 'image_fit' => 'cover', 'image_size' => 50, 'duration_seconds' => null, 'priority' => 0, 'color' => 'huisstijl', 'qr_url' => null];
+$go = pd_infoscreen_message_out($gm, 'https://x.nl');
+eq($go['photos'], ["https://x.nl/$up/a.jpg", "https://x.nl/$up/b.jpg"], 'gallery: photos as full addresses');
+eq($go['image'], "https://x.nl/$up/a.jpg", 'gallery: first photo as image (preload, sidebar)');
+check($go['full'] === true && $go['photo_seconds'] === 4 && $go['show_title'] === true, 'gallery: whole screen, seconds and title');
+eq(pd_infoscreen_message_out(['gallery' => '[]'] + $gm, 'https://x.nl'), null, 'gallery: without photos not on the screen');
+check(pd_infoscreen_message_out(['kind' => 'message', 'gallery' => null] + $gm, '')['full'] === false, 'whole screen: not for a normal message');
+
 echo ($failures ? "FAILED: $failures of $count checks\n" : "OK: $count infoscreen checks passed\n");
 exit($failures ? 1 : 0);

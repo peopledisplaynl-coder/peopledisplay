@@ -141,6 +141,17 @@ function pd_media_usage(PDO $db): array
     } catch (\Throwable $e) {
     }
     try {
+        // Photo reports (2.16.0)
+        foreach ($db->query("SELECT id, title, gallery, locations, active, ends_at FROM infoscreen_messages WHERE gallery IS NOT NULL AND gallery <> ''") as $m) {
+            $locs = pd_infoscreen_locs($m['locations']);
+            $note = !(int)$m['active'] ? 'uitgezet' : ($m['ends_at'] && strtotime($m['ends_at']) < time() ? 'verlopen' : '');
+            foreach (pd_infoscreen_gallery($m['gallery']) as $photo) {
+                $add($photo, 'Fotoreportage „' . $m['title'] . '"', $locs ?: null, 'infoscreen_manage.php?tab=berichten&edit=' . (int)$m['id'], $note);
+            }
+        }
+    } catch (\Throwable $e) {
+    }
+    try {
         // News pictures are normally on the news site; only a picture on this server counts
         foreach ($db->query("SELECT title, image_url FROM infoscreen_items WHERE image_url LIKE '%/uploads/%'") as $n) {
             $add($n['image_url'], 'Nieuwsbericht „' . $n['title'] . '"', null, 'infoscreen_manage.php?tab=nieuws');
@@ -451,6 +462,14 @@ function pd_media_size(int $bytes): string
 }
 
 /** The largest upload PHP accepts on this server, in bytes. */
+/** post_max_size in bytes: what one form may send in total (several photos at once, 2.16.0); 0 = no limit */
+function pd_media_php_post_limit(): int
+{
+    $v = trim((string)ini_get('post_max_size'));
+    $n = (int)$v;
+    return match (strtolower(substr($v, -1))) { 'g' => $n * 1073741824, 'm' => $n * 1048576, 'k' => $n * 1024, default => $n };
+}
+
 function pd_media_php_limit(): int
 {
     $toBytes = function (string $v): int {

@@ -166,7 +166,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $ends = pd_is_dt($_POST['ends_at'] ?? '');
                 if ($starts && $ends && $ends <= $starts) pd_is_redirect('berichten', 'De einddatum moet na de begindatum liggen.', false, $id ? '&edit=' . $id : '&new=1');
                 $kind = isset(PD_IS_KINDS[$_POST['kind'] ?? '']) ? $_POST['kind'] : 'message';
-                $duration = trim((string)($_POST['duration_seconds'] ?? '')) === '' ? null : max(5, min($kind === 'video' ? 900 : 300, (int)$_POST['duration_seconds']));
+                $duration = trim((string)($_POST['duration_seconds'] ?? '')) === '' || $kind === 'gallery' ? null : max(5, min($kind === 'video' ? 900 : 300, (int)$_POST['duration_seconds']));
+                // 2.16.0: whole screen, and the settings of a photo report
+                $full = in_array($kind, PD_IS_FULL_KINDS, true) && !empty($_POST['full_screen']) ? 1 : 0;
+                $photoSeconds = max(2, min(60, (int)($_POST['photo_seconds'] ?? PD_IS_GALLERY_SECONDS) ?: PD_IS_GALLERY_SECONDS));
+                $showTitle = $kind !== 'gallery' || !empty($_POST['show_title']) ? 1 : 0;
                 [$days, $timeFrom, $timeTo] = pd_infoscreen_schedule_from_post($_POST);
                 // QR code in the corner (2.14.0)
                 $qrUrl = $kind === 'video' ? '' : pd_infoscreen_qr_clean($_POST['qr_url'] ?? '');
@@ -179,6 +183,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $old = $id ? $loadMessage($id) : null;
                 $image = $old['image_path'] ?? null;
+                $oldPhotos = pd_infoscreen_gallery($old['gallery'] ?? null);
+                $photos = [];
                 if (!empty($_POST['remove_image'])) $image = null;
                 // Video (2.13.0): a YouTube/Vimeo link or an uploaded file
                 $video = $old['video_url'] ?? null;
@@ -203,20 +209,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (!$image) throw new RuntimeException('Een poster heeft een afbeelding nodig.');
                         $body = '';
                     }
+                    // Photo report (2.16.0): keep the photos that were not ticked away, add the new ones at the end
+                    if ($kind === 'gallery') {
+                        $remove = array_map('strval', (array)($_POST['remove_photos'] ?? []));
+                        $photos = array_values(array_filter($oldPhotos, fn($p) => !in_array($p, $remove, true)));
+                        $new = pd_infoscreen_files_list($_FILES['photos'] ?? null);
+                        if (count($photos) + count($new) > PD_IS_GALLERY_MAX) {
+                            throw new RuntimeException('Een fotoreportage heeft maximaal ' . PD_IS_GALLERY_MAX . ' foto\'s. Er zouden er nu ' . (count($photos) + count($new)) . ' in staan: kies minder foto\'s of vink er een paar uit.');
+                        }
+                        $added = [];
+                        try {
+                            foreach ($new as $f) $added[] = pd_infoscreen_store_upload($f, $appRoot, $db, $locs, (int)$_SESSION['user_id']);
+                        } catch (\Throwable $e) {
+                            foreach ($added as $a) pd_media_forget($db, $appRoot, $a); // nothing half saved
+                            throw $e;
+                        }
+                        $photos = array_merge($photos, $added);
+                        if (!$photos) throw new RuntimeException('Een fotoreportage heeft minimaal één foto nodig.');
+                        $image = null;
+                        $body = '';
+                    }
                 }
+                $gallery = $photos ? json_encode($photos, JSON_UNESCAPED_SLASHES) : null;
 
                 if ($id) {
                     $db->prepare("UPDATE infoscreen_messages SET title = ?, kind = ?, body = ?, image_path = ?, image_layout = ?, image_fit = ?, image_size = ?, video_url = ?, qr_url = ?, qr_label = ?,
+                                  full_screen = ?, gallery = ?, photo_seconds = ?, show_title = ?,
                                   locations = ?, starts_at = ?, ends_at = ?, days = ?, time_from = ?, time_to = ?, duration_seconds = ?, priority = ?, color = ?, active = ? WHERE id = ?")
-                       ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $qrUrl ?: null, $qrUrl ? ($qrLabel ?: null) : null, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, $id]);
+                       ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $qrUrl ?: null, $qrUrl ? ($qrLabel ?: null) : null,
+                                  $full, $gallery, $photoSeconds, $showTitle, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, $id]);
+                    foreach (array_diff($oldPhotos, $photos) as $gone) pd_media_forget($db, $appRoot, $gone);
                     $savePlaylists($id);
                     if (($old['image_path'] ?? null) && $old['image_path'] !== $image) pd_infoscreen_delete_image($db, $old['image_path'], $appRoot);
                     if (($old['video_url'] ?? null) && $old['video_url'] !== $video) pd_media_forget($db, $appRoot, $old['video_url']);
                     pd_is_redirect('berichten', PD_IS_KINDS[$kind] . ' opgeslagen.');
                 }
-                $db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, image_layout, image_fit, image_size, video_url, qr_url, qr_label, locations, starts_at, ends_at, days, time_from, time_to, duration_seconds, priority, color, active, created_by)
-                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-                   ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $qrUrl ?: null, $qrUrl ? ($qrLabel ?: null) : null, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, (int)$_SESSION['user_id']]);
+                $db->prepare("INSERT INTO infoscreen_messages (title, kind, body, image_path, image_layout, image_fit, image_size, video_url, qr_url, qr_label,
+                              full_screen, gallery, photo_seconds, show_title, locations, starts_at, ends_at, days, time_from, time_to, duration_seconds, priority, color, active, created_by)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                   ->execute([$title, $kind, $body, $image, $imgLayout, $imgFit, $imgSize, $video, $qrUrl ?: null, $qrUrl ? ($qrLabel ?: null) : null,
+                              $full, $gallery, $photoSeconds, $showTitle, $locs, $starts, $ends, $days, $timeFrom, $timeTo, $duration, $priority, $color, $active, (int)$_SESSION['user_id']]);
                 $savePlaylists((int)$db->lastInsertId());
                 pd_is_redirect('berichten', PD_IS_KINDS[$kind] . ' toegevoegd.');
 
@@ -272,6 +304,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare("DELETE FROM infoscreen_playlist_items WHERE message_id = ?")->execute([(int)$_POST['id']]);
                 pd_infoscreen_delete_image($db, $gone['image_path'] ?: null, $appRoot);
                 if (!empty($gone['video_url'])) pd_media_forget($db, $appRoot, $gone['video_url']);
+                foreach (pd_infoscreen_gallery($gone['gallery'] ?? null) as $photo) pd_media_forget($db, $appRoot, $photo);
                 pd_is_redirect('berichten', 'Bericht verwijderd.');
 
             case 'save_source':
@@ -852,6 +885,14 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
     .geo-results button:hover { background: #eef2ff; }
     .preview-links { display: flex; gap: 8px; flex-wrap: wrap; }
     .current-img { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .photo-grid label { position: relative; display: block; cursor: pointer; }
+    .photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+    .photo-grid .nr { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; border-radius: 10px; padding: 1px 7px; }
+    .photo-grid .rm { display: flex; align-items: center; gap: 5px; font-size: 13px; margin-top: 4px; }
+    .photo-grid label:has(input:checked) img { opacity: .35; outline: 3px solid #dc2626; }
+    .photo-opts { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .photo-opts input[type=number] { width: 80px; margin-left: 6px; }
     .current-img img { height: 70px; border-radius: 6px; }
     .wx-now { font-size: 13px; }
     .web-preview { border: 1.5px dashed #d1d5db; border-radius: 8px; padding: 12px; background: #fff; }
@@ -922,7 +963,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                     <div class="kinds">
                         <?php foreach (PD_IS_KINDS as $k => $label): ?>
                         <label><input type="radio" name="kind" value="<?= $k ?>" <?= $mk === $k ? 'checked' : '' ?>><span><?= $h($label) ?>
-                            <small><?= ['message' => 'Titel, tekst en eventueel een afbeelding', 'poster' => 'Eén afbeelding over het hele scherm, bijv. een flyer', 'video' => 'YouTube, Vimeo of een korte eigen video'][$k] ?></small></span></label>
+                            <small><?= ['message' => 'Titel, tekst en eventueel een afbeelding', 'poster' => 'Eén afbeelding als dia, bijv. een flyer', 'video' => 'YouTube, Vimeo of een korte eigen video', 'gallery' => 'Een reeks foto\'s na elkaar, bijv. van een uitje of feest'][$k] ?></small></span></label>
                         <?php endforeach; ?>
                     </div>
                 </div>
@@ -930,6 +971,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                     <label class="f" for="title">Titel *</label>
                     <input type="text" id="title" name="title" maxlength="200" required value="<?= $h($m['title']) ?>" placeholder="Bijv. Studiedag vrijdag 12 december">
                     <div class="help" data-for="poster video">Alleen voor het overzicht hier en in de nieuwsbalk (bij Belangrijk); de titel staat niet op de dia.</div>
+                    <div class="help" data-for="gallery">Staat linksonder op de foto's, tenzij u dat hieronder uitzet.</div>
                 </div>
                 <div class="full" data-for="message">
                     <label class="f" for="body">Tekst</label>
@@ -944,6 +986,25 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                     <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/gif,image/webp" data-poster-required="<?= $m['image_path'] ? '0' : '1' ?>">
                     <div class="help"><span data-for="message">JPG, PNG, GIF of WEBP, maximaal 15 MB. Kies hieronder waar de afbeelding staat en of hij helemaal zichtbaar moet zijn.</span>
                         <span data-for="poster">JPG, PNG, GIF of WEBP, maximaal 15 MB. De hele poster is te zien, staand of liggend; de ruimte eromheen wordt gevuld met een vervaagde versie.</span></div>
+                </div>
+                <div class="full" data-for="gallery">
+                    <?php $mPhotos = pd_infoscreen_gallery($m['gallery'] ?? null); ?>
+                    <label class="f" for="photos">Foto's *</label>
+                    <?php if ($mPhotos): ?>
+                    <div class="photo-grid">
+                        <?php foreach ($mPhotos as $i => $ph): ?>
+                        <label><img src="../<?= $h($ph) ?>" alt=""><span class="nr"><?= $i + 1 ?></span><span class="rm"><input type="checkbox" name="remove_photos[]" value="<?= $h($ph) ?>"> weghalen</span></label>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                    <input type="file" id="photos" name="photos[]" multiple accept="image/jpeg,image/png,image/gif,image/webp"
+                        data-have="<?= count($mPhotos) ?>" data-max="<?= PD_IS_GALLERY_MAX ?>" data-post-max="<?= (int)pd_media_php_post_limit() ?>">
+                    <div class="help">Kies meerdere foto's tegelijk (Ctrl of Shift ingedrukt houden). Maximaal <?= PD_IS_GALLERY_MAX ?> foto's per reportage<?= $mPhotos ? '; nieuwe foto\'s komen achteraan' : '' ?>.
+                        Grote foto's worden op de server verkleind en tellen mee voor de opslag van de locatie. Foto's met herkenbare personen: let op toestemming (AVG).</div>
+                    <div class="photo-opts">
+                        <label>Seconden per foto <input type="number" name="photo_seconds" min="2" max="60" value="<?= (int)($m['photo_seconds'] ?? PD_IS_GALLERY_SECONDS) ?>"></label>
+                        <label class="check"><input type="checkbox" name="show_title" value="1" <?= (int)($m['show_title'] ?? 1) ? 'checked' : '' ?>> Titel op de foto's tonen</label>
+                    </div>
                 </div>
                 <div class="full" data-for="video">
                     <label class="f">Video *</label>
@@ -961,7 +1022,11 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                 <div class="full grid" data-for="message">
                 <?= pd_infoscreen_message_style_fields($m, $orgBrand) ?>
                 </div>
-                <div class="full" data-for="message poster">
+                <div class="full" data-for="poster video gallery">
+                    <label class="check"><input type="checkbox" name="full_screen" value="1" <?= (int)($m['full_screen'] ?? 0) ? 'checked' : '' ?>> 🖥️ Over het hele scherm</label>
+                    <div class="help">De dia bedekt dan het hele scherm, ook de kop met klok, de zijbalk en de nieuwsbalk. Daarna komen die vanzelf terug.</div>
+                </div>
+                <div class="full" data-for="message poster gallery">
                     <label class="f" for="qr_url">QR-code op de dia</label>
                     <div class="qr-row">
                         <input type="url" id="qr_url" name="qr_url" maxlength="500" value="<?= $h($m['qr_url'] ?? '') ?>" placeholder="https://… bijv. het menu, een aanmeldformulier of de website">
@@ -1004,7 +1069,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                     <div class="help">Een scherm met een afspeellijst toont alleen wat in die lijst staat, in de volgorde van de lijst (tabblad Afspeellijsten).</div>
                     <?php endif; ?>
                 </div>
-                <div>
+                <div data-for="message poster video">
                     <label class="f" for="duration_seconds">Tijd in beeld (seconden)</label>
                     <input type="number" id="duration_seconds" name="duration_seconds" min="5" max="900" value="<?= $h($m['duration_seconds']) ?>" placeholder="Standaard: <?= (int)$settings['slide_seconds'] ?>">
                     <div class="help" data-for="video">Leeg: een geüploade video speelt tot het einde, een YouTube- of Vimeo-video blijft <?= PD_IS_VIDEO_DEFAULT_SECONDS ?> seconden in beeld.</div>
@@ -1032,9 +1097,23 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
             const src = (form.querySelector('input[name=video_source]:checked') || {}).value || 'link';
             form.querySelectorAll('[data-vsrc]').forEach((el) => { el.hidden = el.dataset.vsrc !== src; });
             const title = form.querySelector('#title');
-            title.placeholder = kind === 'poster' ? 'Bijv. Poster kerstmarkt' : kind === 'video' ? 'Bijv. Video open dag' : 'Bijv. Studiedag vrijdag 12 december';
+            title.placeholder = kind === 'poster' ? 'Bijv. Poster kerstmarkt' : kind === 'video' ? 'Bijv. Video open dag' : kind === 'gallery' ? 'Bijv. Sinterklaasfeest 2026' : 'Bijv. Studiedag vrijdag 12 december';
+            const photos = form.querySelector('input[name="photos[]"]');
+            photos.required = kind === 'gallery' && photos.dataset.have === '0';
         }
         form.addEventListener('change', update);
+        // Photo report: check the number and the total size before uploading (a too big upload arrives empty)
+        form.addEventListener('submit', (ev) => {
+            if (((form.querySelector('input[name=kind]:checked') || {}).value) !== 'gallery') return;
+            const input = form.querySelector('input[name="photos[]"]');
+            const removed = form.querySelectorAll('input[name="remove_photos[]"]:checked').length;
+            const count = +input.dataset.have - removed + input.files.length;
+            const total = [...input.files].reduce((n, f) => n + f.size, 0);
+            let msg = '';
+            if (count > +input.dataset.max) msg = `Een fotoreportage heeft maximaal ${input.dataset.max} foto's; het zouden er ${count} worden.`;
+            else if (+input.dataset.postMax && total > +input.dataset.postMax * 0.95) msg = `Deze foto's zijn samen ${Math.round(total / 1048576)} MB; de server neemt maximaal ${Math.floor(+input.dataset.postMax / 1048576)} MB per keer aan. Voeg ze in twee keer toe, of verklein ze eerst.`;
+            if (msg) { ev.preventDefault(); alert(msg); }
+        });
         update();
     })();
     </script>
@@ -1046,7 +1125,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
     <?php endif; ?>
     <div class="toolbar">
         <div class="muted"><?= count($messages) ?> bericht(en)</div>
-        <?php if (!$showForm && ($scope['all'] || $pickable)): ?><div class="actions"><a class="btn btn-primary" href="?tab=berichten&amp;new=1">➕ Nieuw bericht</a><a class="btn btn-primary" href="?tab=berichten&amp;new=1&amp;kind=poster">➕ Poster</a><a class="btn btn-primary" href="?tab=berichten&amp;new=1&amp;kind=video">➕ Video</a></div><?php endif; ?>
+        <?php if (!$showForm && ($scope['all'] || $pickable)): ?><div class="actions"><a class="btn btn-primary" href="?tab=berichten&amp;new=1">➕ Nieuw bericht</a><a class="btn btn-primary" href="?tab=berichten&amp;new=1&amp;kind=poster">➕ Poster</a><a class="btn btn-primary" href="?tab=berichten&amp;new=1&amp;kind=video">➕ Video</a><a class="btn btn-primary" href="?tab=berichten&amp;new=1&amp;kind=gallery">➕ Fotoreportage</a></div><?php endif; ?>
     </div>
     <?php if (!$messages): ?>
         <div class="empty"><div class="big">📝</div>Nog geen berichten. Maak het eerste bericht aan met “Nieuw bericht”.</div>
@@ -1056,7 +1135,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
         <tbody>
         <?php foreach ($messages as $m): [$statusText, $statusCls] = pd_is_status($m); ?>
             <tr>
-                <td><?php if (($m['kind'] ?? '') === 'video'): ?><span class="thumb vid">🎬</span><?php elseif ($m['image_path']): ?><img class="thumb" src="../<?= $h($m['image_path']) ?>" alt=""><?php else: ?><span class="thumb" style="background:<?= $h($m['color'] === 'accent' ? $orgBrand['accent']['bg'] : ($m['color'] === 'huisstijl' ? $orgBrand['primary']['bg'] : ($colors[$m['color']] ?? '#1d4ed8'))) ?>"></span><?php endif; ?></td>
+                <td><?php if (($m['kind'] ?? '') === 'video'): ?><span class="thumb vid">🎬</span><?php elseif ($thumb = $m['image_path'] ?: (pd_infoscreen_gallery($m['gallery'] ?? null)[0] ?? null)): ?><img class="thumb" src="../<?= $h($thumb) ?>" alt=""><?php else: ?><span class="thumb" style="background:<?= $h($m['color'] === 'accent' ? $orgBrand['accent']['bg'] : ($m['color'] === 'huisstijl' ? $orgBrand['primary']['bg'] : ($colors[$m['color']] ?? '#1d4ed8'))) ?>"></span><?php endif; ?></td>
                 <td><?php if (($m['kind'] ?? 'message') !== 'message'): ?><span class="pill kind"><?= $h(PD_IS_KINDS[$m['kind']] ?? '') ?></span> <?php endif; ?><strong><?= $h($m['title']) ?></strong><?php if ((int)$m['priority']): ?> <span class="pill prio">Belangrijk</span><?php endif; ?>
                     <?php if (($m['source'] ?? 'handmatig') !== 'handmatig'): ?><span class="pill src" title="Geplaatst via <?= $h($m['source'] === 'teams' ? 'Teams' : 'de Berichten-API') ?>"><?= $m['source'] === 'teams' ? 'Teams' : 'API' ?><?= isset($keyNames[$m['api_key_id']]) ? ' · ' . $h($keyNames[$m['api_key_id']]) : '' ?><?= $m['author'] ? ' · ' . $h($m['author']) : '' ?></span><?php endif; ?>
                     <?php if ($m['body']): ?><div class="muted"><?= $h(mb_strimwidth($m['body'], 0, 90, '…')) ?></div><?php endif; ?></td>
@@ -1097,7 +1176,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
         $inIds = array_map(fn($i) => (int)$i['id'], $items);
         $itemLi = function (array $m) use ($h): string {
             [$st] = pd_is_status($m);
-            $thumb = ($m['kind'] ?? '') === 'video' ? '<span class="thumb vid">🎬</span>' : ($m['image_path'] ? '<img class="thumb" src="../' . $h($m['image_path']) . '" alt="">' : '<span class="thumb"></span>');
+            $thumb = ($m['kind'] ?? '') === 'video' ? '<span class="thumb vid">🎬</span>' : (($thumb = $m['image_path'] ?: (pd_infoscreen_gallery($m['gallery'] ?? null)[0] ?? null)) ? '<img class="thumb" src="../' . $h($thumb) . '" alt="">' : '<span class="thumb"></span>');
             return '<li data-id="' . (int)$m['id'] . '"><span class="nr"></span>' . $thumb . '<span class="t"><strong>' . $h($m['title']) . '</strong> '
                 . (($m['kind'] ?? 'message') !== 'message' ? '<span class="pill kind">' . $h(PD_IS_KINDS[$m['kind']] ?? '') . '</span> ' : '')
                 . '<span class="muted">' . $h($st) . '</span></span>'

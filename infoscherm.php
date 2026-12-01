@@ -181,6 +181,21 @@ body.no-clock #datetime { display: none; }
 .video { background: #000; }
 .video iframe, .video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; }
 .video iframe { pointer-events: none; }
+/* Whole screen (2.16.0): the slide area covers the top bar, the sidebar and the ticker */
+body.stage-full #stage { position: fixed; inset: 0; z-index: 15; border-radius: 0; }
+body.stage-full #progress { height: .4vmin; }
+/* Photo report (2.16.0): the photos fade into each other, each with a slow zoom */
+.gallery { background: #000; }
+.gallery .ph { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; overflow: hidden; }
+.gallery .ph.on { opacity: 1; }
+.gallery .poster-bg { position: absolute; inset: -6%; background-size: cover; background-position: center; filter: blur(4vmin) brightness(.55); }
+.gallery .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.gallery .ph.on img { animation: pd-zoom var(--sec, 6s) linear both; }
+@keyframes pd-zoom { from { transform: scale(1); } to { transform: scale(1.05); } }
+.gallery .g-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 7% 4% 3.2%; color: #fff;
+    background: linear-gradient(transparent, rgba(0,0,0,.72)); pointer-events: none; }
+.gallery .g-cap h2 { font-size: clamp(20px, 4.4vmin, 76px); font-weight: 800; line-height: 1.1; max-width: 70%; text-shadow: 0 .3vmin 1.2vmin rgba(0,0,0,.5); }
+.gallery .g-count { display: block; margin-top: .6vmin; font-size: clamp(12px, 2.2vmin, 36px); opacity: .8; }
 /* QR code in the corner (2.14.0) */
 .qr { position: absolute; right: 2.5%; bottom: 3.5%; z-index: 3; background: #fff; border-radius: 1.4vmin; padding: 1.1vmin 1.1vmin .8vmin;
     display: flex; flex-direction: column; align-items: center; box-shadow: 0 .6vmin 2.4vmin rgba(0,0,0,.35); }
@@ -525,8 +540,20 @@ body.no-weather #side-clock { display: block; }
         return `<div class="slide video"><iframe src="${esc(v.src)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="${esc(m.title)}"></iframe></div>`;
     }
 
+    // Photo report (2.16.0): all photos in one slide; nextSlide() shows them one by one
+    function gallerySlide(m) {
+        const sec = Math.max(2, +m.photo_seconds || 6);
+        const photos = m.photos.map((p, i) => `<div class="ph${i === 0 ? ' on' : ''}"><div class="poster-bg" style="background-image:${esc(cssUrl(p))}"></div>`
+            + `<img src="${esc(p)}" alt="" ${i > 1 ? 'loading="lazy"' : ''}></div>`).join('');
+        const cap = m.show_title ? `<div class="g-cap"><h2>${esc(m.title)}</h2>${m.photos.length > 1 ? `<span class="g-count">1 / ${m.photos.length}</span>` : ''}</div>` : '';
+        return `<div class="slide gallery${m.full ? ' full' : ''}" data-sec="${sec}" style="--sec:${sec + 1.2}s">${photos}${cap}${qrHtml(m)}</div>`;
+    }
+
     function slideFor(m) {
-        return m.kind === 'poster' && m.image ? posterSlide(m) : m.kind === 'video' && m.video ? videoSlide(m) : messageSlide(m);
+        if (m.kind === 'gallery' && m.photos && m.photos.length) return gallerySlide(m);
+        const html = m.kind === 'poster' && m.image ? posterSlide(m) : m.kind === 'video' && m.video ? videoSlide(m) : messageSlide(m);
+        // Whole screen (2.16.0): mark the slide, nextSlide() switches the layout
+        return m.full ? html.replace('<div class="slide ', '<div class="slide full ') : html;
     }
 
     // Weekly schedule (2.13.0): days 1-7 (Monday = 1) and a time window, on the screen's own clock
@@ -544,7 +571,8 @@ body.no-weather #side-clock { display: block; }
 
     function msgItem(m, s, keyPrefix) {
         const item = { type: 'msg', key: keyPrefix + m.id, html: slideFor(m), seconds: m.duration || s.slide_seconds };
-        if (m.kind === 'poster') item.image = m.image;
+        if (m.kind === 'poster' || m.kind === 'gallery') item.image = m.image;
+        if (m.kind === 'gallery' && m.photos) item.seconds = m.photos.length * Math.max(2, +m.photo_seconds || 6);
         if (m.kind === 'video' && m.video) {
             // An uploaded video plays to the end unless a time is set; an embed stays for the set time or 60 s
             item.seconds = m.duration || (m.video.type === 'file' ? 0 : 60);
@@ -671,8 +699,10 @@ body.no-weather #side-clock { display: block; }
         });
     }
 
+    let galleryTimer = null;
     async function nextSlide() {
         clearTimeout(slideTimer);
+        clearInterval(galleryTimer);
         if (pendingReload && online) { location.reload(); return; } // never reload into a browser error page
         if (resting) return;
         if (currentMode === 'combined') return;
@@ -702,7 +732,19 @@ body.no-weather #side-clock { display: block; }
         const el = wrap.firstElementChild;
         stage.insertBefore(el, $('progress'));
         fitText(el);
+        document.body.classList.toggle('stage-full', el.classList.contains('full'));
         requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('active')));
+        if (el.classList.contains('gallery')) {
+            const phs = el.querySelectorAll('.ph');
+            const count = el.querySelector('.g-count');
+            let at = 0;
+            if (phs.length > 1) galleryTimer = setInterval(() => {
+                phs[at].classList.remove('on');
+                at = (at + 1) % phs.length;
+                phs[at].classList.add('on');
+                if (count) count.textContent = `${at + 1} / ${phs.length}`;
+            }, (+el.dataset.sec || 6) * 1000);
+        }
         tick();
         // Remove the previous slides after the fade
         const old = [...stage.querySelectorAll('.slide')].filter((s) => s !== el);
@@ -765,6 +807,7 @@ body.no-weather #side-clock { display: block; }
         if (frame.dataset.src !== src) { frame.src = src; frame.dataset.src = src; }
         $('stage').querySelectorAll('.slide').forEach((s) => s.remove());
         $('progress').style.display = 'none';
+        document.body.classList.remove('stage-full');
     }
 
     function rotateNote() {
@@ -902,6 +945,7 @@ body.no-weather #side-clock { display: block; }
             hasLogo ? 'has-logo' : '', hasLogo && b.logo_mode === 'logo' ? 'logo-only' : '',
             s.sidebar || mode === 'combined' ? '' : 'no-sidebar', s.show_clock ? '' : 'no-clock',
             document.body.classList.contains('hide-cursor') ? 'hide-cursor' : '', resting ? 'resting' : '',
+            document.body.classList.contains('stage-full') ? 'stage-full' : '',
         ].filter(Boolean).join(' ');
         const modeChanged = mode !== currentMode;
         currentMode = mode;
@@ -971,6 +1015,8 @@ body.no-weather #side-clock { display: block; }
         document.body.classList.toggle('resting', resting);
         if (resting) {
             clearTimeout(slideTimer);
+            clearInterval(galleryTimer);
+            document.body.classList.remove('stage-full');
             document.querySelectorAll('#stage .slide').forEach((el) => el.remove());
             const frame = $('slides-frame');
             if (frame) frame.remove();

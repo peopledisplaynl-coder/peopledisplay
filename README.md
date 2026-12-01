@@ -291,8 +291,8 @@ Purchase a license: [peopledisplay.nl/prijzen](https://peopledisplay.nl/prijzen)
 User, administrator and installation guides in Dutch and English, with screenshots, as
 Markdown, PDF and Word: see [docs/README.md](docs/README.md).
 
-- 🇳🇱 [Gebruikershandleiding](docs/nl/gebruikershandleiding.md) · [Beheerdershandleiding](docs/nl/beheerdershandleiding.md) · [Installatiehandleiding](docs/nl/installatiehandleiding.md)
-- 🇬🇧 [User Guide](docs/en/user-guide.md) · [Administrator Guide](docs/en/admin-guide.md) · [Installation Guide](docs/en/installation-guide.md)
+- 🇳🇱 [Gebruikershandleiding](docs/nl/gebruikershandleiding.md) · [Beheerdershandleiding](docs/nl/beheerdershandleiding.md) · [Installatiehandleiding](docs/nl/installatiehandleiding.md) · [Redacteurshandleiding](docs/nl/redacteurshandleiding.md)
+- 🇬🇧 [User Guide](docs/en/user-guide.md) · [Administrator Guide](docs/en/admin-guide.md) · [Installation Guide](docs/en/installation-guide.md) · [Editor Guide](docs/en/editor-guide.md)
 
 ## Development
 

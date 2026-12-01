@@ -49,7 +49,12 @@ const PD_IS_HTTP_TIMEOUT = 8;            // seconds per request
 const PD_IS_MAX_BYTES = 3 * 1024 * 1024; // max download size per request
 const PD_IS_UPLOAD_DIR = 'uploads/infoscreen';
 // 2.13.0: kinds of slides, short videos, a weekly schedule
-const PD_IS_KINDS = ['message' => '📝 Bericht', 'poster' => '🖼️ Poster', 'video' => '🎬 Video'];
+const PD_IS_KINDS = ['message' => '📝 Bericht', 'poster' => '🖼️ Poster', 'video' => '🎬 Video', 'gallery' => '📸 Fotoreportage'];
+/** Photo report (2.16.0): at most this many photos, each this many seconds by default */
+const PD_IS_GALLERY_MAX = 20;
+const PD_IS_GALLERY_SECONDS = 6;
+/** Kinds that can fill the whole screen instead of the slide area (2.16.0) */
+const PD_IS_FULL_KINDS = ['poster', 'video', 'gallery'];
 const PD_IS_VIDEO_DIR = 'uploads/media';
 const PD_IS_VIDEO_MAX_MB = 50;
 const PD_IS_VIDEO_DEFAULT_SECONDS = 60;  // a YouTube or Vimeo video: how long it stays (its length is not known)
@@ -255,6 +260,11 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
             // 2.14.0: a QR code in the corner of a message or poster
             'qr_url'       => "ALTER TABLE `infoscreen_messages` ADD COLUMN `qr_url` varchar(500) DEFAULT NULL COMMENT 'Link achter de QR-code op de dia' AFTER `video_url`",
             'qr_label'     => "ALTER TABLE `infoscreen_messages` ADD COLUMN `qr_label` varchar(60) DEFAULT NULL COMMENT 'Tekst bij de QR-code' AFTER `qr_url`",
+            // 2.16.0: whole screen for posters, videos and photo reports, and the photos of a report
+            'full_screen'  => "ALTER TABLE `infoscreen_messages` ADD COLUMN `full_screen` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = over het hele scherm (poster, video, fotoreportage)' AFTER `qr_label`",
+            'gallery'      => "ALTER TABLE `infoscreen_messages` ADD COLUMN `gallery` text DEFAULT NULL COMMENT 'Fotoreportage: JSON-lijst van uploads/infoscreen/…' AFTER `full_screen`",
+            'photo_seconds' => "ALTER TABLE `infoscreen_messages` ADD COLUMN `photo_seconds` tinyint(3) NOT NULL DEFAULT 6 COMMENT 'Fotoreportage: seconden per foto' AFTER `gallery`",
+            'show_title'   => "ALTER TABLE `infoscreen_messages` ADD COLUMN `show_title` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Fotoreportage: titel op de foto''s' AFTER `photo_seconds`",
         ] as $column => $sql) {
             if (!$db->query("SHOW COLUMNS FROM `infoscreen_messages` LIKE '$column'")->fetch()) {
                 $db->exec($sql);
@@ -1187,6 +1197,9 @@ function pd_infoscreen_message_out(array $m, string $baseUrl): ?array
     $video = $kind === 'video' ? pd_infoscreen_video($m['video_url'] ?? null, $baseUrl) : null;
     if ($kind === 'video' && !$video) return null;
     if ($kind === 'poster' && !$m['image_path']) return null;
+    $photos = $kind === 'gallery' ? pd_infoscreen_gallery($m['gallery'] ?? null) : [];
+    if ($kind === 'gallery' && !$photos) return null;
+    $abs = fn(string $p) => $baseUrl . '/' . ltrim($p, '/');
     return [
         'id'       => (int)$m['id'],
         'kind'     => $kind,
@@ -1197,7 +1210,12 @@ function pd_infoscreen_message_out(array $m, string $baseUrl): ?array
         'to'       => $m['time_to'] ? substr($m['time_to'], 0, 5) : null,
         'title'    => $m['title'],
         'body'     => (string)$m['body'],
-        'image'    => $m['image_path'] ? $baseUrl . '/' . ltrim($m['image_path'], '/') : null,
+        'image'    => $photos ? $abs($photos[0]) : ($m['image_path'] ? $abs($m['image_path']) : null),
+        // 2.16.0: whole screen, and the photos of a photo report
+        'full'     => in_array($kind, PD_IS_FULL_KINDS, true) && !empty($m['full_screen']),
+        'photos'   => $photos ? array_map($abs, $photos) : null,
+        'photo_seconds' => $photos ? max(2, min(60, (int)($m['photo_seconds'] ?? PD_IS_GALLERY_SECONDS) ?: PD_IS_GALLERY_SECONDS)) : null,
+        'show_title' => $photos ? (int)($m['show_title'] ?? 1) === 1 : null,
         'layout'   => isset(PD_IS_IMAGE_LAYOUTS[$m['image_layout'] ?? '']) ? $m['image_layout'] : 'left',
         'fit'      => ($m['image_fit'] ?? '') === 'contain' ? 'contain' : 'cover',
         'size'     => max(30, min(70, (int)($m['image_size'] ?? 50))),
@@ -1838,6 +1856,32 @@ function pd_infoscreen_hours_open(?array $hours, ?DateTimeImmutable $now = null)
 }
 
 /** Delete a message image when no other message uses it. */
+/** Photos of a photo report (2.16.0): the stored JSON list, only paths in the upload folder. */
+function pd_infoscreen_gallery(?string $json): array
+{
+    $list = json_decode((string)$json, true);
+    if (!is_array($list)) return [];
+    $out = [];
+    foreach ($list as $p) {
+        $p = (string)$p;
+        if (str_starts_with($p, PD_IS_UPLOAD_DIR . '/') && !str_contains($p, '..') && !in_array($p, $out, true)) $out[] = $p;
+    }
+    return array_slice($out, 0, PD_IS_GALLERY_MAX);
+}
+
+/** The uploaded files of a multiple file input as single $_FILES entries. */
+function pd_infoscreen_files_list(?array $files): array
+{
+    if (!$files || !is_array($files['name'] ?? null)) return [];
+    $out = [];
+    foreach ($files['name'] as $i => $name) {
+        if ((string)$name === '' && ($files['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+        $out[] = ['name' => $name, 'type' => $files['type'][$i] ?? '', 'tmp_name' => $files['tmp_name'][$i] ?? '',
+                  'error' => $files['error'][$i] ?? UPLOAD_ERR_NO_FILE, 'size' => $files['size'][$i] ?? 0];
+    }
+    return $out;
+}
+
 function pd_infoscreen_delete_image(PDO $db, ?string $path, string $appRoot): void
 {
     if (!$path || !str_starts_with($path, PD_IS_UPLOAD_DIR . '/') || str_contains($path, '..')) return;

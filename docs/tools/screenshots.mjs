@@ -450,6 +450,27 @@ shot('infoscherm-poster', async () => {
   await p.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect && a.effect.target && a.effect.target.id === 'ticker-track') a.pause(); }));
   await save('infoscherm-poster', p);
 });
+// 2.16.0: photo report over the whole screen, and the welcome screen of an editor
+shot('infoscherm-fotoreportage-formulier', async () => {
+  const p = await pageFor('admin');
+  await open(p, 'admin/infoscreen_manage.php?tab=berichten', 300);
+  const href = await p.locator('tr:has-text("Sportdag groep 5") a:has-text("Bewerken")').getAttribute('href');
+  await open(p, 'admin/infoscreen_manage.php' + href, 800);
+  await save('infoscherm-fotoreportage-formulier', p, { selector: '.panel', pad: 0 });
+});
+shot('infoscherm-fotoreportage', async () => {
+  const p = await pageFor('admin', SCREEN);
+  await open(p, 'admin/infoscreen_manage.php?tab=berichten', 300);
+  const href = await p.locator('tr:has-text("Sportdag groep 5") a[href*="msg="]').getAttribute('href');
+  await open(p, 'admin/' + href, 2500);
+  await p.evaluate(() => { const b = document.getElementById('preview-bar'); if (b) b.remove(); });
+  await save('infoscherm-fotoreportage', p);
+});
+shot('redacteur-welkom', async () => {
+  const p = await pageFor('concierge');
+  await open(p, 'frontpage.php', 800);
+  await save('redacteur-welkom', p);
+});
 // 2.14.0: playlists, opening hours and the quiet clock outside them
 shot('infoscherm-afspeellijst', async () => {
   const p = await pageFor('admin');

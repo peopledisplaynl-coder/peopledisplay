@@ -2,6 +2,13 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.16.0 — 2026-12-01
+
+- Nieuw: fotoreportage op het infoscherm. Zet tot 20 foto's in één reportage; ze vloeien op het scherm in elkaar over, met de titel en het fotonummer linksonder. Seconden per foto en titel aan of uit zijn in te stellen
+- Nieuw: posters, video's en fotoreportages kunnen over het hele scherm, dus ook over de kop met klok, de zijbalk en de nieuwsbalk (optie Over het hele scherm)
+- Nieuw: Redacteurshandleiding (Nederlands en Engels), een korte handleiding voor wie alleen berichten op het infoscherm zet
+- Verbeterd: foto's die uit een reportage worden gehaald of bij een verwijderd bericht horen, worden meteen van de server verwijderd en tellen niet meer mee voor de opslag
+
 ## v2.15.0 — 2026-11-30
 
 - Nieuw: een gekoppeld scherm bewaart posters, foto's, het logo en geüploade video's in de browser. Valt het internet weg, dan blijven die gewoon in beeld; YouTube en Vimeo worden zolang overgeslagen

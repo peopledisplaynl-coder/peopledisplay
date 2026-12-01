@@ -21,9 +21,11 @@ const MANUALS = [
   { dir: 'nl', file: 'gebruikershandleiding', toc: 'Inhoud', page: 'Pagina', ver: 'Versie' },
   { dir: 'nl', file: 'beheerdershandleiding', toc: 'Inhoud', page: 'Pagina', ver: 'Versie' },
   { dir: 'nl', file: 'installatiehandleiding', toc: 'Inhoud', page: 'Pagina', ver: 'Versie' },
+  { dir: 'nl', file: 'redacteurshandleiding', toc: 'Inhoud', page: 'Pagina', ver: 'Versie' },
   { dir: 'en', file: 'user-guide', toc: 'Contents', page: 'Page', ver: 'Version' },
   { dir: 'en', file: 'admin-guide', toc: 'Contents', page: 'Page', ver: 'Version' },
   { dir: 'en', file: 'installation-guide', toc: 'Contents', page: 'Page', ver: 'Version' },
+  { dir: 'en', file: 'editor-guide', toc: 'Contents', page: 'Page', ver: 'Version' },
 ];
 
 for (const d of ['pdf', 'word']) mkdirSync(join(DOCS, d), { recursive: true });

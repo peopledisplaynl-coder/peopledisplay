@@ -442,6 +442,7 @@ test('manuals: every screenshot exists, and Dutch and English use the same ones'
     ['docs/nl/gebruikershandleiding.md', 'docs/en/user-guide.md'],
     ['docs/nl/beheerdershandleiding.md', 'docs/en/admin-guide.md'],
     ['docs/nl/installatiehandleiding.md', 'docs/en/installation-guide.md'],
+    ['docs/nl/redacteurshandleiding.md', 'docs/en/editor-guide.md'],
   ];
   const images = (f) => [...read(f).matchAll(/!\[[^\]]*\]\(\.\.\/images\/([^)]+)\)/g)].map((m) => m[1]);
   for (const [nl, en] of pairs) {

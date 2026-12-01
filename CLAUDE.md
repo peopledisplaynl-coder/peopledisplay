@@ -99,7 +99,7 @@ Optional database check (needs PHP + a throw-away MariaDB, never a real DB):
 
 ## Manuals (docs/nl, docs/en)
 
-- Six manuals: user, administrator and installation guide, each in Dutch and English, with the
+- Eight manuals: user, administrator, installation and editor guide, each in Dutch and English, with the
   same screenshots (`docs/images/`). Index: `docs/README.md`. PDF and Word in `docs/pdf`, `docs/word`.
 - When users or administrators will notice a change: update the Dutch AND English text, redo the
   affected screenshots (`npm run docs:screenshots -- <names>`, needs PHP + a throw-away MariaDB —
