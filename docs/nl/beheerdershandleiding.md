@@ -477,6 +477,38 @@ Iemand met het recht *Schermen* kan schermen koppelen voor zijn eigen locaties e
 
 > **Tip** — Zet de browser van het scherm op volledig scherm (F11 of de kioskmodus van de speler) en stel hem in om bij het opstarten `scherm.php` te openen. Een gekoppeld scherm gaat dan na een stroomstoring vanzelf verder.
 
+### Welke speler?
+
+Elk apparaat met een moderne browser kan een scherm zijn. Wat goed werkt:
+
+| Speler | Geschikt voor | Let op |
+|---|---|---|
+| **Raspberry Pi 4 of 5** met Raspberry Pi OS | vaste schermen, goedkoop en stil | eenmalig instellen, zie hieronder |
+| **Fire TV Stick of Android-tv-box** met Fully Kiosk Browser | tv's in de hal of wachtkamer | Fully Kiosk is een app van derden (met een betaalde Plus-versie) |
+| **Mini-pc met Windows** en Microsoft Edge | ook als er een aanmeldkiosk op moet | duurder, Windows-updates |
+| **Browser van een smart-tv** | even uitproberen | start meestal niet vanzelf op en sluit soms na een tijdje |
+
+Gebruik bij elke speler het adres `https://<jouw-domein>/scherm.php`. Na het koppelen onthoudt de speler het scherm; hij hoeft dus na een herstart niets opnieuw in te voeren.
+
+**Raspberry Pi** (Raspberry Pi OS met bureaublad, Pi 3 of nieuwer met minstens 1 GB geheugen):
+
+1. Zet in *Voorkeuren › Raspberry Pi Configuratie* (of met `sudo raspi-config` bij *Display Options*) **Screen Blanking** uit, zodat het beeld niet zwart wordt.
+2. Open een terminal en maak het opstartbestand: `nano ~/.config/labwc/autostart`
+3. Zet er deze regel in (met je eigen domein) en sla op:
+   `chromium --kiosk --noerrdialogs --disable-infobars https://<jouw-domein>/scherm.php &`
+   Op een oudere versie heet de browser `chromium-browser`.
+4. Herstart de Pi. Chromium opent op volledig scherm met de koppelcode.
+
+**Fire TV Stick of Android-tv-box:** installeer *Fully Kiosk Browser* (op een Fire TV via het APK-bestand van fully-kiosk.com). Vul bij *Web Content Settings* als **Start URL** het adres van `scherm.php` in en zet **Launch on Boot** aan. Speelt een YouTube- of Vimeo-filmpje niet af op een Fire TV, zet dan bij *Advanced Web Settings* de **Graphics Acceleration Mode** op *None*.
+
+**Windows met Edge:** maak een snelkoppeling met als doel
+`"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk https://<jouw-domein>/scherm.php --edge-kiosk-type=fullscreen --no-first-run`
+en zet die in de map *Opstarten* (Windows-toets + R, `shell:startup`). Laat Windows automatisch aanmelden en zet slaapstand en schermbeveiliging uit.
+
+### Zonder internet
+
+Een gekoppeld scherm gaat door als het internet even wegvalt. Het toont de laatst opgehaalde berichten, posters, foto's en het logo; die bewaart de browser van het scherm. Onderin staat dan **Geen verbinding — laatst bijgewerkt** met de tijd. YouTube- en Vimeo-filmpjes slaat het scherm over zolang er geen internet is; een geüploade video speelt gewoon af. Ook na een herstart zonder internet start het scherm met de laatst bekende inhoud. Zodra de verbinding terug is, haalt het scherm binnen een minuut de nieuwe inhoud op.
+
 ### Openingstijden
 
 Onder **🕘 Openingstijden** zet je per locatie de tijden per weekdag, bijvoorbeeld `8:00-17:30` (leeg = de hele dag dicht). Vink **Aan** aan om ze te gebruiken; met **ma → vr** neem je de tijden van maandag over voor de hele werkweek. Buiten de openingstijden toont een scherm een rustig zwart beeld met de klok en het logo: het scherm brandt niet in en laadt niets. Een scherm met meer locaties is aan zolang één van zijn locaties open is; een locatie zonder openingstijden is altijd aan. Bij **Organisatie** stel je de tijden in voor schermen voor alle locaties. Een kiosk met medewerkerskaarten doet hier niet aan mee, zodat in- en uitchecken altijd werkt.

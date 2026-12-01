@@ -171,6 +171,12 @@ $sizeLabel = !empty($release['size']) ? ' (' . number_format($release['size'] / 
         .upgrade-note { margin-top: 20px; font-size: 12px; color: #a0aec0; }
         .upgrade-note a { color: #667eea; text-decoration: none; }
         .upgrade-note a:hover { text-decoration: underline; }
+        .editions { text-align: left; margin-bottom: 20px; }
+        .editions h3 { font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .editions p { font-size: 14px; color: #718096; margin-bottom: 10px; }
+        .edition { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; }
+        .edition strong { display: block; font-size: 15px; color: #2d3748; margin-bottom: 2px; }
+        .edition span { font-size: 13px; color: #718096; line-height: 1.5; }
         .requirements { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: left; }
         .requirements h3 { font-size: 13px; color: #4a5568; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
         .req-item { font-size: 13px; color: #718096; padding: 2px 0; }
@@ -188,7 +194,30 @@ $sizeLabel = !empty($release['size']) ? ' (' . number_format($release['size'] / 
 
         <p class="info">
             Download de gratis Starter versie en zet PeopleDisplay in minder dan 15 minuten op jouw eigen hosting.
+            Voor aanmelden van medewerkers, voor infoschermen, of allebei.
         </p>
+
+        <div class="editions">
+            <h3>Eén download, twee uitvoeringen</h3>
+            <p>Bij de installatie kies je wat je nodig hebt. Later omzetten kan altijd.</p>
+            <div class="edition">
+                <strong>👥 Volledig</strong>
+                <span>Medewerkers checken in en uit, met overzicht, BHV, bezoekers én het infoscherm.</span>
+            </div>
+            <div class="edition">
+                <strong>📺 Alleen infoscherm</strong>
+                <span>Narrowcasting voor tv's in de hal, kantine of wachtkamer: berichten, posters, video, nieuws, weer en agenda.</span>
+            </div>
+        </div>
+
+        <div class="limits">
+            <h3>Op elk infoscherm</h3>
+            <div class="limit-row">Tv koppelen met een code — geen account op het scherm</div>
+            <div class="limit-row">Posters, korte video's en YouTube/Vimeo, met planning per dag en tijd</div>
+            <div class="limit-row">Afspeellijsten per scherm, QR-codes en openingstijden</div>
+            <div class="limit-row">Blijft draaien als het internet even wegvalt</div>
+            <div class="limit-row">Werkt op Raspberry Pi, Fire TV, Android-tv-box of Windows</div>
+        </div>
 
         <div class="limits">
             <h3>Inbegrepen in de Starter versie</h3>
@@ -229,7 +258,8 @@ $sizeLabel = !empty($release['size']) ? ' (' . number_format($release['size'] / 
             <div class="req-item">PHP 8.0 of hoger</div>
             <div class="req-item">MySQL 5.7 / MariaDB 10.3 of hoger</div>
             <div class="req-item">Standaard webhosting (Strato, TransIP, Antagonist etc.)</div>
-            <div class="req-item">Minimaal 50 MB schijfruimte</div>
+            <div class="req-item">Minimaal 50 MB schijfruimte, plus ruimte voor foto's, posters en video's (standaard 1 GB per locatie)</div>
+            <div class="req-item">Per scherm een speler met een moderne browser</div>
         </div>
     </div>
 

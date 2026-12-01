@@ -75,6 +75,8 @@ if ($preview && !$asUser && !$asDev && isset($_GET['loc']) && (string)$_GET['loc
 $onlyMsg = $preview && !$asUser && !$asDev && $asLoc === null && !empty($_GET['msg']) ? (int)$_GET['msg'] : 0;
 $dataUrl = 'api/infoscreen_data.php' . ($asUser ? '?as=' . (int)$asUser['id'] : ($asDev ? '?dev=' . (int)$asDev['id'] : ($asLoc !== null ? '?loc=' . rawurlencode($asLoc) : ($onlyMsg ? '?msg=' . $onlyMsg : ''))));
 $cacheKey = $preview ? 'pd_infoscreen_preview_' . ($onlyMsg ? 'msg' . $onlyMsg . '_' : '') . ($asUser ? (int)$asUser['id'] : ($asDev ? 'dev' . (int)$asDev['id'] : ($asLoc !== null ? 'loc_' . md5($asLoc) : 'self'))) : 'pd_infoscreen_cache_v1';
+// 2.15.0: the service worker keeps a copy of a paired screen's page, for a restart without internet
+if ($deviceMode && !$embed) header('X-PD-Screen-Page: 1');
 $previewLabel = $onlyMsg ? 'Voorbeeld van één bericht (ook buiten de periode en planning)' : ($asUser
     ? 'Voorbeeld — scherm „' . ($asUser['display_name'] ?: $asUser['username']) . '"'
     : ($asDev ? 'Voorbeeld — scherm „' . ($asDev['name'] ?: 'Scherm ' . $asDev['id']) . '"' : ($asLoc !== null ? 'Voorbeeld — scherm op locatie „' . $asLoc . '"' : 'Voorbeeld — zo ziet het infoscherm eruit')));
@@ -405,6 +407,7 @@ body.no-weather #side-clock { display: block; }
     let slideTimer = null;
     let currentMode = null;
     let pendingReload = false;
+    let online = true;          // the last fetch of the data worked
     let noteIndex = -1;
     let newsOffset = 0;         // which news slides this round starts with (moves on every round)
     let roundNewsStart = 0;     // newsOffset this round was built with (to rebuild the same round after a restart)
@@ -670,7 +673,7 @@ body.no-weather #side-clock { display: block; }
 
     async function nextSlide() {
         clearTimeout(slideTimer);
-        if (pendingReload) { location.reload(); return; }
+        if (pendingReload && online) { location.reload(); return; } // never reload into a browser error page
         if (resting) return;
         if (currentMode === 'combined') return;
         if (!playlist.length) return;
@@ -1010,6 +1013,78 @@ body.no-weather #side-clock { display: block; }
         el.classList.toggle('show', !!text);
     }
 
+    // ── Offline media (2.15.0) ───────────────────────────────────────────
+    // Pictures, posters, logos and uploaded videos of this server are kept in the browser's
+    // Cache Storage. When the internet drops, the screen shows them from there (as blob: URLs),
+    // so a poster stays a poster instead of an empty frame. YouTube and Vimeo need the internet
+    // and are skipped while offline. Not in a preview or inside the check-in kiosk.
+    const MEDIA_CACHE = 'pd-infoscreen-media';
+    const MEDIA_RE = /\/uploads\/.+\.(jpe?g|png|gif|webp|svg|mp4|webm)$/i;
+    const useMediaCache = !PREVIEW && !EMBED && 'caches' in window && window.isSecureContext;
+    const offlineUrls = new Map(); // media URL as in the data -> blob: URL
+
+    function mediaUrls(d) {
+        const found = new Set();
+        (function walk(v) {
+            if (typeof v === 'string') {
+                if (v.length < 500 && !v.startsWith('data:')) {
+                    try {
+                        const u = new URL(v, location.href);
+                        if (u.origin === location.origin && MEDIA_RE.test(u.pathname)) found.add(v);
+                    } catch (e) { /* not a URL */ }
+                }
+            } else if (Array.isArray(v)) v.forEach(walk);
+            else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+        })(d);
+        return found;
+    }
+
+    // After a good fetch: download what is new, forget what the screen no longer shows
+    let syncing = false;
+    async function syncMedia(d) {
+        if (!useMediaCache || syncing) return;
+        syncing = true;
+        try {
+            const cache = await caches.open(MEDIA_CACHE);
+            const want = new Set([...mediaUrls(d)].map((v) => new URL(v, location.href).href));
+            const have = await cache.keys();
+            for (const req of have) if (!want.has(req.url)) await cache.delete(req);
+            const haveUrls = new Set(have.map((req) => req.url));
+            for (const url of want) {
+                if (haveUrls.has(url)) continue;
+                try {
+                    const r = await fetch(url, { credentials: 'same-origin' });
+                    if (r.ok) await cache.put(url, r);
+                } catch (e) { /* try again after the next fetch */ }
+            }
+        } catch (e) { /* storage full or not allowed: the screen works as before */ }
+        syncing = false;
+    }
+
+    // While offline: a copy of the data with the cached media as blob: URLs, without online video
+    async function offlineData(d) {
+        const copy = JSON.parse(JSON.stringify(d));
+        if (Array.isArray(copy.messages)) {
+            copy.messages = copy.messages.filter((m) => !(m.video && m.video.type !== 'file'));
+        }
+        if (!useMediaCache) return copy;
+        try {
+            const cache = await caches.open(MEDIA_CACHE);
+            for (const v of mediaUrls(copy)) {
+                if (offlineUrls.has(v)) continue;
+                const r = await cache.match(new URL(v, location.href).href);
+                if (r) offlineUrls.set(v, URL.createObjectURL(await r.blob()));
+            }
+        } catch (e) { return copy; }
+        return JSON.parse(JSON.stringify(copy), (k, v) => (typeof v === 'string' && offlineUrls.has(v) ? offlineUrls.get(v) : v));
+    }
+
+    function forgetOfflineUrls() {
+        offlineUrls.forEach((blobUrl) => URL.revokeObjectURL(blobUrl));
+        offlineUrls.clear();
+    }
+
+    let showingOffline = false;
     async function load() {
         try {
             const r = await fetch(DATA_URL, { credentials: 'same-origin', cache: 'no-store' });
@@ -1021,12 +1096,20 @@ body.no-weather #side-clock { display: block; }
             const d = await r.json();
             if (!r.ok || !d.success) throw new Error(d.error || 'HTTP ' + r.status);
             try { localStorage.setItem(CACHE_KEY, JSON.stringify({ saved: Date.now(), data: d })); } catch (e) { /* storage full or blocked */ }
+            online = true;
             setStatus('');
             apply(d, false);
+            if (showingOffline) { showingOffline = false; setTimeout(forgetOfflineUrls, 60 * 1000); } // after the slide on screen is gone
+            syncMedia(d);
         } catch (e) {
+            online = false;
             let cached = null;
             try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (err) { cached = null; }
-            if (!data && cached && cached.data) apply(cached.data, true);
+            // Switch once to the offline copy: cached media instead of links that no longer load
+            if (!showingOffline && cached && cached.data) {
+                showingOffline = true;
+                apply(await offlineData(cached.data), true);
+            }
             const since = cached && cached.saved ? ' — laatst bijgewerkt ' + fmtTime.format(new Date(cached.saved)) : '';
             setStatus(data ? 'Geen verbinding' + since : 'Geen verbinding met de server');
             if (!data) { playlist = [{ html: welcomeSlide(), seconds: 30 }]; currentMode = 'infoscreen'; nextSlide(); }
@@ -1061,8 +1144,16 @@ body.no-weather #side-clock { display: block; }
     setInterval(() => { if (currentMode === 'combined') rotateNote(); }, 15000);
     setInterval(() => { if (data) renderAgendaCard(data); }, 60000); // "Nu" and passing appointments
     // Refresh: every 5 minutes, every 2 minutes when the BHV block is on
+    // Offline: try again every minute, so the screen is up to date soon after the connection is back
     function scheduleLoad() {
-        setTimeout(async () => { await load(); scheduleLoad(); }, data && data.bhv ? REFRESH_BHV_MS : REFRESH_MS);
+        setTimeout(async () => { await load(); scheduleLoad(); }, !online ? 60 * 1000 : (data && data.bhv ? REFRESH_BHV_MS : REFRESH_MS));
+    }
+    // A screen that was not open in a check-in kiosk keeps a copy of this page, for a restart without internet
+    if (DEVICE && !EMBED && !PREVIEW && 'serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('service-worker.js')
+            .then(() => caches.open('pd-screen-page'))
+            .then((c) => c.add(new URL('infoscherm.php', location.href).href)) // at once, not only after the next reload
+            .catch(() => { /* not allowed: works without */ });
     }
     wakeLock();
     load().then(scheduleLoad);

@@ -479,6 +479,38 @@ Someone with the permission *Schermen* can pair screens for their own locations 
 
 > **Tip** — Put the screen's browser in full screen (F11 or the player's kiosk mode) and set it to open `scherm.php` at start-up. A paired screen then carries on by itself after a power cut.
 
+### Which player?
+
+Any device with a modern browser can be a screen. What works well:
+
+| Player | Good for | Note |
+|---|---|---|
+| **Raspberry Pi 4 or 5** with Raspberry Pi OS | fixed screens, cheap and silent | set up once, see below |
+| **Fire TV Stick or Android TV box** with Fully Kiosk Browser | TVs in a hall or waiting room | Fully Kiosk is a third-party app (with a paid Plus version) |
+| **Mini PC with Windows** and Microsoft Edge | also when it must run a check-in kiosk | more expensive, Windows updates |
+| **A smart TV's own browser** | trying things out | usually does not start by itself and sometimes closes after a while |
+
+On every player use the address `https://<your-domain>/scherm.php`. After pairing, the player remembers the screen, so nothing has to be entered again after a restart.
+
+**Raspberry Pi** (Raspberry Pi OS with desktop, Pi 3 or newer with at least 1 GB of memory):
+
+1. In *Preferences › Raspberry Pi Configuration* (or with `sudo raspi-config` under *Display Options*) turn **Screen Blanking** off, so the picture does not go black.
+2. Open a terminal and create the start-up file: `nano ~/.config/labwc/autostart`
+3. Put this line in it (with your own domain) and save:
+   `chromium --kiosk --noerrdialogs --disable-infobars https://<your-domain>/scherm.php &`
+   On an older version the browser is called `chromium-browser`.
+4. Restart the Pi. Chromium opens full screen with the pairing code.
+
+**Fire TV Stick or Android TV box:** install *Fully Kiosk Browser* (on a Fire TV from the APK file on fully-kiosk.com). Under *Web Content Settings* enter the address of `scherm.php` as **Start URL** and turn **Launch on Boot** on. If a YouTube or Vimeo video does not play on a Fire TV, set **Graphics Acceleration Mode** to *None* under *Advanced Web Settings*.
+
+**Windows with Edge:** make a shortcut with the target
+`"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk https://<your-domain>/scherm.php --edge-kiosk-type=fullscreen --no-first-run`
+and put it in the *Startup* folder (Windows key + R, `shell:startup`). Let Windows sign in automatically and turn sleep and the screen saver off.
+
+### Without internet
+
+A paired screen carries on when the internet drops for a while. It shows the last messages, posters, photos and logo it fetched; the screen's browser keeps them. At the bottom it then says **Geen verbinding — laatst bijgewerkt** (no connection, last updated) with the time. YouTube and Vimeo videos are skipped while there is no internet; an uploaded video plays as usual. After a restart without internet, too, the screen starts with the last known content. As soon as the connection is back, the screen fetches the new content within a minute.
+
 ### Opening hours
 
 Under **🕘 Openingstijden** (opening hours) you set the times per weekday for each location, for example `8:00-17:30` (empty = closed all day). Tick **Aan** (on) to use them; **ma → vr** copies Monday's times to the whole working week. Outside the opening hours a screen shows a quiet black picture with the clock and the logo: the screen does not burn in and loads nothing. A screen with more locations is on as long as one of its locations is open; a location without opening hours is always on. Under **Organisatie** you set the times for screens for all locations. A kiosk with staff cards does not take part, so checking in and out always works.

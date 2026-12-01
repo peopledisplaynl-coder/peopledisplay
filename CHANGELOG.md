@@ -2,6 +2,14 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.15.0 — 2026-11-30
+
+- Nieuw: een gekoppeld scherm bewaart posters, foto's, het logo en geüploade video's in de browser. Valt het internet weg, dan blijven die gewoon in beeld; YouTube en Vimeo worden zolang overgeslagen
+- Nieuw: een gekoppeld scherm dat zonder internet opnieuw opstart, toont de laatst bekende inhoud in plaats van een foutmelding van de browser
+- Verbeterd: zonder verbinding probeert een scherm het elke minuut opnieuw, zodat het snel weer bijgewerkt is; en het herlaadt zichzelf nooit meer tijdens een storing
+- Opgelost: de app ruimde oude bestanden in de browser (service worker) niet op door een fout in de code
+- Nieuw in de beheerdershandleiding: welke speler kies je (Raspberry Pi, Fire TV, Android-tv-box, Windows, smart-tv) en hoe stel je hem in
+
 ## v2.14.0 — 2026-11-30
 
 - Nieuw: afspeellijsten (tabblad Afspeellijsten). Zet berichten, posters en video's in een lijst zoals Kantine of Wachtkamer, in je eigen volgorde, en kies bij Schermen welk scherm welke lijst toont. Schermen zonder lijst tonen zoals altijd alles van hun locaties

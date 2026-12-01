@@ -1,12 +1,23 @@
 {
-    "version": "2.14.0",
+    "version": "2.15.0",
     "critical": false,
-    "message": "Nieuw op het infoscherm: afspeellijsten per scherm, QR-codes op dia's en openingstijden met een rustig klokbeeld daarbuiten.",
+    "message": "Infoschermen blijven nu doordraaien met posters en foto's als het internet wegvalt, ook na een herstart. Nieuw in de beheerdershandleiding: welke speler je kiest en hoe je hem instelt.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-11-30",
     "changelog": [
+        {
+            "version": "2.15.0",
+            "date": "2026-11-30",
+            "changes": [
+                "Nieuw: een gekoppeld scherm bewaart posters, foto's, het logo en geüploade video's in de browser. Valt het internet weg, dan blijven die gewoon in beeld; YouTube en Vimeo worden zolang overgeslagen",
+                "Nieuw: een gekoppeld scherm dat zonder internet opnieuw opstart, toont de laatst bekende inhoud in plaats van een foutmelding van de browser",
+                "Verbeterd: zonder verbinding probeert een scherm het elke minuut opnieuw, zodat het snel weer bijgewerkt is; en het herlaadt zichzelf nooit meer tijdens een storing",
+                "Opgelost: de app ruimde oude bestanden in de browser (service worker) niet op door een fout in de code",
+                "Nieuw in de beheerdershandleiding: welke speler kies je (Raspberry Pi, Fire TV, Android-tv-box, Windows, smart-tv) en hoe stel je hem in"
+            ]
+        },
         {
             "version": "2.14.0",
             "date": "2026-11-30",
@@ -26,7 +37,7 @@
                 "Nieuw: video via een link van YouTube of Vimeo, of een korte eigen video (MP4 of WEBM, maximaal 50 MB). Video's spelen altijd zonder geluid; een eigen video speelt tot het einde. Langere video's: gebruik YouTube of Vimeo",
                 "Nieuw: planning per bericht, poster of video: op welke dagen en tussen welke tijden het te zien is (bijv. het lunchmenu ma-vr 11:00-14:00). Het scherm houdt de planning zelf bij",
                 "Nieuw: knop 👁️ bij elk bericht: bekijk alleen dat bericht op een voorbeeldscherm, ook buiten de periode en planning",
-                "Gewijzigd: geüploade video's staan in uploads/media en zitten niet in de back-up; ze tellen mee voor de opslag van de locatie en staan bij Media"
+                "Gewijzigd: geüploade video's staan in uploads\/media en zitten niet in de back-up; ze tellen mee voor de opslag van de locatie en staan bij Media"
             ]
         },
         {
@@ -38,7 +49,7 @@
                 "Nieuw: ongebruikte bestanden opruimen, altijd met een lijst om te bevestigen. Een bestand dat nog gebruikt wordt, kan niet worden verwijderd",
                 "Verbeterd: afbeeldingen voor het infoscherm worden bij het uploaden verkleind (maximaal 1920 pixels), logo's en profielfoto's ook; uploads tot 15 MB",
                 "Verbeterd: een vervangen profielfoto, medewerkersfoto of logo wordt meteen verwijderd als niets anders hem gebruikt",
-                "Beveiliging: profielfoto's worden op inhoud gecontroleerd, een foto-adres moet met https:// beginnen, en twee oude profielfoto-API's die bestanden konden verwijderen zijn weggehaald",
+                "Beveiliging: profielfoto's worden op inhoud gecontroleerd, een foto-adres moet met https:\/\/ beginnen, en twee oude profielfoto-API's die bestanden konden verwijderen zijn weggehaald",
                 "Opgelost: bij het hernoemen van een locatie volgen ook de huisstijl van die locatie en de gekoppelde schermen de nieuwe naam"
             ]
         },
@@ -46,7 +57,7 @@
             "version": "2.11.0",
             "date": "2026-11-28",
             "changes": [
-                "Nieuw: een tv, mediaspeler of tablet koppelen zonder gebruikersaccount. Open op het scherm /scherm.php, er verschijnt een code; vul die in bij Infoscherm > Schermen, geef het scherm een naam en kies de locaties. Het scherm blijft gekoppeld, ook na een herstart",
+                "Nieuw: een tv, mediaspeler of tablet koppelen zonder gebruikersaccount. Open op het scherm \/scherm.php, er verschijnt een code; vul die in bij Infoscherm > Schermen, geef het scherm een naam en kies de locaties. Het scherm blijft gekoppeld, ook na een herstart",
                 "Nieuw: bij Infoscherm > Schermen een lijst met gekoppelde schermen: online of offline, laatst gezien, soort speler, huisstijl, jarig en BHV per scherm, voorbeeld, bewerken en ontkoppelen",
                 "Nieuw: de uitvoering Alleen infoscherm, voor bijvoorbeeld een praktijk, winkel of restaurant. Te kiezen bij de installatie of door de SuperAdmin bij Systeemconfiguratie. Het aanmeldscherm, medewerkers, bezoekers, badges en BHV verdwijnen dan uit de menu's; er wordt niets verwijderd",
                 "Ongewijzigd: bestaande installaties blijven de volledige uitvoering en bestaande schermaccounts werken zoals voorheen"
@@ -530,4 +541,4 @@
         }
     ],
     "delta_download_url": ""
-}
+}

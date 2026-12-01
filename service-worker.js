@@ -14,7 +14,7 @@
  * ═══════════════════════════════════════════════════════════════════
  */
 
-const CACHE_VERSION = 'peopledisplay-v2.0.4'; // 🔧 FIXED: app.js/style.css network-first
+const CACHE_VERSION = 'peopledisplay-v2.15.0'; // 2.15.0: offline copy of a paired screen's page
 const CACHE_NAME = CACHE_VERSION;
 
 // Alleen ECHT statische assets cachen — iconen en manifest
@@ -76,7 +76,7 @@ self.addEventListener('activate', (event) => {
             .then((cacheNames) => {
                 return Promise.all(
                     cacheNames.map((cacheName) => {
-                        if (cacheName !== CACHE_NAME && cacheName !== API_CACHE) {
+                        if (![CACHE_NAME, SCREEN_PAGE_CACHE, 'pd-infoscreen-media'].includes(cacheName)) {
                             console.log('[ServiceWorker] Removing old cache:', cacheName);
                             return caches.delete(cacheName);
                         }
@@ -102,6 +102,13 @@ self.addEventListener('fetch', (event) => {
 
     // Skip POST requests
     if (request.method !== 'GET') {
+        return;
+    }
+
+    // 2.15.0: a paired screen (scherm.php -> infoscherm.php) that restarts without internet
+    // gets the last copy of its infoscreen page. The page then shows its cached data and media.
+    if (request.mode === 'navigate' && /\/(info)?scherm\.php$/.test(url.pathname)) {
+        event.respondWith(screenPage(request, url));
         return;
     }
 
@@ -147,6 +154,25 @@ self.addEventListener('fetch', (event) => {
         })
     );
 });
+
+const SCREEN_PAGE_CACHE = 'pd-screen-page';
+
+async function screenPage(request, url) {
+    const key = new URL('infoscherm.php', self.registration.scope).href;
+    try {
+        const response = await fetch(request);
+        // Only the page of a paired screen (marked by the server), never one with a login
+        if (url.pathname.endsWith('/infoscherm.php') && !url.search && response.ok
+            && response.headers.get('X-PD-Screen-Page') === '1') {
+            const cache = await caches.open(SCREEN_PAGE_CACHE);
+            await cache.put(key, response.clone());
+        }
+        return response;
+    } catch (e) {
+        const cached = await caches.match(key, { cacheName: SCREEN_PAGE_CACHE });
+        return cached || caches.match('/offline.html');
+    }
+}
 
 // Background sync - queue check-ins when offline
 self.addEventListener('sync', (event) => {

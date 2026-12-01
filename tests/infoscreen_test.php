@@ -565,5 +565,15 @@ check(pd_infoscreen_hours_open($hb, $mon->setTime(13, 0)), 'hours: open again at
 check(!pd_infoscreen_hours_open($hb, $mon->setTime(17, 0)), 'hours: closed at closing time');
 check(pd_infoscreen_hours_open(null, $mon), 'hours: no hours = always on');
 
+// ── Offline screens (2.15.0) ─────────────────────────────────────────────
+$page = (string)file_get_contents(__DIR__ . '/../infoscherm.php');
+$sw = (string)file_get_contents(__DIR__ . '/../service-worker.js');
+check(str_contains($page, "MEDIA_CACHE = 'pd-infoscreen-media'"), 'offline: the screen keeps its media in Cache Storage');
+check(str_contains($page, 'pendingReload && online'), 'offline: no reload into a browser error page');
+check(str_contains($page, "header('X-PD-Screen-Page: 1')"), 'offline: the server marks the page of a paired screen');
+check(str_contains($sw, "get('X-PD-Screen-Page') === '1'"), 'offline: the service worker only keeps marked screen pages');
+check(str_contains($sw, "[CACHE_NAME, SCREEN_PAGE_CACHE, 'pd-infoscreen-media'].includes(cacheName)"), 'offline: activating the service worker keeps the screen caches');
+check(!str_contains($sw, 'API_CACHE'), 'offline: no undefined cache name in the service worker');
+
 echo ($failures ? "FAILED: $failures of $count checks\n" : "OK: $count infoscreen checks passed\n");
 exit($failures ? 1 : 0);
