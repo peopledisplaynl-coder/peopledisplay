@@ -2,6 +2,13 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.17.0 — 2026-12-01
+
+- Nieuw: weerbron MET Norway (Yr) voor het infoscherm, nu de standaard. Gratis, ook voor commercieel gebruik, met bronvermelding. Het scherm toont de verwachting voor het huidige uur en vijf dagen met de verwachte neerslag in millimeters
+- Verbeterd: bij Buienradar en Open-Meteo staat nu duidelijk dat ze alleen gratis zijn voor niet-commercieel gebruik, met een waarschuwing op het tabblad Weer
+- Verbeterd: Zoek plaats gebruikt voor Nederland PDOK (open data van de overheid) en daarbuiten OpenStreetMap
+- Gebruiksvoorwaarden versie 1.1 in de installer: nieuw artikel over de inhoud van het infoscherm (de organisatie is zelf verantwoordelijk voor berichten, foto's, video's en gekoppelde bronnen), en duidelijker hoe de voorwaarden zich verhouden tot de open-source Starter-uitvoering
+
 ## v2.16.0 — 2026-12-01
 
 - Nieuw: fotoreportage op het infoscherm. Zet tot 20 foto's in één reportage; ze vloeien op het scherm in elkaar over, met de titel en het fotonummer linksonder. Seconden per foto en titel aan of uit zijn in te stellen

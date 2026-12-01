@@ -1,8 +1,8 @@
 <?php
 // tests/infoscreen_test.php
 // Unit tests for the infoscreen parsers and helpers (includes/infoscreen.php):
-// RSS 2.0 / Atom / RDF feeds with images in every common place, Buienradar and
-// Open-Meteo weather, URL cleaning and the private-address guard. No database,
+// RSS 2.0 / Atom / RDF feeds with images in every common place, MET Norway,
+// Buienradar and Open-Meteo weather, URL cleaning and the private-address guard. No database,
 // no network. Run: php tests/infoscreen_test.php  (also part of npm test)
 
 declare(strict_types=1);
@@ -118,6 +118,51 @@ try {
     check(str_contains($e->getMessage(), 'Latitude'), 'open-meteo: error reason shown');
 }
 check(str_contains(pd_infoscreen_weather_url('open-meteo', 51.5667, 4.9333), 'latitude=51.5667'), 'open-meteo url');
+
+// ── MET Norway (2.17.0) ─────────────────────────────────────────────────
+$prevTz = date_default_timezone_get();
+date_default_timezone_set('Europe/Amsterdam');
+$now = strtotime('2026-11-23T10:30:00Z');
+$w = pd_infoscreen_parse_metno($fx('metno.json'), $now);
+eq($w['provider'], 'met-norway', 'met: provider');
+eq($w['current']['temp'], 7.5, 'met: temperature of the current hour');
+eq($w['current']['cat'], 'partly', 'met: partlycloudy_day → partly');
+eq($w['current']['desc'], 'Half bewolkt', 'met: Dutch text');
+eq($w['current']['is_day'], true, 'met: _day symbol');
+eq($w['current']['wind_bft'], 3, 'met: 4.2 m/s → 3 Bft');
+eq($w['current']['wind_dir'], 'ZW', 'met: 225° → ZW');
+eq($w['current']['humidity'], 86, 'met: humidity');
+check($w['current']['feels'] !== null && $w['current']['feels'] < 7.5, 'met: wind chill below the temperature');
+eq(count($w['hours']), 36, 'met: 36 hours kept');
+eq(count($w['days']), 5, 'met: five days');
+eq($w['days'][0]['date'], '2026-11-23', 'met: first day is today');
+eq($w['days'][3]['cat'], 'thunder', 'met: rainandthunder → thunder');
+eq($w['days'][0]['rain_chance'], null, 'met: no rain chance in compact');
+check(is_float($w['days'][1]['rain_mm']) || is_int($w['days'][1]['rain_mm']), 'met: rain amount per day');
+eq(pd_infoscreen_met_symbol('heavysnowshowers_night'), ['snow', 'Zware sneeuwbuien'], 'met: snow showers');
+eq(pd_infoscreen_met_symbol('lightssleetshowersandthunder_day')[0], 'thunder', 'met: typo code with thunder');
+eq(pd_infoscreen_met_symbol('lightrain'), ['drizzle', 'Lichte regen'], 'met: light rain');
+eq(pd_infoscreen_met_symbol('somethingnew')[0], 'cloudy', 'met: unknown code');
+$later = pd_infoscreen_weather_now($w, strtotime('2026-11-23T15:20:00Z'));
+eq($later['current']['temp'] !== $w['current']['temp'], true, 'met: screen shows the hour of now, not of the fetch');
+check(!isset($later['hours']) && !isset($later['current']['time']), 'met: hours not sent to the screen');
+$nextDay = pd_infoscreen_weather_now($w, strtotime('2026-11-24T09:00:00Z'));
+eq($nextDay['days'][0]['date'], '2026-11-24', 'met: past days dropped');
+$night = pd_infoscreen_parse_metno($fx('metno.json'), strtotime('2026-11-23T20:10:00Z'));
+eq($night['current']['is_day'], false, 'met: _night symbol');
+try {
+    pd_infoscreen_parse_metno('{"type":"Feature","properties":{"timeseries":[]}}');
+    check(false, 'met: empty must throw');
+} catch (RuntimeException $e) {
+    check(true, 'met empty');
+}
+$u = pd_infoscreen_weather_url('met-norway', 51.566712, 4.933349);
+check(str_starts_with($u, 'https://api.met.no/weatherapi/locationforecast/2.0/compact?') && str_contains($u, 'lat=51.5667') && str_contains($u, 'lon=4.9333'), 'met url, 4 decimals');
+check(str_contains(pd_infoscreen_fetch_interval_sql(), "'met-norway' THEN 180"), 'met: 3 hours between fetches');
+eq(array_key_first(PD_IS_WEATHER_PROVIDERS), 'met-norway', 'met: listed first (default)');
+$bwNow = pd_infoscreen_weather_now(['current' => ['temp' => 5], 'days' => []]);
+eq($bwNow['current']['temp'], 5, 'weather_now leaves data without hours alone');
+date_default_timezone_set($prevTz);
 
 // ── iCal agenda ─────────────────────────────────────────────────────────
 require __DIR__ . '/../includes/infoscreen_ical.php';

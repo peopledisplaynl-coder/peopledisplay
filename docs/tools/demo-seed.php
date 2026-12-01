@@ -303,11 +303,15 @@ foreach (pd_is_web_extract(file_get_contents($root . '/tests/fixtures/infoscreen
     $db->prepare("INSERT INTO infoscreen_items (source_id, item_key, title, summary, image_url, link, published_at) VALUES (?, ?, ?, ?, NULL, ?, ?)")
        ->execute([$webId, $it['key'], $it['title'], $it['summary'], $it['link'], $it['published']]);
 }
-$weather = pd_infoscreen_parse_buienradar(file_get_contents($root . '/tests/fixtures/infoscreen/buienradar.json'), 51.5667, 4.9333);
+// Weather (2.17.0: MET Norway): the test forecast, moved to today so the hours and days are current
+$metJson = file_get_contents($root . '/tests/fixtures/infoscreen/metno.json');
+$shiftDays = (int)floor((strtotime(date('Y-m-d') . 'T00:00:00Z') - strtotime('2026-11-23T00:00:00Z')) / 86400);
+$metJson = preg_replace_callback('/"time":"([0-9T:\-]+Z)"/', fn($m) => '"time":"' . gmdate('Y-m-d\\TH:i:s\\Z', strtotime($m[1]) + $shiftDays * 86400) . '"', $metJson);
+$weather = pd_infoscreen_parse_metno($metJson);
 $weather['fetched_at'] = date('c');
 $db->prepare("INSERT INTO infoscreen_sources (type, name, provider, latitude, longitude, active, data_json, last_fetch_at, last_ok_at, last_status)
-              VALUES ('weather', 'Voorbeeldstad', 'buienradar', 51.5667, 4.9333, 1, ?, NOW(), NOW(), ?)")
-   ->execute([json_encode($weather, JSON_UNESCAPED_UNICODE), 'OK: Weer opgehaald: 7.4°C, Licht bewolkt (meetstation Gilze-Rijen)']);
+              VALUES ('weather', 'Voorbeeldstad', 'met-norway', 51.5667, 4.9333, 1, ?, NOW(), NOW(), ?)")
+   ->execute([json_encode($weather, JSON_UNESCAPED_UNICODE), 'OK: Weer opgehaald: ' . $weather['current']['temp'] . '°C, ' . $weather['current']['desc']]);
 // Agenda (2.5.0): a published school calendar, with appointments relative to today
 $db->prepare("INSERT INTO infoscreen_sources (type, name, url, active, last_fetch_at, last_ok_at, last_status)
               VALUES ('ical', 'Schoolagenda', 'https://outlook.office365.com/owa/calendar/voorbeeld/calendar.ics', 1, NOW(), NOW(), 'OK: 5 afspraken in de komende 60 dagen, waarvan 5 deze week')")->execute();

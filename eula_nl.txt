@@ -1,46 +1,56 @@
 GEBRUIKSVOORWAARDEN PEOPLEDISPLAY
-Versie 1.0 — Maart 2026
+Versie 1.1 — December 2026
 ================================================================================
 
-Door PeopleDisplay te installeren en gebruiken, gaat u akkoord met deze
-gebruiksvoorwaarden. Lees deze voorwaarden zorgvuldig door voordat u verder gaat.
+Door PeopleDisplay te installeren en te gebruiken, gaat u akkoord met deze
+gebruiksvoorwaarden. Lees ze zorgvuldig door voordat u verder gaat.
+
+PeopleDisplay is open core. De Starter-uitvoering is open source onder de GNU
+Affero General Public License v3 (AGPL v3). Voor de betaalde uitvoeringen (zoals
+Unlimited) is een licentiesleutel nodig. Niets in deze voorwaarden beperkt de
+rechten die de AGPL v3 u geeft voor de broncode van de Starter-uitvoering.
 
 --------------------------------------------------------------------------------
 1. LICENTIEVERLENING
 --------------------------------------------------------------------------------
 
-De ontwikkelaar verleent u een niet-exclusief, niet-overdraagbaar gebruiksrecht
-voor PeopleDisplay ("de Software") uitsluitend voor uw eigen bedrijfsactiviteiten,
-voor het domein waarvoor de licentie is uitgegeven.
+Voor de betaalde uitvoeringen verleent de ontwikkelaar u een niet-exclusief,
+niet-overdraagbaar gebruiksrecht voor PeopleDisplay ("de Software"), uitsluitend
+voor uw eigen organisatie en voor het domein waarvoor de licentiesleutel is
+uitgegeven.
 
-Elke licentie is gekoppeld aan één domein. Gebruik op meerdere domeinen vereist
-afzonderlijke licenties.
+Elke licentiesleutel is gekoppeld aan één domein. Gebruik op meerdere domeinen
+vereist afzonderlijke licenties.
 
 --------------------------------------------------------------------------------
 2. INTELLECTUEEL EIGENDOM
 --------------------------------------------------------------------------------
 
-De Software, inclusief alle broncode, documentatie, grafische elementen en
+De Software, inclusief de broncode, documentatie, grafische elementen en
 bijbehorende materialen, is en blijft eigendom van de ontwikkelaar en is
 beschermd door het auteursrecht.
 
-Het is niet toegestaan om:
-- De Software geheel of gedeeltelijk te kopiëren, te wijzigen of aan te passen
-- De Software te distribueren, te verkopen of te verhuren aan derden
+Voor zover de AGPL v3 u niet uitdrukkelijk meer rechten geeft, is het niet
+toegestaan om:
+
+- De licentiecontrole te verwijderen, te omzeilen of uit te schakelen
+- Een licentiesleutel te delen, door te verkopen of op een ander domein te
+  gebruiken
 - Auteursrechtelijke vermeldingen te verwijderen of te wijzigen
-- De Software te reverse-engineeren of te decompileren
+- De betaalde uitvoeringen te distribueren, te verkopen of te verhuren aan
+  derden
 
 --------------------------------------------------------------------------------
 3. GEEN GARANTIE
 --------------------------------------------------------------------------------
 
 DE SOFTWARE WORDT GELEVERD "AS-IS", ZONDER ENIGE GARANTIE VAN WELKE AARD DAN
-OOK, EXPLICIET OF IMPLICIET. DE ONTWIKKELAAR GEEFT GEEN GARANTIE DAT:
+OOK, UITDRUKKELIJK OF STILZWIJGEND. DE ONTWIKKELAAR GEEFT GEEN GARANTIE DAT:
 
 - De Software foutloos of ononderbroken zal werken
 - De Software geschikt is voor een bepaald doel
 - Defecten in de Software zullen worden hersteld
-- De Software vrij is van virussen of andere schadelijke componenten
+- De Software vrij is van virussen of andere schadelijke onderdelen
 
 HET GEBRUIK VAN DE SOFTWARE GESCHIEDT VOLLEDIG OP EIGEN RISICO.
 
@@ -48,57 +58,104 @@ HET GEBRUIK VAN DE SOFTWARE GESCHIEDT VOLLEDIG OP EIGEN RISICO.
 4. BEPERKING VAN AANSPRAKELIJKHEID
 --------------------------------------------------------------------------------
 
-Voor zover maximaal toegestaan door toepasselijk recht, is de ontwikkelaar in
-geen geval aansprakelijk voor enige directe, indirecte, incidentele, bijzondere
-of gevolgschade voortvloeiend uit het gebruik of de onmogelijkheid tot gebruik
-van de Software, inclusief maar niet beperkt tot:
+Voor zover maximaal toegestaan door het toepasselijke recht, is de ontwikkelaar
+niet aansprakelijk voor directe, indirecte, incidentele, bijzondere of
+gevolgschade die voortvloeit uit het gebruik of de onmogelijkheid tot gebruik
+van de Software, waaronder:
 
 - Verlies van gegevens of bedrijfsinformatie
 - Bedrijfsonderbreking of productiviteitsverlies
 - Winstderving of omzetverlies
 - Schade als gevolg van beveiligingsincidenten
+- Schade door inhoud die op een infoscherm wordt getoond (zie artikel 6)
+
+Is de ontwikkelaar toch aansprakelijk, dan is die aansprakelijkheid beperkt tot
+het bedrag dat u in de twaalf maanden vóór de schadeveroorzakende gebeurtenis
+voor de licentie hebt betaald. Deze beperkingen gelden niet bij opzet of bewuste
+roekeloosheid van de ontwikkelaar.
 
 --------------------------------------------------------------------------------
-5. GEGEVENSVERWERKING EN AVG/GDPR
+5. GEGEVENSVERWERKING EN AVG
 --------------------------------------------------------------------------------
 
 U bent zelf verantwoordelijk voor de naleving van de Algemene Verordening
-Gegevensbescherming (AVG/GDPR) en andere toepasselijke privacywetgeving bij het
-gebruik van de Software voor de verwerking van persoonsgegevens.
+Gegevensbescherming (AVG) en andere toepasselijke privacywetgeving bij het
+gebruik van de Software voor de verwerking van persoonsgegevens. Dit omvat onder
+meer:
 
-Dit omvat onder meer:
-- Het informeren van medewerkers en bezoekers over de gegevensverwerking
+- Het informeren van medewerkers, bezoekers en ouders over de gegevensverwerking
+- Een grondslag voor het tonen van persoonsgegevens op schermen, zoals namen,
+  aanwezigheid, verjaardagen, BHV-gegevens en foto's
 - Het bijhouden van een verwerkingsregister
 - Het bieden van inzage-, correctie- en verwijderingsrechten
-- Het treffen van passende technische en organisatorische beveiligingsmaatregelen
+- Het treffen van passende technische en organisatorische
+  beveiligingsmaatregelen
 
-De ontwikkelaar is geen verwerker van uw persoonsgegevens.
+U installeert de Software op uw eigen hosting; de ontwikkelaar heeft geen
+toegang tot uw gegevens en is geen verwerker van uw persoonsgegevens. Host de
+ontwikkelaar de Software voor u, dan sluit u daarover een aparte
+verwerkersovereenkomst.
 
 --------------------------------------------------------------------------------
-6. BACK-UPS EN GEGEVENSBEVEILIGING
+6. INHOUD VAN HET INFOSCHERM EN EXTERNE BRONNEN
+--------------------------------------------------------------------------------
+
+Met de Software kunt u zelf inhoud op schermen tonen: berichten, afbeeldingen,
+posters, video's, fotoreportages, presentaties, nieuws uit feeds en websites,
+agenda's en weergegevens ("Inhoud"). De ontwikkelaar levert alleen de technische
+middelen. De ontwikkelaar kiest, controleert, bewaart en beheert uw Inhoud niet
+en is daar niet verantwoordelijk of aansprakelijk voor.
+
+U bent er zelf volledig verantwoordelijk voor dat:
+
+- U de rechten hebt op alle Inhoud die u toont, zoals het auteursrecht op
+  teksten, foto's, video's en muziek
+- Personen die herkenbaar in beeld zijn toestemming hebben gegeven, en bij
+  kinderen hun ouders of verzorgers
+- U de voorwaarden naleeft van de externe bronnen die u koppelt, zoals
+  nieuwsfeeds, websites, YouTube, Vimeo, Google Slides en weerdiensten. Sommige
+  bronnen zijn alleen gratis voor persoonlijk of niet-commercieel gebruik, of
+  vragen altijd een bronvermelding
+- Uw Inhoud niet onrechtmatig, misleidend, beledigend of ongepast is voor de
+  plek waar het scherm hangt
+
+De ontwikkelaar staat niet in voor de juistheid, volledigheid, actualiteit of
+beschikbaarheid van inhoud uit externe bronnen, zoals nieuwsberichten, agenda's
+en weersverwachtingen. Externe bronnen kunnen hun voorwaarden wijzigen of zonder
+aankondiging stoppen. Dat de Software een bron ondersteunt of als standaard
+voorstelt, betekent niet dat het gebruik ervan in uw situatie is toegestaan.
+
+U vrijwaart de ontwikkelaar voor alle aanspraken van derden die verband houden
+met de Inhoud die u via de Software toont, waaronder aanspraken wegens inbreuk
+op auteursrecht, portretrecht of privacy.
+
+--------------------------------------------------------------------------------
+7. BACK-UPS EN GEGEVENSBEVEILIGING
 --------------------------------------------------------------------------------
 
 U bent zelf verantwoordelijk voor het regelmatig maken van back-ups van uw
-gegevens. De ontwikkelaar is niet aansprakelijk voor gegevensverlies als gevolg
-van technische storingen, menselijke fouten of andere oorzaken.
+gegevens en uw geüploade bestanden. De ontwikkelaar is niet aansprakelijk voor
+gegevensverlies als gevolg van technische storingen, menselijke fouten of andere
+oorzaken.
 
 Aanbevolen wordt om minimaal dagelijks een back-up te maken van uw database.
 
 --------------------------------------------------------------------------------
-7. UPDATES EN ONDERHOUD
+8. UPDATES EN ONDERHOUD
 --------------------------------------------------------------------------------
 
-Updates van de Software worden naar beste vermogen geleverd maar zijn niet
+Updates van de Software worden naar beste vermogen geleverd, maar zijn niet
 gegarandeerd. De ontwikkelaar behoudt het recht om:
 
-- De Software bij te werken, te wijzigen of functies toe te voegen of te verwijderen
+- De Software bij te werken, te wijzigen of functies toe te voegen of te
+  verwijderen
 - De ondersteuning voor oudere versies te staken
 - De verdere ontwikkeling of distributie van de Software te staken
 
 U bent zelf verantwoordelijk voor het tijdig installeren van updates.
 
 --------------------------------------------------------------------------------
-8. SUPPORT EN TECHNISCHE ONDERSTEUNING
+9. SUPPORT EN TECHNISCHE ONDERSTEUNING
 --------------------------------------------------------------------------------
 
 Support wordt vrijwillig geleverd via support@peopledisplay.nl, zonder garantie
@@ -107,32 +164,34 @@ op reactietijd, volledigheid of oplossing van het gemelde probleem.
 Commerciële supportovereenkomsten zijn beschikbaar op aanvraag.
 
 --------------------------------------------------------------------------------
-9. LICENTIE-INTREKKING
+10. INTREKKING VAN DE LICENTIE
 --------------------------------------------------------------------------------
 
-De ontwikkelaar behoudt het recht de licentie met onmiddellijke ingang in te
-trekken indien:
+De ontwikkelaar behoudt het recht een licentiesleutel met onmiddellijke ingang
+in te trekken indien:
 
 - U deze gebruiksvoorwaarden schendt
 - U de Software gebruikt voor onwettige doeleinden
-- U de Software doorverkoopt, distribueert of sublicenseert zonder toestemming
+- U een licentiesleutel doorverkoopt, deelt of sublicentieert zonder toestemming
 - De licentiebetaling niet tijdig wordt voldaan
 
-Na intrekking bent u verplicht het gebruik van de Software onmiddellijk te staken.
+Na intrekking bent u verplicht het gebruik van de betaalde uitvoering
+onmiddellijk te staken. Uw rechten onder de AGPL v3 voor de Starter-uitvoering
+blijven bestaan.
 
 --------------------------------------------------------------------------------
-10. TOEPASSELIJK RECHT EN GESCHILLEN
+11. TOEPASSELIJK RECHT EN GESCHILLEN
 --------------------------------------------------------------------------------
 
-Op deze overeenkomst is Nederlands recht van toepassing. Geschillen worden
-bij uitsluiting voorgelegd aan de bevoegde rechtbank in Nederland.
+Op deze overeenkomst is Nederlands recht van toepassing. Geschillen worden bij
+uitsluiting voorgelegd aan de bevoegde rechter in Nederland.
 
 --------------------------------------------------------------------------------
-11. WIJZIGINGEN IN GEBRUIKSVOORWAARDEN
+12. WIJZIGINGEN IN DE GEBRUIKSVOORWAARDEN
 --------------------------------------------------------------------------------
 
 De ontwikkelaar behoudt het recht deze gebruiksvoorwaarden te wijzigen. Bij
-significante wijzigingen wordt u via de software of per e-mail geïnformeerd.
+belangrijke wijzigingen wordt u via de Software of per e-mail geïnformeerd.
 Voortgezet gebruik van de Software na kennisgeving van wijzigingen geldt als
 aanvaarding van de gewijzigde voorwaarden.
 
@@ -141,11 +200,13 @@ ACCEPTATIE
 --------------------------------------------------------------------------------
 
 Door op "Akkoord & Verder" te klikken, bevestigt u dat u:
-- Deze gebruiksvoorwaarden volledig heeft gelezen en begrepen
+
+- Deze gebruiksvoorwaarden volledig hebt gelezen en begrepen
 - Akkoord gaat met alle hierin opgenomen bepalingen
 - Bevoegd bent deze overeenkomst namens uw organisatie aan te gaan
 
-Datum van acceptatie wordt automatisch vastgelegd bij installatie.
+De datum van acceptatie en de versie van deze voorwaarden worden automatisch
+vastgelegd bij de installatie.
 
 Voor vragen over deze voorwaarden: support@peopledisplay.nl
 Website: https://peopledisplay.nl

@@ -365,14 +365,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $showImages = 0;
                     $attribution = mb_substr(trim((string)($_POST['attribution'] ?? '')), 0, 200) ?: null;
                 } else {
-                    $provider = isset(PD_IS_WEATHER_PROVIDERS[$_POST['provider'] ?? '']) ? $_POST['provider'] : 'buienradar';
+                    $provider = isset(PD_IS_WEATHER_PROVIDERS[$_POST['provider'] ?? '']) ? $_POST['provider'] : 'met-norway';
                     $lat = str_replace(',', '.', trim((string)($_POST['latitude'] ?? '')));
                     $lon = str_replace(',', '.', trim((string)($_POST['longitude'] ?? '')));
                     if (!is_numeric($lat) || !is_numeric($lon) || abs((float)$lat) > 90 || abs((float)$lon) > 180) {
                         pd_is_redirect($tabFor, 'Vul een geldige breedte- en lengtegraad in (gebruik "Zoek plaats").', false, $editQs);
                     }
                     if ($provider === 'buienradar' && ((float)$lat < 50 || (float)$lat > 54 || (float)$lon < 2.5 || (float)$lon > 7.5)) {
-                        pd_is_redirect($tabFor, 'Buienradar heeft alleen meetstations in Nederland. Kies Open-Meteo voor een plaats daarbuiten.', false, $editQs);
+                        pd_is_redirect($tabFor, 'Buienradar heeft alleen meetstations in Nederland. Kies MET Norway voor een plaats daarbuiten.', false, $editQs);
                     }
                 }
                 $active = !empty($_POST['active']) ? 1 : 0;
@@ -1528,10 +1528,11 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
 <?php elseif ($tab === 'weer'): ?>
     <div class="info">
         Voeg één plaats toe voor alle schermen, of per locatie een eigen plaats. Een scherm toont het weer van de plaats die bij zijn locatie hoort,
-        en anders die voor “Alle locaties”. Het weer wordt elke <?= PD_IS_FETCH_MINUTES ?> minuten bijgewerkt; de bron staat altijd op het scherm.
+        en anders die voor “Alle locaties”. Het weer wordt elke <?= PD_IS_FETCH_MINUTES ?> minuten bijgewerkt (MET Norway: elke 3 uur, zoals hun voorwaarden vragen;
+        het scherm toont wel steeds de verwachting voor het huidige uur). De bron staat altijd op het scherm.
     </div>
 
-    <?php if ($showForm): $s = $editSource ?? ['id' => 0, 'name' => '', 'provider' => 'buienradar', 'latitude' => '', 'longitude' => '', 'locations' => null, 'active' => 1]; ?>
+    <?php if ($showForm): $s = $editSource ?? ['id' => 0, 'name' => '', 'provider' => 'met-norway', 'latitude' => '', 'longitude' => '', 'locations' => null, 'active' => 1]; ?>
     <div class="panel">
         <h2><?= $s['id'] ? '✏️ Weerplaats bewerken' : '➕ Weerplaats toevoegen' ?></h2>
         <form method="post">
@@ -1548,7 +1549,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                         <button type="button" class="btn btn-light" id="geo-btn">🔍 Zoek plaats</button>
                     </div>
                     <div class="geo-results" id="geo-results"></div>
-                    <div class="help">“Zoek plaats” vult de coördinaten in (via de gratis plaatsenzoeker van Open-Meteo, vanuit uw browser).</div>
+                    <div class="help">“Zoek plaats” vult de coördinaten in, vanuit uw browser: plaatsen in Nederland via PDOK (open data van de overheid), daarbuiten via OpenStreetMap.</div>
                 </div>
                 <div>
                     <label class="f" for="latitude">Breedtegraad</label>
@@ -1566,7 +1567,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                             <span><strong><?= $h($p['label']) ?></strong><span class="muted"><?= $h($p['terms']) ?> <a href="<?= $h($p['terms_url']) ?>" target="_blank" rel="noopener">Voorwaarden</a></span></span>
                         </label>
                     <?php endforeach; ?>
-                    <div class="help">Buienradar: actuele metingen van het dichtstbijzijnde KNMI-meetstation, 5-daagse verwachting en het weerbericht (alleen Nederland). Open-Meteo: werkt voor elke plaats, zonder weerbericht.</div>
+                    <div class="help">MET Norway: verwachting per uur en 5 dagen voor elke plaats, ook bij commercieel gebruik toegestaan. Buienradar: actuele metingen van het dichtstbijzijnde KNMI-meetstation en het weerbericht (alleen Nederland). Open-Meteo: elke plaats, zonder weerbericht. Gebruikt uw organisatie PeopleDisplay zakelijk, kies dan MET Norway: Buienradar en Open-Meteo zijn gratis alleen voor niet-commercieel gebruik.</div>
                 </div>
                 <div>
                     <label class="f">Locaties</label>
@@ -1590,17 +1591,27 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
             if (name.length < 2) return;
             out.innerHTML = '<span class="muted">Zoeken…</span>';
             try {
-                const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=nl&format=json&name=' + encodeURIComponent(name));
+                // The Netherlands: PDOK Locatieserver (open government data); elsewhere OpenStreetMap Nominatim
+                let places = [];
+                const r = await fetch('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=6&fq=type:woonplaats&fl=weergavenaam,woonplaatsnaam,centroide_ll&q=' + encodeURIComponent(name));
                 const d = await r.json();
+                ((d.response && d.response.docs) || []).forEach((p) => {
+                    const m = /POINT\(([-0-9.]+) ([-0-9.]+)\)/.exec(p.centroide_ll || '');
+                    if (m) places.push({ name: p.woonplaatsnaam || p.weergavenaam, label: p.weergavenaam, lat: +m[2], lon: +m[1] });
+                });
+                if (!places.length) {
+                    const r2 = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=nl&q=' + encodeURIComponent(name));
+                    (await r2.json()).forEach((p) => places.push({ name: p.name || name, label: p.display_name, lat: +p.lat, lon: +p.lon }));
+                }
                 out.innerHTML = '';
-                (d.results || []).forEach((p) => {
+                places.forEach((p) => {
                     const b = document.createElement('button');
                     b.type = 'button';
-                    b.textContent = [p.name, p.admin2, p.admin1, p.country].filter(Boolean).join(', ');
+                    b.textContent = p.label;
                     b.onclick = () => {
                         q.value = p.name;
-                        document.getElementById('latitude').value = p.latitude.toFixed(4);
-                        document.getElementById('longitude').value = p.longitude.toFixed(4);
+                        document.getElementById('latitude').value = p.lat.toFixed(4);
+                        document.getElementById('longitude').value = p.lon.toFixed(4);
                         out.innerHTML = '';
                     };
                     out.appendChild(b);
@@ -1616,6 +1627,12 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
     </script>
     <?php endif; ?>
 
+    <?php if (array_filter($weatherSources, fn($ws) => $ws['provider'] !== 'met-norway')): ?>
+    <div class="info" style="border-color:#f59e0b;background:#fffbeb">
+        ⚠️ <strong>Buienradar en Open-Meteo zijn alleen gratis voor niet-commercieel gebruik.</strong> Gebruikt uw organisatie het infoscherm zakelijk,
+        kies dan bij <em>Bewerken</em> de weerbron <strong>MET Norway</strong>: die mag ook commercieel gebruikt worden, met bronvermelding.
+    </div>
+    <?php endif; ?>
     <div class="toolbar">
         <div class="muted"><?= count($weatherSources) ?> weerplaats(en)</div>
         <?php if (!$showForm && ($scope['all'] || $pickable)): ?><a class="btn btn-primary" href="?tab=weer&amp;new=1">➕ Weerplaats toevoegen</a><?php endif; ?>
@@ -1630,9 +1647,10 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
             <tr>
                 <td><strong><?= $h($s['name']) ?></strong> <?php if (!(int)$s['active']): ?><span class="pill off">Uit</span><?php endif; ?>
                     <div class="muted"><?= $h($s['latitude']) ?>, <?= $h($s['longitude']) ?></div></td>
-                <td><?= $h(PD_IS_WEATHER_PROVIDERS[$s['provider']]['label'] ?? $s['provider']) ?></td>
+                <td><?= $h(PD_IS_WEATHER_PROVIDERS[$s['provider']]['label'] ?? $s['provider']) ?>
+                    <?php if ($s['provider'] !== 'met-norway'): ?><div class="muted" title="Gratis alleen voor niet-commercieel gebruik">⚠️ Alleen niet-commercieel</div><?php endif; ?></td>
                 <td class="hide-sm"><?= $h(pd_infoscreen_locs_label($s['_locs'])) ?> <?= $shownOn($s['_locs']) ?></td>
-                <td class="wx-now"><?php if (is_array($wx) && isset($wx['current'])): ?><?= $h(round($wx['current']['temp'])) ?>°C, <?= $h($wx['current']['desc']) ?><?php if (!empty($wx['station'])): ?><div class="muted">Meetstation <?= $h($wx['station']) ?></div><?php endif; ?><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+                <td class="wx-now"><?php if (is_array($wx) && isset($wx['current'])): $wx = pd_infoscreen_weather_now($wx); ?> ?><?= $h(round($wx['current']['temp'])) ?>°C, <?= $h($wx['current']['desc']) ?><?php if (!empty($wx['station'])): ?><div class="muted">Meetstation <?= $h($wx['station']) ?></div><?php endif; ?><?php else: ?><span class="muted">—</span><?php endif; ?></td>
                 <td><?php if ($s['last_status']): ?><span class="pill <?= $ok ? 'ok' : 'err' ?>"><?= $ok ? 'OK' : 'Fout' ?></span><?php endif; ?>
                     <span class="muted"><?= $h(pd_is_ago($s['last_fetch_at'])) ?></span>
                     <?php if (!$ok && $s['last_status']): ?><div class="muted" style="color:#991b1b"><?= $h(preg_replace('/^Fout: /', '', $s['last_status'])) ?></div><?php endif; ?></td>

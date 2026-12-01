@@ -1,40 +1,46 @@
 TERMS AND CONDITIONS — PEOPLEDISPLAY
-Version 1.0 — March 2026
+Version 1.1 — December 2026
 ================================================================================
 
 By installing and using PeopleDisplay, you agree to these Terms and Conditions.
-Please read carefully before proceeding.
+Please read them carefully before proceeding.
+
+PeopleDisplay is open core. The Starter edition is open source under the GNU
+Affero General Public License v3 (AGPL v3). The paid editions (such as
+Unlimited) require a licence key. Nothing in these terms limits the rights the
+AGPL v3 gives you for the source code of the Starter edition.
 
 --------------------------------------------------------------------------------
-1. LICENSE GRANT
+1. LICENCE GRANT
 --------------------------------------------------------------------------------
 
-The developer grants you a non-exclusive, non-transferable right to use
-PeopleDisplay ("the Software") solely for your own business operations, for
-the domain for which the license was issued.
+For the paid editions, the developer grants you a non-exclusive, non-
+transferable right to use PeopleDisplay ("the Software"), solely for your own
+organisation and for the domain for which the licence key was issued.
 
-Each license is bound to a single domain. Use on multiple domains requires
-separate licenses.
+Each licence key is bound to a single domain. Use on multiple domains requires
+separate licences.
 
 --------------------------------------------------------------------------------
 2. INTELLECTUAL PROPERTY
 --------------------------------------------------------------------------------
 
-The Software, including all source code, documentation, graphic elements and
+The Software, including the source code, documentation, graphic elements and
 associated materials, is and remains the property of the developer and is
 protected by copyright law.
 
-You may not:
-- Copy, modify, or adapt the Software in whole or in part
-- Distribute, sell, or rent the Software to third parties
+Unless the AGPL v3 expressly gives you more rights, you may not:
+
+- Remove, bypass or disable the licence check
+- Share or resell a licence key, or use it on another domain
 - Remove or alter copyright notices
-- Reverse-engineer or decompile the Software
+- Distribute, sell or rent the paid editions to third parties
 
 --------------------------------------------------------------------------------
 3. NO WARRANTY
 --------------------------------------------------------------------------------
 
-THE SOFTWARE IS PROVIDED "AS-IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED. THE DEVELOPER DOES NOT WARRANT THAT:
 
 - The Software will operate error-free or without interruption
@@ -48,89 +54,133 @@ USE OF THE SOFTWARE IS ENTIRELY AT YOUR OWN RISK.
 4. LIMITATION OF LIABILITY
 --------------------------------------------------------------------------------
 
-To the maximum extent permitted by applicable law, the developer shall not be
-liable for any direct, indirect, incidental, special, or consequential damages
-arising from the use or inability to use the Software, including but not limited to:
+To the maximum extent permitted by applicable law, the developer is not liable
+for any direct, indirect, incidental, special or consequential damages arising
+from the use of or inability to use the Software, including:
 
 - Loss of data or business information
 - Business interruption or loss of productivity
 - Loss of profits or revenue
 - Damage resulting from security incidents
+- Damage caused by content shown on an infoscreen (see section 6)
+
+If the developer is nevertheless liable, that liability is limited to the amount
+you paid for the licence in the twelve months before the event that caused the
+damage. These limitations do not apply in the case of intent or deliberate
+recklessness on the part of the developer.
 
 --------------------------------------------------------------------------------
 5. DATA PROCESSING AND GDPR
 --------------------------------------------------------------------------------
 
 You are solely responsible for compliance with the General Data Protection
-Regulation (GDPR) and other applicable privacy laws when using the Software
-to process personal data.
+Regulation (GDPR) and other applicable privacy laws when using the Software to
+process personal data. This includes:
 
-This includes, but is not limited to:
-- Informing employees and visitors about data processing activities
+- Informing employees, visitors and parents about the data processing
+- A legal basis for showing personal data on screens, such as names, attendance,
+  birthdays, emergency response (BHV) details and photos
 - Maintaining a record of processing activities
-- Providing rights of access, correction, and erasure
-- Implementing appropriate technical and organizational security measures
+- Providing rights of access, correction and erasure
+- Implementing appropriate technical and organisational security measures
 
-The developer is not a processor of your personal data.
-
---------------------------------------------------------------------------------
-6. BACKUPS AND DATA SECURITY
---------------------------------------------------------------------------------
-
-You are solely responsible for regularly backing up your data. The developer
-is not liable for data loss resulting from technical failures, human error,
-or any other cause.
-
-It is recommended to perform at least daily database backups.
+You install the Software on your own hosting; the developer has no access to
+your data and is not a processor of your personal data. If the developer hosts
+the Software for you, a separate data processing agreement applies.
 
 --------------------------------------------------------------------------------
-7. UPDATES AND MAINTENANCE
+6. INFOSCREEN CONTENT AND EXTERNAL SOURCES
+--------------------------------------------------------------------------------
+
+The Software lets you show your own content on screens: messages, images,
+posters, videos, photo reports, presentations, news from feeds and websites,
+calendars and weather data ("Content"). The developer only provides the
+technical means. The developer does not select, check, store or manage your
+Content and is not responsible or liable for it.
+
+You are solely responsible for making sure that:
+
+- You hold the rights to all Content you show, such as the copyright in texts,
+  photos, videos and music
+- People who can be recognised on screen have given their consent, and for
+  children their parents or guardians
+- You comply with the terms of the external sources you connect, such as news
+  feeds, websites, YouTube, Vimeo, Google Slides and weather services. Some
+  sources are only free for personal or non-commercial use, or always require
+  attribution
+- Your Content is not unlawful, misleading, offensive or inappropriate for the
+  place where the screen is shown
+
+The developer does not guarantee the accuracy, completeness, timeliness or
+availability of content from external sources, such as news items, calendars and
+weather forecasts. External sources may change their terms or stop without
+notice. The fact that the Software supports a source or suggests it as the
+default does not mean that using it is permitted in your situation.
+
+You indemnify the developer against all third-party claims related to the
+Content you show through the Software, including claims for infringement of
+copyright, portrait rights or privacy.
+
+--------------------------------------------------------------------------------
+7. BACKUPS AND DATA SECURITY
+--------------------------------------------------------------------------------
+
+You are solely responsible for regularly backing up your data and your uploaded
+files. The developer is not liable for data loss resulting from technical
+failures, human error or any other cause.
+
+It is recommended to back up your database at least daily.
+
+--------------------------------------------------------------------------------
+8. UPDATES AND MAINTENANCE
 --------------------------------------------------------------------------------
 
 Updates to the Software are provided on a best-effort basis and are not
 guaranteed. The developer reserves the right to:
 
-- Update, modify, or add or remove features from the Software
+- Update or modify the Software, or add or remove features
 - Discontinue support for older versions
 - Cease further development or distribution of the Software
 
 You are responsible for installing updates in a timely manner.
 
 --------------------------------------------------------------------------------
-8. SUPPORT AND TECHNICAL ASSISTANCE
+9. SUPPORT AND TECHNICAL ASSISTANCE
 --------------------------------------------------------------------------------
 
 Support is provided voluntarily via support@peopledisplay.nl, without guarantee
-of response time, completeness, or resolution of reported issues.
+of response time, completeness or resolution of reported issues.
 
-Commercial support agreements are available upon request.
+Commercial support agreements are available on request.
 
 --------------------------------------------------------------------------------
-9. LICENSE REVOCATION
+10. LICENCE REVOCATION
 --------------------------------------------------------------------------------
 
-The developer reserves the right to revoke the license with immediate effect if:
+The developer reserves the right to revoke a licence key with immediate effect
+if:
 
 - You breach these Terms and Conditions
 - You use the Software for unlawful purposes
-- You resell, distribute, or sublicense the Software without permission
-- License payments are not made on time
+- You resell, share or sublicense a licence key without permission
+- Licence payments are not made on time
 
-Upon revocation, you are required to immediately cease all use of the Software.
+Upon revocation, you must immediately stop using the paid edition. Your rights
+under the AGPL v3 for the Starter edition remain.
 
 --------------------------------------------------------------------------------
-10. GOVERNING LAW AND DISPUTES
+11. GOVERNING LAW AND DISPUTES
 --------------------------------------------------------------------------------
 
 These Terms and Conditions are governed by Dutch law. Disputes shall be
 submitted exclusively to the competent court in the Netherlands.
 
 --------------------------------------------------------------------------------
-11. CHANGES TO TERMS AND CONDITIONS
+12. CHANGES TO THESE TERMS
 --------------------------------------------------------------------------------
 
 The developer reserves the right to modify these Terms and Conditions. For
-significant changes, you will be notified via the software or by email.
+significant changes, you will be notified via the Software or by email.
 Continued use of the Software after notification of changes constitutes
 acceptance of the revised terms.
 
@@ -139,11 +189,13 @@ ACCEPTANCE
 --------------------------------------------------------------------------------
 
 By clicking "Accept & Continue", you confirm that you:
+
 - Have read and understood these Terms and Conditions in full
 - Agree to all provisions contained herein
-- Are authorized to enter into this agreement on behalf of your organization
+- Are authorised to enter into this agreement on behalf of your organisation
 
-The date of acceptance is automatically recorded during installation.
+The date of acceptance and the version of these terms are recorded automatically
+during installation.
 
 For questions about these terms: support@peopledisplay.nl
 Website: https://peopledisplay.nl

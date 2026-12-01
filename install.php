@@ -101,7 +101,7 @@ $success = [];
 if ($postedStep === 2) {
     if (isset($_POST['eula_accepted']) && $_POST['eula_accepted'] === '1') {
         $_SESSION['pd_install']['eula_accepted'] = true;
-        $_SESSION['pd_install']['eula_version']  = '1.0';
+        $_SESSION['pd_install']['eula_version']  = '1.1';
         $step = 3;
     } else {
         $errors[] = 'U moet akkoord gaan met de gebruiksvoorwaarden om door te gaan.';
@@ -324,7 +324,7 @@ if ($postedStep === 7) {
 
             // Save EULA acceptance
             if (!empty($_SESSION['pd_install']['eula_accepted'])) {
-                $eulaVersion = $_SESSION['pd_install']['eula_version'] ?? '1.0';
+                $eulaVersion = $_SESSION['pd_install']['eula_version'] ?? '1.1';
                 $eulaStmt = $pdo->prepare("
                     UPDATE config SET
                         eula_accepted    = 1,

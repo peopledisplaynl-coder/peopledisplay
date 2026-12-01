@@ -189,10 +189,14 @@ called by the infoscreen pages so a screen works before an admin visits the dash
 fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
 
 - **Sources.** RSS 2.0, RSS 1.0/RDF and Atom (images from enclosures, Media RSS, or the first
-  `<img>` in the text); weather from Buienradar (nearest station with a temperature, 5-day
-  forecast, weather report) or Open-Meteo. Both weather sources are free for non-commercial use
-  with attribution; the screen always shows the source. News images are hot-linked, never copied.
-- **Fetching.** At most every 15 minutes per source, one run at a time (MySQL `GET_LOCK`), from
+  `<img>` in the text); weather from MET Norway (default since 2.17.0: Locationforecast 2.0
+  compact, free incl. commercial use under CC BY 4.0, identifying User-Agent with a contact
+  address, fetched at most every 3 hours; 36 hourly steps are stored and
+  `pd_infoscreen_weather_now()` picks the current hour for the screen), Buienradar (nearest
+  station with a temperature, 5-day forecast, weather report) or Open-Meteo. Buienradar and
+  Open-Meteo are free for non-commercial use only. The screen always shows the source. News
+  images are hot-linked, never copied.
+- **Fetching.** At most every 15 minutes per source (MET Norway: 3 hours), one run at a time (MySQL `GET_LOCK`), from
   `cron/cron_infoscreen.php`, `cron_endpoint.php?action=infoscreen_refresh`, or after a screen
   request (`fastcgi_finish_request()`, otherwise briefly before the answer). Outgoing requests
   only go to public addresses (no loopback/private/link-local, also after redirects), with a

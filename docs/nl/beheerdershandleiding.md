@@ -390,12 +390,13 @@ Dit werkt niet voor pagina's achter een inlog (zoals Social Schools of Parro), v
 
 ## Weer
 
-Op het tabblad **Weer** voeg je een plaats toe. Typ de naam en klik op **Zoek plaats**; de coördinaten worden dan ingevuld. Kies daarna de weerbron:
+Op het tabblad **Weer** voeg je een plaats toe. Typ de naam en klik op **Zoek plaats**; de coördinaten worden dan ingevuld (plaatsen in Nederland via PDOK, daarbuiten via OpenStreetMap). Kies daarna de weerbron:
 
+- **MET Norway (Yr)** — de standaard. De verwachting per uur en voor vijf dagen, met de verwachte neerslag in millimeters, voor elke plaats. Gratis, **ook voor commercieel gebruik**, met bronvermelding. Volgens de voorwaarden haalt PeopleDisplay het weer elke 3 uur op; het scherm toont wel steeds de verwachting voor het huidige uur.
 - **Buienradar** — actuele metingen van het dichtstbijzijnde KNMI-meetstation, de verwachting voor vijf dagen en het weerbericht. Alleen voor Nederland.
 - **Open-Meteo** — werkt voor elke plaats, zonder weerbericht.
 
-Beide zijn gratis voor niet-commercieel gebruik, met bronvermelding (die staat altijd op het scherm). Je kunt één plaats voor alle schermen instellen, of per locatie (of groep locaties) een eigen plaats.
+Buienradar en Open-Meteo zijn alleen gratis voor **niet-commercieel** gebruik. Gebruikt je organisatie PeopleDisplay zakelijk (een bedrijf, of een kinderopvang of school die het infoscherm voor klanten of ouders gebruikt), kies dan MET Norway. De bronvermelding staat altijd op het scherm. Je kunt één plaats voor alle schermen instellen, of per locatie (of groep locaties) een eigen plaats.
 
 ## Agenda
 

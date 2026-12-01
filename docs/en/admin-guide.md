@@ -392,12 +392,13 @@ This does not work for pages behind a login (such as Social Schools or Parro), f
 
 ## Weather
 
-On the **Weer** tab you add a place. Type its name and click **Zoek plaats** (find place); the coordinates are filled in. Then choose the weather source:
+On the **Weer** tab you add a place. Type its name and click **Zoek plaats** (find place); the coordinates are filled in (places in the Netherlands through PDOK, elsewhere through OpenStreetMap). Then choose the weather source:
 
+- **MET Norway (Yr)** — the default. The hourly and five-day forecast, with the expected precipitation in millimetres, for any place. Free, **commercial use included**, with credit to the source. As its terms ask, PeopleDisplay fetches the weather every 3 hours; the screen still shows the forecast for the current hour.
 - **Buienradar** — current measurements from the nearest KNMI weather station, the five-day forecast and the weather report. The Netherlands only.
 - **Open-Meteo** — works for any place, without a weather report.
 
-Both are free for non-commercial use, with credit to the source (always shown on the screen). You can set one place for all screens, or a place per location (or group of locations).
+Buienradar and Open-Meteo are only free for **non-commercial** use. If your organisation uses PeopleDisplay commercially (a company, or a childcare centre or school that uses the infoscreen for customers or parents), choose MET Norway. The source is always shown on the screen. You can set one place for all screens, or a place per location (or group of locations).
 
 ## Agenda
 

@@ -1,12 +1,22 @@
 {
-    "version": "2.16.0",
+    "version": "2.17.0",
     "critical": false,
-    "message": "Nieuw op het infoscherm: fotoreportages en posters, video's en foto's over het hele scherm. Plus een eigen handleiding voor redacteuren.",
+    "message": "Het infoscherm haalt het weer nu standaard bij MET Norway: gratis, ook voor zakelijk gebruik, met een verwachting per uur.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-01",
     "changelog": [
+        {
+            "version": "2.17.0",
+            "date": "2026-12-01",
+            "changes": [
+                "Nieuw: weerbron MET Norway (Yr) voor het infoscherm, nu de standaard. Gratis, ook voor commercieel gebruik, met bronvermelding. Het scherm toont de verwachting voor het huidige uur en vijf dagen met de verwachte neerslag in millimeters",
+                "Verbeterd: bij Buienradar en Open-Meteo staat nu duidelijk dat ze alleen gratis zijn voor niet-commercieel gebruik, met een waarschuwing op het tabblad Weer",
+                "Verbeterd: Zoek plaats gebruikt voor Nederland PDOK (open data van de overheid) en daarbuiten OpenStreetMap",
+                "Gebruiksvoorwaarden versie 1.1 in de installer: nieuw artikel over de inhoud van het infoscherm (de organisatie is zelf verantwoordelijk voor berichten, foto's, video's en gekoppelde bronnen), en duidelijker hoe de voorwaarden zich verhouden tot de open-source Starter-uitvoering"
+            ]
+        },
         {
             "version": "2.16.0",
             "date": "2026-12-01",

@@ -600,7 +600,8 @@ body.no-weather #side-clock { display: block; }
         const bg = c.is_day ? 'bg-' + c.cat : 'bg-night';
         const days = (w.days || []).slice(0, 5).map((d) => `<div class="wx-day"><div class="d">${esc(dayName(d.date))}</div>${weatherIcon(d.cat, true)}`
             + `<div class="t">${d.max ?? '–'}° <span>${d.min ?? '–'}°</span></div>`
-            + (d.rain_chance !== null && d.rain_chance !== undefined ? `<div class="r">💧 ${d.rain_chance}%</div>` : '') + '</div>').join('');
+            + (d.rain_chance !== null && d.rain_chance !== undefined ? `<div class="r">💧 ${d.rain_chance}%</div>`
+                : (d.rain_mm !== null && d.rain_mm !== undefined ? `<div class="r">💧 ${String(d.rain_mm).replace('.', ',')} mm</div>` : '')) + '</div>').join('');
         const report = w.report && (w.report.summary || w.report.title) ? `<div class="wx-report">${esc(w.report.summary || w.report.title)}</div>` : '';
         return `<div class="slide wx ${bg}"><div class="wx-head">${weatherIcon(c.cat, c.is_day)}<div class="wx-now">`
             + `<div class="place">Het weer in ${esc(w.place)}</div><div class="temp">${Math.round(c.temp)}°</div><div class="desc">${esc(c.desc)}</div>`

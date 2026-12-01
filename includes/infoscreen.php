@@ -17,9 +17,9 @@
  *   infoscreen pages themselves, so a screen works before an admin has visited.
  * - Fetching: pd_infoscreen_refresh() — from cron/cron_infoscreen.php, cron_endpoint.php
  *   or lazily after a screen request. One fetch at a time (MySQL named lock).
- * - Weather providers: Buienradar (JSON feed) and Open-Meteo. Both are free for
- *   non-commercial use; the admin page shows their terms and the screen always shows
- *   the source. News images are hot-linked, never copied to this server.
+ * - Weather providers: MET Norway (free, also for commercial use, CC BY 4.0; the
+ *   default since 2.17.0), Buienradar and Open-Meteo (both free for non-commercial
+ *   use only). The admin page shows their terms and the screen always shows the source. News images are hot-linked, never copied to this server.
  */
 
 if (defined('PD_INFOSCREEN_LOADED')) {
@@ -44,6 +44,8 @@ const PD_IS_MESSAGE_COLORS = [
 const PD_IS_IMAGE_LAYOUTS = ['left' => 'Links', 'right' => 'Rechts', 'top' => 'Boven', 'full' => 'Hele dia (tekst eroverheen)'];
 const PD_IS_IMAGE_FITS = ['cover' => 'Vullen (randen kunnen wegvallen)', 'contain' => 'Helemaal tonen (niets wordt afgesneden)'];
 const PD_IS_FETCH_MINUTES = 15;          // minimum minutes between fetches per source
+/** MET Norway (2.17.0): its terms ask for at most one request per place every 3 hours outside the Nordic region */
+const PD_IS_MET_FETCH_MINUTES = 180;
 const PD_IS_ITEMS_KEEP = 40;             // news items kept per source
 const PD_IS_HTTP_TIMEOUT = 8;            // seconds per request
 const PD_IS_MAX_BYTES = 3 * 1024 * 1024; // max download size per request
@@ -61,6 +63,12 @@ const PD_IS_VIDEO_DEFAULT_SECONDS = 60;  // a YouTube or Vimeo video: how long i
 const PD_IS_DAYS = [1 => 'ma', 2 => 'di', 3 => 'wo', 4 => 'do', 5 => 'vr', 6 => 'za', 7 => 'zo'];
 
 const PD_IS_WEATHER_PROVIDERS = [
+    'met-norway' => [
+        'label'       => 'MET Norway (Yr)',
+        'attribution' => 'Weergegevens: MET Norway (CC BY 4.0)',
+        'terms'       => 'Gratis, ook voor commercieel gebruik, met bronvermelding (staat altijd op het scherm). Aanbevolen.',
+        'terms_url'   => 'https://api.met.no/doc/TermsOfService',
+    ],
     'buienradar' => [
         'label'       => 'Buienradar',
         'attribution' => 'Weergegevens: Buienradar.nl',
@@ -632,7 +640,8 @@ function pd_infoscreen_http_get(string $url, int $timeout = PD_IS_HTTP_TIMEOUT, 
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_TIMEOUT        => $timeout,
-            CURLOPT_USERAGENT      => 'PeopleDisplay-Infoscherm/' . $version . ' (+https://peopledisplay.nl)',
+            // MET Norway refuses requests without an identifying User-Agent with a contact address
+            CURLOPT_USERAGENT      => 'PeopleDisplay-Infoscherm/' . $version . ' (+https://peopledisplay.nl; support@peopledisplay.nl)',
             CURLOPT_HTTPHEADER     => ['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml, application/json;q=0.9, */*;q=0.5'],
             CURLOPT_ENCODING       => '',
             CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
@@ -1065,8 +1074,163 @@ function pd_infoscreen_parse_openmeteo(string $json): array
     ];
 }
 
+/** MET Norway symbol code (without _day/_night) → [category, Dutch text]. */
+function pd_infoscreen_met_symbol(string $code): array
+{
+    $base = preg_replace('/_(day|night|polartwilight)$/', '', strtolower($code));
+    $texts = [
+        'clearsky' => ['clear', 'Onbewolkt'], 'fair' => ['clear', 'Overwegend zonnig'],
+        'partlycloudy' => ['partly', 'Half bewolkt'], 'cloudy' => ['cloudy', 'Bewolkt'], 'fog' => ['fog', 'Mist'],
+        'lightrain' => ['drizzle', 'Lichte regen'], 'rain' => ['rain', 'Regen'], 'heavyrain' => ['rain', 'Zware regen'],
+        'lightrainshowers' => ['showers', 'Lichte buien'], 'rainshowers' => ['showers', 'Buien'], 'heavyrainshowers' => ['showers', 'Zware buien'],
+        'lightsleet' => ['sleet', 'Lichte natte sneeuw'], 'sleet' => ['sleet', 'Natte sneeuw'], 'heavysleet' => ['sleet', 'Zware natte sneeuw'],
+        'lightsleetshowers' => ['sleet', 'Lichte buien met natte sneeuw'], 'sleetshowers' => ['sleet', 'Buien met natte sneeuw'],
+        'heavysleetshowers' => ['sleet', 'Zware buien met natte sneeuw'],
+        'lightsnow' => ['snow', 'Lichte sneeuw'], 'snow' => ['snow', 'Sneeuw'], 'heavysnow' => ['snow', 'Zware sneeuw'],
+        'lightsnowshowers' => ['snow', 'Lichte sneeuwbuien'], 'snowshowers' => ['snow', 'Sneeuwbuien'], 'heavysnowshowers' => ['snow', 'Zware sneeuwbuien'],
+    ];
+    if (isset($texts[$base])) return $texts[$base];
+    if (str_contains($base, 'thunder')) return ['thunder', 'Onweer'];
+    foreach (['sleet' => 'Natte sneeuw', 'snow' => 'Sneeuw', 'showers' => 'Buien', 'rain' => 'Regen'] as $word => $text) {
+        if (str_contains($base, $word)) return [$word === 'showers' ? 'showers' : $word, $text];
+    }
+    return ['cloudy', 'Bewolkt'];
+}
+
+/** Wind chill (°C) for cold, windy weather; null when it does not apply. */
+function pd_infoscreen_wind_chill(float $temp, ?float $kmh): ?float
+{
+    if ($kmh === null || $temp > 10 || $kmh < 4.8) return null;
+    $v = $kmh ** 0.16;
+    return round(13.12 + 0.6215 * $temp - 11.37 * $v + 0.3965 * $temp * $v, 1);
+}
+
+/**
+ * Normalise a MET Norway Locationforecast 2.0 (compact) response. Besides 'current' it
+ * keeps 'hours' (the next 36 hourly steps), so the screen can show the weather of the
+ * current hour although the data is only fetched every 3 hours.
+ */
+function pd_infoscreen_parse_metno(string $json, ?int $now = null): array
+{
+    $data = json_decode($json, true);
+    $series = is_array($data) ? ($data['properties']['timeseries'] ?? null) : null;
+    if (!is_array($series) || !$series || !isset($series[0]['data']['instant']['details']['air_temperature'])) {
+        throw new RuntimeException('Onverwacht antwoord van MET Norway');
+    }
+    $now = $now ?? time();
+    $hours = [];
+    $days = [];
+    foreach ($series as $step) {
+        $ts = strtotime((string)($step['time'] ?? ''));
+        $d = $step['data']['instant']['details'] ?? [];
+        $temp = pd_infoscreen_num($d['air_temperature'] ?? null);
+        if (!$ts || $temp === null) continue;
+        $next = $step['data']['next_1_hours'] ?? $step['data']['next_6_hours'] ?? $step['data']['next_12_hours'] ?? null;
+        $symbol = (string)($next['summary']['symbol_code'] ?? '');
+
+        // Days in local time: min/max over all steps, the symbol around midday, rain summed
+        $date = date('Y-m-d', $ts);
+        $hour = (int)date('G', $ts);
+        if (!isset($days[$date])) $days[$date] = ['date' => $date, 'min' => $temp, 'max' => $temp, 'rain' => 0.0, 'rain_known' => false, 'sym' => null, 'symDist' => 99];
+        $days[$date]['min'] = min($days[$date]['min'], $temp);
+        $days[$date]['max'] = max($days[$date]['max'], $temp);
+        $daySym = (string)($step['data']['next_6_hours']['summary']['symbol_code'] ?? $symbol);
+        if ($daySym !== '' && abs($hour - 11) < $days[$date]['symDist']) {
+            $days[$date]['sym'] = $daySym;
+            $days[$date]['symDist'] = abs($hour - 11);
+        }
+        // Rain: the hourly amounts while the steps are hourly, then the 6-hour amounts
+        $rain = $step['data']['next_1_hours']['details']['precipitation_amount']
+            ?? $step['data']['next_6_hours']['details']['precipitation_amount'] ?? null;
+        if ($rain !== null) {
+            $days[$date]['rain'] += (float)$rain;
+            $days[$date]['rain_known'] = true;
+        }
+
+        if (count($hours) < 36 && $ts > $now - 3600 && $symbol !== '') {
+            [$cat, $desc] = pd_infoscreen_met_symbol($symbol);
+            $kmh = pd_infoscreen_num($d['wind_speed'] ?? null);
+            $kmh = $kmh !== null ? $kmh * 3.6 : null;
+            $hours[] = [
+                'time'     => gmdate('c', $ts),
+                'temp'     => round($temp, 1),
+                'feels'    => pd_infoscreen_wind_chill($temp, $kmh),
+                'desc'     => $desc,
+                'cat'      => $cat,
+                'is_day'   => !str_ends_with($symbol, '_night'),
+                'wind_bft' => pd_infoscreen_beaufort($kmh),
+                'wind_dir' => pd_infoscreen_compass(pd_infoscreen_num($d['wind_from_direction'] ?? null)),
+                'humidity' => isset($d['relative_humidity']) ? (int)round($d['relative_humidity']) : null,
+            ];
+        }
+    }
+    if (!$hours) {
+        throw new RuntimeException('MET Norway gaf geen verwachting voor de komende uren');
+    }
+    $outDays = [];
+    foreach ($days as $day) {
+        if ($day['date'] < date('Y-m-d', $now) || $day['sym'] === null) continue;
+        [$cat, $desc] = pd_infoscreen_met_symbol($day['sym']);
+        $outDays[] = [
+            'date'        => $day['date'],
+            'min'         => (int)round($day['min']),
+            'max'         => (int)round($day['max']),
+            'rain_chance' => null,
+            'rain_mm'     => $day['rain_known'] ? round($day['rain'], 1) : null,
+            'cat'         => $cat,
+            'desc'        => $desc,
+        ];
+    }
+    return [
+        'provider' => 'met-norway',
+        'station'  => null,
+        'current'  => $hours[0],
+        'hours'    => $hours,
+        'days'     => array_slice($outDays, 0, 5),
+        'report'   => ['title' => '', 'summary' => ''],
+    ];
+}
+
+/**
+ * Weather data for the screen at this moment: with hourly steps (MET Norway) the step of
+ * the current hour becomes 'current', and days in the past are dropped.
+ */
+function pd_infoscreen_weather_now(array $w, ?int $now = null): array
+{
+    $now = $now ?? time();
+    if (!empty($w['hours']) && is_array($w['hours'])) {
+        $pick = null;
+        foreach ($w['hours'] as $h) {
+            $ts = strtotime((string)($h['time'] ?? ''));
+            if ($ts && $ts <= $now) $pick = $h;
+        }
+        if ($pick === null) $pick = $w['hours'][0];
+        unset($pick['time']);
+        $w['current'] = $pick;
+        unset($w['hours']);
+    }
+    if (!empty($w['days']) && is_array($w['days'])) {
+        $today = date('Y-m-d', $now);
+        $w['days'] = array_values(array_filter($w['days'], fn($d) => empty($d['date']) || $d['date'] >= $today));
+    }
+    return $w;
+}
+
+/** SQL expression with the minimum minutes between fetches of a source (MET Norway: 3 hours). */
+function pd_infoscreen_fetch_interval_sql(): string
+{
+    return "(CASE WHEN type = 'weather' AND provider = 'met-norway' THEN " . PD_IS_MET_FETCH_MINUTES . " ELSE " . PD_IS_FETCH_MINUTES . " END)";
+}
+
 function pd_infoscreen_weather_url(string $provider, float $lat, float $lon): string
 {
+    if ($provider === 'met-norway') {
+        // The terms allow at most 4 decimals
+        return 'https://api.met.no/weatherapi/locationforecast/2.0/compact?' . http_build_query([
+            'lat' => round($lat, 4),
+            'lon' => round($lon, 4),
+        ]);
+    }
     if ($provider === 'open-meteo') {
         return 'https://api.open-meteo.com/v1/forecast?' . http_build_query([
             'latitude'  => round($lat, 4),
@@ -1092,9 +1256,13 @@ function pd_infoscreen_fetch_weather(PDO $db, array $source): array
     if (!$res['ok']) {
         throw new RuntimeException($res['error']);
     }
-    $weather = $provider === 'open-meteo'
-        ? pd_infoscreen_parse_openmeteo($res['body'])
-        : pd_infoscreen_parse_buienradar($res['body'], $lat, $lon);
+    if ($provider === 'met-norway') {
+        $weather = pd_infoscreen_parse_metno($res['body']);
+    } elseif ($provider === 'open-meteo') {
+        $weather = pd_infoscreen_parse_openmeteo($res['body']);
+    } else {
+        $weather = pd_infoscreen_parse_buienradar($res['body'], $lat, $lon);
+    }
     $weather['fetched_at'] = date('c');
     $db->prepare("UPDATE infoscreen_sources SET data_json = ? WHERE id = ?")
        ->execute([json_encode($weather, JSON_UNESCAPED_UNICODE), $source['id']]);
@@ -1152,7 +1320,7 @@ function pd_infoscreen_refresh(PDO $db, bool $force = false, int $maxSeconds = 2
     try {
         $sql = "SELECT * FROM infoscreen_sources WHERE active = 1";
         if (!$force) {
-            $sql .= " AND (last_fetch_at IS NULL OR last_fetch_at < NOW() - INTERVAL " . PD_IS_FETCH_MINUTES . " MINUTE)";
+            $sql .= " AND (last_fetch_at IS NULL OR last_fetch_at < NOW() - INTERVAL " . pd_infoscreen_fetch_interval_sql() . " MINUTE)";
         }
         $sql .= " ORDER BY last_fetch_at IS NOT NULL, last_fetch_at";
         foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $source) {
@@ -1170,7 +1338,7 @@ function pd_infoscreen_refresh_due(PDO $db): bool
 {
     try {
         return (bool)$db->query("SELECT 1 FROM infoscreen_sources WHERE active = 1
-            AND (last_fetch_at IS NULL OR last_fetch_at < NOW() - INTERVAL " . PD_IS_FETCH_MINUTES . " MINUTE) LIMIT 1")->fetchColumn();
+            AND (last_fetch_at IS NULL OR last_fetch_at < NOW() - INTERVAL " . pd_infoscreen_fetch_interval_sql() . " MINUTE) LIMIT 1")->fetchColumn();
     } catch (\Throwable $e) {
         return false;
     }
@@ -1356,7 +1524,10 @@ function pd_infoscreen_screen_data(PDO $db, array $locations, string $baseUrl = 
             ];
         }
     }
-    if ($weather) unset($weather['_specific']);
+    if ($weather) {
+        unset($weather['_specific']);
+        $weather = pd_infoscreen_weather_now($weather);
+    }
 
     // Agenda: what is still going on or starts within the set number of days (Amsterdam time)
     $agenda = [];
