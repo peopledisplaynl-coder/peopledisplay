@@ -113,6 +113,12 @@ function pd_infoscreen_ensure_schema(PDO $db): bool
     if ($done !== null) {
         return $done;
     }
+    // 2.17.0: a video folder made by hand (FTP, a copied installation) has no .htaccess of its
+    // own, and uploads/.htaccess only allows images: the videos then stay black on the screen.
+    $videoDir = dirname(__DIR__) . '/' . PD_IS_VIDEO_DIR;
+    if (is_dir($videoDir) && !is_file($videoDir . '/.htaccess')) {
+        try { pd_infoscreen_video_dir(dirname(__DIR__)); } catch (\Throwable $e) { /* not writable: nothing to do */ }
+    }
     try {
         $db->exec("CREATE TABLE IF NOT EXISTS `infoscreen_messages` (
             `id`               int(11)      NOT NULL AUTO_INCREMENT,

@@ -1,12 +1,19 @@
 {
-    "version": "2.17.0",
+    "version": "2.17.1",
     "critical": false,
-    "message": "Het infoscherm haalt het weer nu standaard bij MET Norway: gratis, ook voor zakelijk gebruik, met een verwachting per uur.",
+    "message": "Video's op het infoscherm blijven niet meer zwart als de videomap met de hand is aangemaakt.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-01",
     "changelog": [
+        {
+            "version": "2.17.1",
+            "date": "2026-12-01",
+            "changes": [
+                "Opgelost: een video bleef zwart en werd overgeslagen als de map uploads/media met de hand (bijvoorbeeld via FTP) was aangemaakt. PeopleDisplay zet de toestemming voor video's in die map nu zelf goed"
+            ]
+        },
         {
             "version": "2.17.0",
             "date": "2026-12-01",

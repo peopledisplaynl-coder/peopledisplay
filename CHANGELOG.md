@@ -2,6 +2,10 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.17.1 — 2026-12-01
+
+- Opgelost: een video bleef zwart en werd overgeslagen als de map uploads/media met de hand (bijvoorbeeld via FTP) was aangemaakt. PeopleDisplay zet de toestemming voor video's in die map nu zelf goed
+
 ## v2.17.0 — 2026-12-01
 
 - Nieuw: weerbron MET Norway (Yr) voor het infoscherm, nu de standaard. Gratis, ook voor commercieel gebruik, met bronvermelding. Het scherm toont de verwachting voor het huidige uur en vijf dagen met de verwachte neerslag in millimeters
