@@ -526,6 +526,35 @@ console.log('BASE_PATH detected:', BASE_PATH);
 // === DEEL 4: EMPLOYEE DATA FETCHING & RENDERING
 // ============================================================================
 
+    // 2.17.2: reload the page at most once a minute (no reload loop when the server is down)
+    function pdReloadOnce(reason){
+      try {
+        const last = parseInt(sessionStorage.getItem("pd_reload_at") || "0", 10);
+        if (Date.now() - last < 60000) return false;
+        sessionStorage.setItem("pd_reload_at", String(Date.now()));
+      } catch (e) { /* no storage: still reload */ }
+      console.warn("🔁 Page reload:", reason);
+      window.location.reload();
+      return true;
+    }
+
+    // 2.17.2: back on screen after a long time (tablet or phone asleep, app in the background):
+    // fetch the employees right away instead of waiting for the next 30-second refresh, and
+    // reload the page when it was away for more than an hour (timers may have stopped).
+    (function(){
+      let hiddenSince = document.visibilityState === "hidden" ? Date.now() : 0;
+      document.addEventListener("visibilitychange", function(){
+        if (document.visibilityState === "hidden") { hiddenSince = Date.now(); return; }
+        const away = hiddenSince ? Date.now() - hiddenSince : 0;
+        hiddenSince = 0;
+        if (away > 60 * 60 * 1000) { pdReloadOnce("away " + Math.round(away / 60000) + " min"); return; }
+        if (away > 60 * 1000 && window.DATA_API_URL) fetchEmployees();
+      });
+      window.addEventListener("pageshow", function(e){
+        if (e.persisted) fetchEmployees(); // restored from the back/forward cache
+      });
+    })();
+
     // Fetch employees & trigger UI
     async function fetchEmployees(){
       if(!window.DATA_API_URL){
@@ -534,6 +563,14 @@ console.log('BASE_PATH detected:', BASE_PATH);
       }
       try {
         const r = await fetch(window.DATA_API_URL + "?action=getemployees", { cache: "no-store" });
+        // 2.17.2: the session ended (e.g. a tablet or phone that slept for hours) or the server sent
+        // the login page instead of JSON. Reload the page: index.php logs in again with
+        // "Blijf ingelogd" or shows the login page, instead of leaving an empty screen.
+        const type = r.headers.get("content-type") || "";
+        if(r.status === 401 || r.status === 403 || (r.ok && !type.includes("json"))){
+          pdReloadOnce("employees API " + r.status + " " + type);
+          throw new Error("Not logged in (" + r.status + ")");
+        }
         if(!r.ok){
           throw new Error("Network response was not ok: " + r.status);
         }
@@ -604,6 +641,7 @@ console.log('BASE_PATH detected:', BASE_PATH);
       } catch(err) {
         console.error("fetchEmployees error:", err);
         updateRefreshMessage();
+        if (userLinkedEmployeeId && !employees.length) renderEmployees(); // 2.17.2: show "loading" instead of nothing
       }
     }
 
@@ -1412,6 +1450,12 @@ function shouldShowEmployeeOnLocation(employee, currentLocationFilter) {
       if (userLinkedEmployeeId) {
         listOverride = employees.filter(e => String(e.ID) === String(userLinkedEmployeeId));
         console.log("🪪 renderEmployees(): eigen-kaart-modus, employee_id =", userLinkedEmployeeId, "-> aantal kaarten:", listOverride.length);
+        if (!employees.length) {
+          // 2.17.2: nothing loaded (yet): never leave the own-card screen empty
+          list.innerHTML = "<p class=\"no-data\">Je kaart wordt geladen…</p>";
+          if (window.DATA_API_URL) setTimeout(fetchEmployees, 10000);
+          return;
+        }
       }
 
       // 🔧 Als listOverride is gegeven, gebruik die (komt van applyCurrentFilters)

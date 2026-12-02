@@ -2,6 +2,10 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.17.2 — 2026-12-02
+
+- Opgelost: met een gekoppelde medewerkerskaart bleef het aanmeldscherm soms leeg als de app of tablet een paar uur open had gestaan; je moest dan via Overzicht terug. Het scherm haalt de kaart nu meteen op zodra het weer in beeld komt, laadt opnieuw na meer dan een uur weg of als de inlog verlopen is, en toont zolang 'Je kaart wordt geladen…'
+
 ## v2.17.1 — 2026-12-01
 
 - Opgelost: een video bleef zwart en werd overgeslagen als de map uploads/media met de hand (bijvoorbeeld via FTP) was aangemaakt. PeopleDisplay zet de toestemming voor video's in die map nu zelf goed

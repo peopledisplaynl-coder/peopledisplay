@@ -1,12 +1,19 @@
 {
-    "version": "2.17.1",
+    "version": "2.17.2",
     "critical": false,
-    "message": "Video's op het infoscherm blijven niet meer zwart als de videomap met de hand is aangemaakt.",
+    "message": "De eigen medewerkerskaart blijft niet meer leeg als de app een paar uur open heeft gestaan.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
-    "release_date": "2026-12-01",
+    "release_date": "2026-12-02",
     "changelog": [
+        {
+            "version": "2.17.2",
+            "date": "2026-12-02",
+            "changes": [
+                "Opgelost: met een gekoppelde medewerkerskaart bleef het aanmeldscherm soms leeg als de app of tablet een paar uur open had gestaan; je moest dan via Overzicht terug. Het scherm haalt de kaart nu meteen op zodra het weer in beeld komt, laadt opnieuw na meer dan een uur weg of als de inlog verlopen is, en toont zolang 'Je kaart wordt geladen…'"
+            ]
+        },
         {
             "version": "2.17.1",
             "date": "2026-12-01",
