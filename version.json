@@ -1,12 +1,21 @@
 {
-    "version": "2.17.2",
+    "version": "2.18.0",
     "critical": false,
-    "message": "De eigen medewerkerskaart blijft niet meer leeg als de app een paar uur open heeft gestaan.",
+    "message": "Bij Alleen infoscherm gaat een gewone gebruiker na het inloggen meteen naar het infoscherm van zijn locaties.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
-    "release_date": "2026-12-02",
+    "release_date": "2026-12-04",
     "changelog": [
+        {
+            "version": "2.18.0",
+            "date": "2026-12-04",
+            "changes": [
+                "Nieuw: bij de uitvoering Alleen infoscherm is een gewone gebruiker een schermaccount: na het inloggen gaat hij meteen naar het infoscherm van zijn locaties (Gebruikers › Features › Zichtbare locaties). Voorheen kwam hij op het welkomstscherm zonder manier om het infoscherm te tonen",
+                "Nieuw: tegel Infoscherm tonen op het welkomstscherm, in beide uitvoeringen, en een knop Menu op het infoscherm (verschijnt als je de muis beweegt of het scherm aanraakt) om terug te gaan",
+                "Verbeterd: 's nachts heet het weer Helder of Overwegend helder in plaats van Onbewolkt of Overwegend zonnig"
+            ]
+        },
         {
             "version": "2.17.2",
             "date": "2026-12-02",

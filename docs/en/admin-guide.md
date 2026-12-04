@@ -238,6 +238,11 @@ At the top of **Systeemconfiguratie** the **SuperAdmin** chooses the edition of 
 
 You can switch at any time: nothing is deleted, only shown or hidden. The choice is also asked during installation.
 
+**Showing a screen with Alleen infoscherm.** There are two ways:
+
+1. **Pair a screen (recommended for a TV).** Open `/scherm.php` on the screen and enter the code at **Infoscherm › Schermen**. The screen needs no user account.
+2. **A screen account.** Create an ordinary user at **Gebruikers** (role User) and on the Features tab choose the screen's locations at **Zichtbare locaties** (none ticked = all locations). After logging in, such a user goes straight to the infoscreen. The **☰ Menu** button (appears when you move the mouse or touch the screen) takes it to the welcome page, with the tile **Infoscherm tonen** (show infoscreen). A user with infoscreen rights (an editor) lands on the welcome page after logging in, also with that tile.
+
 ## Date and time for extra buttons
 
 Under **Sub-Status Datum Settings** you decide per extra button whether PeopleDisplay asks **until when** the status applies. At that moment the status is reset automatically (by the cron job). The top shows how many statuses have an end date, are still active or have expired.

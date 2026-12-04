@@ -38,6 +38,9 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $embed = !empty($_GET['embed']);
+// 2.18.0: a normal login (not a paired device, kiosk link, preview or the embedded overlay) gets a
+// small Menu button that appears when the mouse moves or the screen is touched
+$showMenu = !$deviceMode && !$embed && empty($_GET['preview']) && empty($_SESSION['kiosk_login']);
 $forceMode = in_array($_GET['mode'] ?? '', ['infoscreen', 'combined'], true) ? $_GET['mode'] : '';
 $preview = !$deviceMode && !empty($_GET['preview']);
 
@@ -109,6 +112,10 @@ body {
     -webkit-font-smoothing: antialiased; cursor: default;
 }
 body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+#pd-menu { position: fixed; left: 2.4vmin; top: calc(var(--top-h) + 2.4vmin); z-index: 60; padding: .9vmin 1.6vmin; border-radius: 1vmin;
+    background: rgba(0,0,0,.55); color: #fff; font: 600 1.6vmin/1 system-ui, sans-serif; text-decoration: none;
+    opacity: 0; pointer-events: none; transition: opacity .3s; }
+#pd-menu.show { opacity: 1; pointer-events: auto; }
 
 #screen {
     position: absolute; inset: 0; display: grid; gap: var(--gap); padding: var(--gap);
@@ -382,6 +389,7 @@ body.no-weather #side-clock { display: block; }
 </head>
 <body class="theme-donker<?= $embed ? ' embed' : '' ?>">
 <div id="rest"><div class="rest-box"><img id="rest-logo" alt="" hidden><div class="rest-time"></div><div class="rest-date"></div></div></div>
+<?php if ($showMenu): ?><a id="pd-menu" href="frontpage.php">☰ Menu</a><?php endif; ?>
 <?php if ($preview): ?><div id="preview-bar"><?= htmlspecialchars($previewLabel) ?></div><?php endif; ?>
 <div id="screen">
     <header id="topbar">
@@ -1171,11 +1179,21 @@ body.no-weather #side-clock { display: block; }
     }
     // Hide the mouse pointer when it doesn't move
     let cursorTimer = null;
+    const menuBtn = document.getElementById('pd-menu');
+    let menuTimer = null;
+    function showMenu() {
+        if (!menuBtn) return;
+        menuBtn.classList.add('show');
+        clearTimeout(menuTimer);
+        menuTimer = setTimeout(() => menuBtn.classList.remove('show'), 4000);
+    }
     document.addEventListener('mousemove', () => {
         document.body.classList.remove('hide-cursor');
         clearTimeout(cursorTimer);
         cursorTimer = setTimeout(() => document.body.classList.add('hide-cursor'), 3000);
+        showMenu();
     });
+    document.addEventListener('pointerdown', showMenu, { passive: true });
     // Keep the display awake where the browser allows it
     async function wakeLock() {
         try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) { /* not allowed */ }

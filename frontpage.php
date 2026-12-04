@@ -53,6 +53,9 @@ require_once __DIR__ . '/includes/infoscreen.php';
 $infoscreenScope = pd_infoscreen_scope($db, (int)$_SESSION['user_id']);
 $isInfoscreenEditor = $infoscreenScope !== null;
 $pdInfoOnly = pd_infoscreen_only($db); // Edition "Alleen infoscherm" (2.11.0)
+// 2.18.0: tile "Infoscherm tonen" with the locations of this account (Gebruikers › Features › Zichtbare locaties)
+$screenLocs = pd_infoscreen_user_locations($db, (int)$_SESSION['user_id']);
+$screenLocsText = !$screenLocs ? 'alle locaties' : (count($screenLocs) === 1 ? $screenLocs[0] : count($screenLocs) . ' locaties');
 $infoscreenCardText = $isInfoscreenEditor
     ? ucfirst(implode(', ', array_map(fn($k) => mb_strtolower(preg_replace('/^\S+\s/u', '', PD_IS_RIGHTS[$k][0])), array_keys(array_filter($infoscreenScope['rights'])))))
       . ($infoscreenScope['all'] ? ' — alle locaties' : ' — ' . (count($infoscreenScope['locations']) === 1 ? $infoscreenScope['locations'][0] : count($infoscreenScope['locations']) . ' locaties'))
@@ -215,6 +218,14 @@ $infoscreenCardText = $isInfoscreenEditor
             </a>
             <?php endif; ?>
             
+            <a href="infoscherm.php" class="menu-card<?= $pdInfoOnly ? ' primary' : '' ?>">
+                <div class="menu-card-icon">📺</div>
+                <div class="menu-card-title">Infoscherm tonen</div>
+                <div class="menu-card-description">
+                    Het infoscherm van <?= htmlspecialchars($screenLocsText) ?> op dit scherm, over het hele scherm
+                </div>
+            </a>
+
             <a href="user/profile.php" class="menu-card">
                 <div class="menu-card-icon">⚙️</div>
                 <div class="menu-card-title">Mijn Profiel</div>

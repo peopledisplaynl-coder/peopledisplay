@@ -142,6 +142,8 @@ check(is_float($w['days'][1]['rain_mm']) || is_int($w['days'][1]['rain_mm']), 'm
 eq(pd_infoscreen_met_symbol('heavysnowshowers_night'), ['snow', 'Zware sneeuwbuien'], 'met: snow showers');
 eq(pd_infoscreen_met_symbol('lightssleetshowersandthunder_day')[0], 'thunder', 'met: typo code with thunder');
 eq(pd_infoscreen_met_symbol('lightrain'), ['drizzle', 'Lichte regen'], 'met: light rain');
+eq(pd_infoscreen_met_symbol('fair_night'), ['clear', 'Overwegend helder'], 'met: fair at night');
+eq(pd_infoscreen_met_symbol('clearsky_day'), ['clear', 'Onbewolkt'], 'met: clear by day');
 eq(pd_infoscreen_met_symbol('somethingnew')[0], 'cloudy', 'met: unknown code');
 $later = pd_infoscreen_weather_now($w, strtotime('2026-11-23T15:20:00Z'));
 eq($later['current']['temp'] !== $w['current']['temp'], true, 'met: screen shows the hour of now, not of the fetch');

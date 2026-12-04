@@ -236,6 +236,11 @@ Bovenaan **Systeemconfiguratie** kiest de **SuperAdmin** de uitvoering van Peopl
 
 Wisselen kan altijd: er wordt niets verwijderd, alleen getoond of verborgen. De keuze wordt ook gevraagd tijdens de installatie.
 
+**Een scherm laten zien bij Alleen infoscherm.** Er zijn twee manieren:
+
+1. **Een scherm koppelen (aanbevolen voor een tv).** Open op het scherm `/scherm.php` en vul de code in bij **Infoscherm › Schermen**. Het scherm heeft geen gebruikersaccount nodig.
+2. **Een schermaccount.** Maak bij **Gebruikers** een gewone gebruiker aan (rol User) en kies op het tabblad Features bij **Zichtbare locaties** de locaties van het scherm (niets aangevinkt = alle locaties). Na het inloggen gaat zo'n gebruiker meteen naar het infoscherm. Met de knop **☰ Menu** (verschijnt als je de muis beweegt of het scherm aanraakt) komt hij op het welkomstscherm, met de tegel **Infoscherm tonen**. Een gebruiker met infoscherm-rechten (redacteur) komt na het inloggen op het welkomstscherm, ook met die tegel.
+
 ## Datum en tijd bij extra knoppen
 
 Via **Sub-Status Datum Settings** bepaal je per extra knop of PeopleDisplay vraagt **tot wanneer** de status geldt. De status wordt op dat moment automatisch teruggezet (via de cronjob). Bovenaan zie je hoeveel statussen een einddatum hebben, nog actief zijn of verlopen zijn.

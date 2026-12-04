@@ -43,7 +43,7 @@ if (!isset($_SESSION['user_id'])) {
 // Edition "Alleen infoscherm" (2.11.0): no check-in screen; screen accounts go to the infoscreen
 require_once __DIR__ . '/includes/edition.php';
 if (pd_infoscreen_only($db)) {
-    header('Location: ' . (in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true) ? 'admin/dashboard.php' : 'frontpage.php'));
+    header('Location: ' . pd_infoscreen_only_start($db, (int)$_SESSION['user_id'], (string)($_SESSION['role'] ?? '')));
     exit;
 }
 

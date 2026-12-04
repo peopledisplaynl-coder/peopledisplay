@@ -1095,7 +1095,13 @@ function pd_infoscreen_met_symbol(string $code): array
         'lightsnow' => ['snow', 'Lichte sneeuw'], 'snow' => ['snow', 'Sneeuw'], 'heavysnow' => ['snow', 'Zware sneeuw'],
         'lightsnowshowers' => ['snow', 'Lichte sneeuwbuien'], 'snowshowers' => ['snow', 'Sneeuwbuien'], 'heavysnowshowers' => ['snow', 'Zware sneeuwbuien'],
     ];
-    if (isset($texts[$base])) return $texts[$base];
+    if (isset($texts[$base])) {
+        // 2.18.0: at night "zonnig" is odd
+        if (str_ends_with(strtolower($code), '_night') && in_array($base, ['clearsky', 'fair'], true)) {
+            return ['clear', $base === 'fair' ? 'Overwegend helder' : 'Helder'];
+        }
+        return $texts[$base];
+    }
     if (str_contains($base, 'thunder')) return ['thunder', 'Onweer'];
     foreach (['sleet' => 'Natte sneeuw', 'snow' => 'Sneeuw', 'showers' => 'Buien', 'rain' => 'Regen'] as $word => $text) {
         if (str_contains($base, $word)) return [$word === 'showers' ? 'showers' : $word, $text];

@@ -38,6 +38,23 @@ function pd_infoscreen_only(?PDO $db = null): bool
     return pd_edition($db) === 'infoscreen';
 }
 
+/**
+ * Start page after login in the edition "Alleen infoscherm" (2.18.0). Admins go to the dashboard,
+ * users with infoscreen rights (redacteur, hoofdredacteur) to the welcome page with the Infoscherm
+ * tile, and every other user is a screen account: straight to the infoscreen of its locations.
+ */
+function pd_infoscreen_only_start(PDO $db, int $userId, string $role): string
+{
+    if (in_array($role, ['admin', 'superadmin'], true)) return 'admin/dashboard.php';
+    try {
+        require_once __DIR__ . '/infoscreen.php';
+        if (pd_infoscreen_scope($db, $userId) !== null) return 'frontpage.php';
+    } catch (\Throwable $e) {
+        return 'frontpage.php';
+    }
+    return 'infoscherm.php';
+}
+
 /** Change the edition (SuperAdmin, Systeemconfiguratie). Nothing is deleted: the modules are only hidden. */
 function pd_edition_set(PDO $db, string $edition): bool
 {

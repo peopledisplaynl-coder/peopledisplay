@@ -2,6 +2,12 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.18.0 — 2026-12-04
+
+- Nieuw: bij de uitvoering Alleen infoscherm is een gewone gebruiker een schermaccount: na het inloggen gaat hij meteen naar het infoscherm van zijn locaties (Gebruikers › Features › Zichtbare locaties). Voorheen kwam hij op het welkomstscherm zonder manier om het infoscherm te tonen
+- Nieuw: tegel Infoscherm tonen op het welkomstscherm, in beide uitvoeringen, en een knop Menu op het infoscherm (verschijnt als je de muis beweegt of het scherm aanraakt) om terug te gaan
+- Verbeterd: 's nachts heet het weer Helder of Overwegend helder in plaats van Onbewolkt of Overwegend zonnig
+
 ## v2.17.2 — 2026-12-02
 
 - Opgelost: met een gekoppelde medewerkerskaart bleef het aanmeldscherm soms leeg als de app of tablet een paar uur open had gestaan; je moest dan via Overzicht terug. Het scherm haalt de kaart nu meteen op zodra het weer in beeld komt, laadt opnieuw na meer dan een uur weg of als de inlog verlopen is, en toont zolang 'Je kaart wordt geladen…'
