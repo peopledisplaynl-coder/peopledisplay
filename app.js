@@ -548,7 +548,9 @@ console.log('BASE_PATH detected:', BASE_PATH);
         const away = hiddenSince ? Date.now() - hiddenSince : 0;
         hiddenSince = 0;
         if (away > 60 * 60 * 1000) { pdReloadOnce("away " + Math.round(away / 60000) + " min"); return; }
-        if (away > 60 * 1000 && window.DATA_API_URL) fetchEmployees();
+        // 2.18.2: the page never finished starting (no user features): open it again
+        if (away > 5000 && !window.__userFeatures && pdReloadOnce("resume without user features")) return;
+        if ((away > 60 * 1000 || (away > 5000 && !employees.length)) && window.DATA_API_URL) fetchEmployees();
       });
       window.addEventListener("pageshow", function(e){
         if (e.persisted) fetchEmployees(); // restored from the back/forward cache
@@ -642,6 +644,14 @@ console.log('BASE_PATH detected:', BASE_PATH);
         console.error("fetchEmployees error:", err);
         updateRefreshMessage();
         if (userLinkedEmployeeId && !employees.length) renderEmployees(); // 2.17.2: show "loading" instead of nothing
+        // 2.18.2: nothing loaded yet: say so and try again soon, in every mode
+        if(!employees.length){
+          const list = document.getElementById("employee-list");
+          if(list && !list.children.length) list.innerHTML = "<p class=\"no-data\">Gegevens worden geladen…</p>";
+          if(!window.__pdFetchRetry){
+            window.__pdFetchRetry = setTimeout(() => { window.__pdFetchRetry = null; fetchEmployees(); }, 5000);
+          }
+        }
       }
     }
 
@@ -2321,9 +2331,27 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
     // EINDE FILTER PERSISTENCE MODULE
     // ============================================================================
     
+    // 2.18.2: the 30-second refresh starts once, whatever happened at start-up
+    let pdRefreshStarted = false;
+    function pdStartAutoRefresh(){
+      if(pdRefreshStarted) return;
+      pdRefreshStarted = true;
+      setInterval(() => {
+        console.log('🔄 Auto-refreshing employees...');
+        fetchEmployees();
+      }, 30000);
+    }
+
     // Haal user features en config op
-    fetch(BASE_PATH + '/admin/api/get-user-features.php')
-      .then(r => r.ok ? r.json() : null)
+    // 2.18.2: a phone or tablet that wakes up often has no network for the first second.
+    // One failed request used to leave the screen empty (no profile, no cards) until the page
+    // was opened again. Now start-up is retried, and the refresh timer always runs.
+    function pdInit(attempt){
+    return fetch(BASE_PATH + '/admin/api/get-user-features.php')
+      .then(r => {
+        if(!r.ok && r.status >= 500) throw new Error("get-user-features.php returned " + r.status);
+        return r.ok ? r.json() : null;
+      })
       .then(userFeatures => {
         console.log("📂 USER FEATURES RECEIVED:", userFeatures);
 
@@ -2477,17 +2505,27 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
             fetchEmployees();
             
             // 🔄 AUTO-REFRESH employees every 30 seconds
-            setInterval(() => {
-              console.log('🔄 Auto-refreshing employees...');
-              fetchEmployees();
-            }, 30000);
+            pdStartAutoRefresh();
           });
       })
       .catch(err => {
         console.error("Fout bij ophalen config/features:", err);
+        // 2.18.2: try again a few times before falling back
+        const retryDelays = [1500, 4000, 10000];
+        if(!window.__userFeatures && attempt < retryDelays.length){
+          console.warn("🔁 Start-up retry " + (attempt + 1) + " in " + retryDelays[attempt] + " ms");
+          const list = document.getElementById("employee-list");
+          if(list && !list.children.length) list.innerHTML = "<p class=\"no-data\">Gegevens worden geladen…</p>";
+          setTimeout(() => pdInit(attempt + 1), retryDelays[attempt]);
+          return;
+        }
         setupFieldOptions(); // Fallback
         fetchEmployees();
+        pdStartAutoRefresh();
+        if(!window.__userFeatures) setTimeout(() => { if(!window.__userFeatures) pdReloadOnce("start-up failed"); }, 5000);
       });
+    }
+    pdInit(0);
 
 
     // ============================================================

@@ -557,3 +557,15 @@ test('user management: filters never leave an edit row hidden, the edit form han
   // Text from the database is escaped before it goes into the edit form
   assert.match(um, /value="\$\{esc\(user\.display_name/);
 });
+
+test('start-up (2.18.2): one failed request never leaves the screen empty, and the refresh timer always runs', () => {
+  const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
+  assert.match(app, /function pdInit\(attempt\)/, 'start-up is a function that can be retried');
+  assert.match(app, /const retryDelays = \[1500, 4000, 10000\]/, 'start-up is retried a few times');
+  assert.match(app, /pdInit\(0\);/, 'start-up is started');
+  assert.match(app, /function pdStartAutoRefresh\(\)/, 'one place starts the 30-second refresh');
+  assert.ok((app.match(/pdStartAutoRefresh\(\);/g) || []).length >= 2, 'refresh starts after success and after a failed start-up');
+  assert.doesNotMatch(app, /setInterval\(\(\) => \{\s*console\.log\('🔄 Auto-refreshing employees\.\.\.'\);\s*fetchEmployees\(\);\s*\}, 30000\);\s*\}\);\s*\}\)/, 'the refresh timer is no longer only inside the success path');
+  assert.match(app, /resume without user features/, 'resuming a page that never finished starting reloads it');
+  assert.match(app, /Gegevens worden geladen/, 'an empty list says it is loading');
+});

@@ -2,6 +2,11 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.18.2 — 2026-12-09
+
+- Opgelost: na het terugkomen in de app (bijvoorbeeld op een telefoon die even sliep of waar de app was gesloten) bleef het scherm soms leeg: geen medewerkerskaart, geen profiel, alleen de knoppen en filters. Als het netwerk net na het wakker worden nog niet klaar was, mislukte het starten stilletjes. Nu probeert de app het automatisch opnieuw en staat er "Gegevens worden geladen" in plaats van een wit vlak
+- Verbeterd: de automatische verversing (elke 30 seconden) start nu altijd, ook als het starten van de pagina de eerste keer mislukte
+
 ## v2.18.1 — 2026-12-09
 
 - Opgelost: in Gebruikers beheren deed het potlood soms niets meer na zoeken of filteren (op groep, rol of Alleen actieve users); je moest de pagina verversen. Dat is niet meer nodig. Bij een trage server of verlopen sessie staat er nu een melding met de knop Opnieuw proberen
