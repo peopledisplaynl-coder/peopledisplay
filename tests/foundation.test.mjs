@@ -535,3 +535,25 @@ test('playlists, parts per screen, QR code and opening hours (2.14.0)', () => {
     assert.match(read('install.sql'), new RegExp('CREATE TABLE IF NOT EXISTS `' + t + '`'));
   }
 });
+
+test('user management: filters never leave an edit row hidden, the edit form handles errors and keeps Save in view', () => {
+  const um = read('admin/users_manage.php');
+  // Filter via a class on BOTH rows; an inline display:none on the edit row was never reset ("pencil does nothing")
+  assert.match(um, /classList\.toggle\('is-filtered'/, 'filters must hide rows with a class on both the user row and its edit row');
+  assert.doesNotMatch(um, /editRow\.style\.display/, 'never set an inline display on the edit row: the pencil stops working after a filter');
+  assert.match(um, /tr\.is-filtered \{ display: none !important/);
+  // Failure while loading the form must be recoverable without reloading the page
+  assert.match(um, /async function loadEditForm/);
+  assert.match(um, /Opnieuw proberen/);
+  assert.match(um, /AbortController/, 'a hanging request must time out');
+  // Saved filters are applied at start, and the first sort is ascending
+  assert.match(um, /sortTable\('display_name', 'asc'\);\s*applyFilters\(\);/);
+  // Compact edit form: the Save bar stays in view; the table must not clip it (no overflow:hidden on the container)
+  assert.match(um, /\.edit-header \{\s*position: sticky;/);
+  assert.doesNotMatch(um, /\.users-table-container \{[^}]*overflow: hidden/, 'overflow:hidden on the table container breaks the sticky Save bar');
+  // Phone layout: cards instead of a table that is wider than the screen
+  assert.match(um, /max-width: 800px/);
+  assert.match(um, /id="sort-select"/);
+  // Text from the database is escaped before it goes into the edit form
+  assert.match(um, /value="\$\{esc\(user\.display_name/);
+});

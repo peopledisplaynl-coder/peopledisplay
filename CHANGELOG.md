@@ -2,6 +2,14 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.18.1 — 2026-12-09
+
+- Opgelost: in Gebruikers beheren deed het potlood soms niets meer na zoeken of filteren (op groep, rol of Alleen actieve users); je moest de pagina verversen. Dat is niet meer nodig. Bij een trage server of verlopen sessie staat er nu een melding met de knop Opnieuw proberen
+- Opgelost: de lijst startte op naam Z naar A en toonde ook inactieve gebruikers terwijl Alleen actieve users aanstond; de opgeslagen filters worden nu meteen toegepast en de lijst start op naam A naar Z
+- Verbeterd: Gebruikers beheren is compacter en werkt op een telefoon. Elke gebruiker is een kaart die helemaal in beeld past (niet meer links en rechts scrollen), met een keuzelijst om te sorteren en een teller van het aantal getoonde gebruikers
+- Verbeterd: het bewerkscherm van een gebruiker is kleiner en moderner, en de balk met Annuleren en Opslaan blijft bovenaan in beeld, ook bij lange tabbladen en op een telefoon
+- Verbeterd: namen, e-mailadressen en locaties worden in het bewerkscherm veilig getoond (geen opmaakcode meer uit een naam), en dubbel klikken op Opslaan kan niet meer
+
 ## v2.18.0 — 2026-12-04
 
 - Nieuw: bij de uitvoering Alleen infoscherm is een gewone gebruiker een schermaccount: na het inloggen gaat hij meteen naar het infoscherm van zijn locaties (Gebruikers › Features › Zichtbare locaties). Voorheen kwam hij op het welkomstscherm zonder manier om het infoscherm te tonen

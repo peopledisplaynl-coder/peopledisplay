@@ -96,11 +96,13 @@ Under **Gebruikers** you manage all accounts.
 
 ![Managing users](../images/gebruikers.png)
 
-Search by name, username or email, or filter by role. **+ Nieuwe Gebruiker** creates an account; **Groepen beheren** (manage groups) creates groups to organise users (for example per location).
+Search by name, username or email, or filter by role. **+ Nieuwe Gebruiker** creates an account; **Groepen beheren** (manage groups) creates groups to organise users (for example per location). The filter bar shows how many users are displayed. By default only active users are shown; untick **Alleen actieve users** (active users only) to see inactive accounts too. Your filters are remembered.
+
+**On a phone or tablet** every user is shown as a compact card that fits the screen, with no sideways scrolling. Use the sort list above the cards to sort. This lets you make a quick change on the go.
 
 ## Editing a user
 
-Click the pencil (✏️) behind a user. The edit panel has four tabs.
+Click the pencil (✏️) behind a user. The edit panel has four tabs. The bar at the top with **Annuleren** (cancel) and **💾 Opslaan** (save) stays in view when you scroll down, even on a long tab and on a phone.
 
 ![A user's account details](../images/gebruiker-bewerken.png)
 

@@ -712,18 +712,35 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         /* ═══ HEADER ═══ */
         .page-header {
             background: white;
-            padding: 24px;
+            padding: 16px 20px;
             border-radius: 12px;
-            margin-bottom: 24px;
+            margin-bottom: 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
         
         .page-header h1 {
-            font-size: 28px;
+            font-size: 24px;
             color: #1a202c;
+        }
+
+        .page-header > div:first-child { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .page-header h1 { margin-top: 0 !important; }
+
+        .page-header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-sm {
+            padding: 7px 14px;
+            font-size: 13px;
         }
         
         .btn {
@@ -787,11 +804,11 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         /* ═══ TOOLBAR ═══ */
         .toolbar {
             background: white;
-            padding: 20px;
+            padding: 12px 16px;
             border-radius: 12px;
-            margin-bottom: 20px;
+            margin-bottom: 12px;
             display: flex;
-            gap: 15px;
+            gap: 10px;
             align-items: center;
             flex-wrap: wrap;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
@@ -804,8 +821,8 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         
         .search-box input {
             width: 100%;
-            padding: 10px 15px;
-            border: 2px solid #e2e8f0;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
             border-radius: 8px;
             font-size: 14px;
         }
@@ -822,8 +839,8 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         .filter-group select {
-            padding: 10px 15px;
-            border: 2px solid #e2e8f0;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
             border-radius: 8px;
             font-size: 14px;
             background: white;
@@ -839,9 +856,10 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 10px 15px;
+            padding: 8px 12px;
             background: #f7fafc;
             border-radius: 8px;
+            font-size: 14px;
         }
         
         .checkbox-filter input[type="checkbox"] {
@@ -851,12 +869,25 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         /* ═══ TABLE ═══ */
+        /* Geen overflow:hidden: dat blokkeert de vaste Opslaan-balk (position: sticky) in het bewerkformulier */
         .users-table-container {
             background: white;
             border-radius: 12px;
-            overflow: hidden;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
+
+        .users-table thead th:first-child { border-top-left-radius: 12px; }
+        .users-table thead th:last-child { border-top-right-radius: 12px; }
+
+        /* Rijen die door een filter verborgen zijn (gebruikersrij én bewerkrij samen) */
+        .users-table tbody tr.is-filtered { display: none !important; }
+
+        .user-sub { display: none; font-size: 12px; color: #718096; margin-top: 2px; word-break: break-all; }
+        .user-count { font-size: 13px; color: #718096; white-space: nowrap; }
+        .sort-select-mobile { display: none; }
+        .edit-status { text-align: center; padding: 20px; color: #4a5568; }
+        .edit-status-error { color: #c53030; }
+        .edit-status .btn { margin: 8px 4px 0; }
         
         .users-table {
             width: 100%;
@@ -869,10 +900,10 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         .users-table th {
-            padding: 15px 12px;
+            padding: 10px;
             text-align: left;
             font-weight: 600;
-            font-size: 13px;
+            font-size: 12px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             cursor: pointer;
@@ -910,16 +941,18 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         .users-table td {
-            padding: 12px;
-            font-size: 14px;
+            padding: 8px 10px;
+            font-size: 13px;
+            vertical-align: middle;
         }
         
         .user-role {
             display: inline-block;
-            padding: 4px 12px;
+            padding: 3px 10px;
             border-radius: 12px;
             font-size: 12px;
             font-weight: 600;
+            white-space: nowrap;
         }
         
         .role-superadmin {
@@ -949,12 +982,12 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
 
         .user-group-badge {
             display: inline-block;
-            margin-left: 8px;
-            padding: 4px 10px;
+            margin-left: 6px;
+            padding: 2px 8px;
             border-radius: 10px;
             background: #e2e8f0;
             color: #2d3748;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
         }
         
@@ -962,7 +995,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 4px 10px;
+            padding: 3px 8px;
             border-radius: 12px;
             font-size: 12px;
             font-weight: 600;
@@ -980,11 +1013,11 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         
         .action-buttons {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
         
         .btn-icon {
-            padding: 6px 12px;
+            padding: 6px 10px;
             border: none;
             border-radius: 6px;
             cursor: pointer;
@@ -1019,26 +1052,38 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         .edit-content {
-            padding: 30px;
+            padding: 12px 16px 16px;
         }
         
+        /* Vaste balk bovenaan: Opslaan blijft in beeld, ook bij lange tabbladen */
         .edit-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 25px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #e2e8f0;
+            gap: 10px;
+            margin: -12px 0 12px;
+            padding: 10px 4px;
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
         }
         
         .edit-header h3 {
-            font-size: 20px;
+            font-size: 16px;
             color: #1a202c;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         
         .edit-actions {
             display: flex;
-            gap: 10px;
+            gap: 8px;
+            flex: none;
         }
         
         .edit-section {
@@ -1060,38 +1105,40 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         /* TAB NAVIGATION */
         .tabs-container {
             background: white;
-            border-radius: 12px;
+            border-radius: 10px;
             overflow: hidden;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 0;
         }
         
         .tabs-header {
             display: flex;
             background: #f8fafc;
-            border-bottom: 2px solid #e2e8f0;
-            padding: 0;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 6px 8px 0;
             margin: 0;
             overflow-x: auto;
-            gap: 4px;
+            gap: 2px;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
         }
         
         .tab-button {
-            flex: 1;
-            min-width: 140px;
-            padding: 16px 20px;
+            flex: 0 0 auto;
+            padding: 9px 14px;
             background: transparent;
             border: none;
             border-bottom: 3px solid transparent;
+            border-radius: 8px 8px 0 0;
             cursor: pointer;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
             color: #64748b;
             transition: all 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
             white-space: nowrap;
         }
         
@@ -1108,7 +1155,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         
         .tab-content {
             display: none;
-            padding: 24px;
+            padding: 16px;
             background: white;
         }
         
@@ -1118,14 +1165,14 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         .tab-content h4 {
-            font-size: 18px;
+            font-size: 15px;
             color: #2d3748;
-            margin-bottom: 20px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid #667eea;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
         
         @keyframes tabFadeIn {
@@ -1137,14 +1184,15 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         .group-filter-bar {
             display: flex;
             flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 20px;
+            gap: 8px;
+            margin-bottom: 12px;
         }
         
         .group-filter-button {
-            padding: 10px 14px;
+            padding: 7px 12px;
+            font-size: 13px;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
+            border-radius: 8px;
             background: white;
             color: #4a5568;
             cursor: pointer;
@@ -1165,9 +1213,32 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px 16px;
         }
+
+        /* Vaste kolomindeling in het bewerkscherm: geen velden van 2000 px breed op een groot scherm */
+        .edit-content form { max-width: 1120px; }
+        .tab-content > h4 { display: none; }
+        .form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .field-hint { font-size: 12px; color: #718096; margin-top: 8px; }
+        .section-title { font-size: 13px; font-weight: 700; color: #4a5568; margin-bottom: 8px; }
+        .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+        .panel { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #fff; }
+        .checkbox-grid.compact { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px 10px; }
+
+        /* Optiekaartjes: een vinkje met uitleg, de hele kaart is klikbaar */
+        .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 14px; }
+        .opt-card { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 13px; line-height: 1.35; cursor: pointer; }
+        .opt-card.static { cursor: default; flex-direction: column; gap: 8px; align-items: stretch; }
+        .opt-card .opt-inner { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+        .opt-card input[type="checkbox"] { width: 18px; height: 18px; flex: none; margin-top: 1px; cursor: pointer; }
+        .opt-card small { display: block; color: #718096; font-size: 12px; margin-top: 2px; font-weight: normal; }
+        .opt-card .btn { align-self: flex-start; }
+        .opt-control { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; background: #fff; }
+        .opt-card:has(input[type="checkbox"]:checked) { background: #eef2ff; border-color: #c3dafe; }
+        .idle-time-label { font-size: 14px; }
         
         .form-group {
             margin-bottom: 0;
@@ -1176,16 +1247,16 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         .form-group label {
             display: block;
             font-weight: 600;
-            margin-bottom: 8px;
+            margin-bottom: 5px;
             color: #4a5568;
-            font-size: 14px;
+            font-size: 13px;
         }
         
         .form-group input,
         .form-group select {
             width: 100%;
-            padding: 10px 12px;
-            border: 2px solid #e2e8f0;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e0;
             border-radius: 6px;
             font-size: 14px;
         }
@@ -1198,8 +1269,8 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         
         .checkbox-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 8px 12px;
         }
         
         .checkbox-item {
@@ -1227,13 +1298,13 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         .idle-time-input input {
-            width: 120px;
-            padding: 12px;
-            font-size: 18px;
+            width: 90px;
+            padding: 6px 8px;
+            font-size: 15px;
             font-weight: 600;
             text-align: center;
-            border: 2px solid #3182ce;
-            border-radius: 8px;
+            border: 1px solid #3182ce;
+            border-radius: 6px;
         }
         
         .idle-time-label {
@@ -1312,6 +1383,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             position: fixed;
             top: 20px;
             right: 20px;
+            max-width: calc(100vw - 40px);
             padding: 15px 20px;
             border-radius: 8px;
             color: white;
@@ -1341,15 +1413,69 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         }
         
         /* ═══ RESPONSIVE ═══ */
-        @media (max-width: 1024px) {
-            .users-table {
-                font-size: 13px;
+        @media (max-width: 1100px) {
+            /* Smalle schermen: gebruikersnaam en e-mail onder de naam in plaats van eigen kolommen */
+            .users-table th.col-username, .users-table td.col-username,
+            .users-table th.col-email, .users-table td.col-email { display: none; }
+            .user-sub { display: block; }
+        }
+
+        @media (max-width: 900px) {
+            .form-grid-3, .form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 800px) {
+            body { padding: 10px; }
+            .page-header { padding: 12px 14px; margin-bottom: 10px; }
+            .page-header h1 { font-size: 19px; }
+            .page-header-actions { width: 100%; gap: 6px; }
+            .page-header-actions .btn { padding: 7px 10px; font-size: 12px; }
+            .toast { left: 10px; right: 10px; top: 10px; }
+
+            .sort-select-mobile { display: block; width: 100%; padding: 8px 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 16px; background: white; }
+            .toolbar { padding: 10px; gap: 8px; }
+            .search-box { min-width: 0; }
+            .search-box input, .filter-group select { font-size: 16px; }
+
+            /* Elke gebruiker wordt een compacte kaart: past altijd op het scherm, niets om naar links/rechts te scrollen */
+            .users-table-container { background: transparent; box-shadow: none; }
+            .users-table, .users-table tbody { display: block; width: 100%; }
+            .users-table thead { display: none; }
+            .users-table tbody tr.user-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px 8px;
+                background: white;
+                border: none;
+                border-radius: 10px;
+                padding: 10px 12px;
+                margin-bottom: 8px;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
             }
-            
-            .users-table th,
-            .users-table td {
-                padding: 10px 8px;
-            }
+            .users-table tbody tr.user-row:hover { background: white; }
+            .users-table td { display: block; padding: 0; font-size: 13px; }
+            .users-table td.col-name { flex: 1 1 calc(100% - 110px); min-width: 0; order: 1; }
+            .users-table td.col-actions { flex: 0 0 auto; order: 2; }
+            .users-table td.col-role { flex: 0 0 auto; order: 3; }
+            .users-table td.col-status { flex: 1 1 auto; order: 4; min-width: 0; }
+            .users-table td.col-pres, .users-table td.col-scan,
+            .users-table td.col-username, .users-table td.col-email { display: none; }
+            .btn-icon { min-width: 42px; min-height: 40px; }
+
+            .users-table tbody tr.edit-row.active { display: block; margin: -4px 0 10px; }
+            .users-table tbody tr.edit-row td { display: block; padding: 0; }
+            .edit-content { padding: 0 10px 12px; background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+            .edit-header { margin: 0 -10px 10px; padding: 8px 10px; border-radius: 10px 10px 0 0; }
+            .edit-header .btn-text { display: none; }
+            .tab-content { padding: 12px; }
+            .form-grid-3, .form-grid-2 { grid-template-columns: 1fr; }
+            .opt-grid { grid-template-columns: 1fr; }
+            .split { grid-template-columns: 1fr; }
+            .opt-control, .idle-time-input input { font-size: 16px; }
+            .form-group input, .form-group select, .tab-content select, .tab-content input[type=text], .tab-content input[type=number] { font-size: 16px; }
+            .checkbox-grid, .checkbox-grid.compact { grid-template-columns: 1fr 1fr; }
+            .checkbox-item { min-height: 32px; }
         }
         
         @media (max-width: 768px) {
@@ -1363,12 +1489,17 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             }
             
             .filter-group {
-                flex-direction: column;
+                flex-wrap: wrap;
                 width: 100%;
             }
             
             .filter-group select {
-                width: 100%;
+                flex: 1 1 150px;
+                width: auto;
+            }
+
+            .filter-group .sort-select-mobile {
+                flex: 1 1 100%;
             }
             
             .form-grid {
@@ -1414,7 +1545,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                 <a href="dashboard.php" class="btn btn-back">← Dashboard</a>
                 <h1 style="margin-top: 10px;">👥 Gebruikers Beheren</h1>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="page-header-actions">
                 <?php if ($isSuperAdmin): ?>
                 <button onclick="openGroupModal()" class="btn btn-secondary">⚙️ Groepen beheren</button>
                 <?php endif; ?>
@@ -1462,7 +1593,16 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                     <input type="checkbox" id="filter-active" checked>
                     <label for="filter-active">Alleen actieve users</label>
                 </div>
+
+                <select id="sort-select" class="sort-select-mobile" aria-label="Sorteren">
+                    <option value="display_name:asc">Sorteer: naam A→Z</option>
+                    <option value="display_name:desc">Sorteer: naam Z→A</option>
+                    <option value="role:asc">Sorteer: rol</option>
+                    <option value="active:desc">Sorteer: actief eerst</option>
+                    <option value="last_login:desc">Sorteer: laatst ingelogd</option>
+                </select>
             </div>
+            <span class="user-count" id="user-count"></span>
         </div>
 
         <!-- GROUP FILTER -->
@@ -1478,28 +1618,29 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             <table class="users-table">
                 <thead>
                     <tr>
-                        <th class="sortable" data-sort="display_name">Naam</th>
-                        <th class="sortable" data-sort="username">Username</th>
-                        <th class="sortable" data-sort="email">Email</th>
-                        <th class="sortable" data-sort="role">Rol</th>
-                        <th class="sortable" data-sort="active">Status</th>
-                        <th class="sortable" data-sort="can_show_presentation">Presentatie</th>
-                        <th class="sortable" data-sort="can_use_scanner">Scanner</th>
-                        <th>Acties</th>
+                        <th class="sortable col-name" data-sort="display_name">Naam</th>
+                        <th class="sortable col-username" data-sort="username">Username</th>
+                        <th class="sortable col-email" data-sort="email">Email</th>
+                        <th class="sortable col-role" data-sort="role">Rol</th>
+                        <th class="sortable col-status" data-sort="active">Status</th>
+                        <th class="sortable col-pres" data-sort="can_show_presentation">Presentatie</th>
+                        <th class="sortable col-scan" data-sort="can_use_scanner">Scanner</th>
+                        <th class="col-actions">Acties</th>
                     </tr>
                 </thead>
                 <tbody id="users-table-body">
                     <?php foreach ($users as $user): ?>
                     <tr class="user-row" data-user-id="<?= $user['id'] ?>" data-role="<?= $user['role'] ?>" data-active="<?= $user['active'] ?>" data-group-id="<?= $user['group_id'] ?? '' ?>">
-                        <td>
+                        <td class="col-name">
                             <strong><?= htmlspecialchars($user['display_name'] ?: $user['username']) ?></strong>
                             <?php if (!empty($user['group_name'])): ?>
                                 <span class="user-group-badge"><?= htmlspecialchars($user['group_name']) ?></span>
                             <?php endif; ?>
+                            <div class="user-sub"><?= htmlspecialchars($user['username']) ?><?= !empty($user['email']) ? ' · ' . htmlspecialchars($user['email']) : '' ?></div>
                         </td>
-                        <td><?= htmlspecialchars($user['username']) ?></td>
-                        <td><?= htmlspecialchars($user['email'] ?: '-') ?></td>
-                        <td>
+                        <td class="col-username"><?= htmlspecialchars($user['username']) ?></td>
+                        <td class="col-email"><?= htmlspecialchars($user['email'] ?: '-') ?></td>
+                        <td class="col-role">
                             <?php if ($user['role'] === 'superadmin'): ?>
                                 <span class="user-role role-superadmin">👑 SuperAdmin</span>
                             <?php elseif ($user['role'] === 'admin'): ?>
@@ -1512,7 +1653,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                                 <span class="user-role role-user">👤 User</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td class="col-status">
                             <?php if ($user['active']): ?>
                                 <span class="status-badge status-active">✅ Actief</span>
                             <?php else: ?>
@@ -1532,7 +1673,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                                 <?= !empty($user['last_login']) ? 'Laatste inlog: ' . htmlspecialchars(date('d-m-Y H:i', strtotime($user['last_login']))) : 'Nog niet ingelogd' ?>
                             </div>
                         </td>
-                        <td>
+                        <td class="col-pres">
                             <?php if ($user['can_show_presentation'] && in_array($user['screen_mode'] ?? 'slides', ['infoscreen', 'combined'], true)): ?>
                                 <span title="<?= ($user['screen_mode'] ?? '') === 'combined' ? 'Google Slides + infoscherm' : 'Infoscherm' ?>">📺 <?= $user['presentation_idle_seconds'] ?>s</span>
                             <?php elseif ($user['can_show_presentation'] && $user['presentation_id']): ?>
@@ -1541,14 +1682,14 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                                 <span style="color: #cbd5e0;">-</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td class="col-scan">
                             <?php if ($user['can_use_scanner']): ?>
                                 <span class="status-badge" style="background: #10b981; color: white;">📷 Aan</span>
                             <?php else: ?>
                                 <span class="status-badge" style="background: #cbd5e0; color: #64748b;">📷 Uit</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td class="col-actions">
                             <div class="action-buttons">
                                 <button class="btn-icon btn-edit" onclick="toggleEditRow(<?= $user['id'] ?>)" title="Bewerken">✏️</button>
                                 <?php if ($user['id'] != $currentUserId): ?>
@@ -1558,7 +1699,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                         </td>
                     </tr>
                     <tr class="edit-row" id="edit-row-<?= $user['id'] ?>">
-                        <td colspan="7">
+                        <td colspan="8">
                             <div class="edit-content" id="edit-content-<?= $user['id'] ?>">
                                 <!-- Content loaded via AJAX -->
                             </div>
@@ -1726,6 +1867,11 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             }
         });
         
+        // HTML-veilig maken van tekst die in een template-string komt (namen, e-mail, locaties, ...)
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         const allUsers = <?= json_encode($users) ?>;
         const PD_GRACE_DAYS = <?= (int)PD_2FA_GRACE_DAYS ?>;
         const allGroups = <?= json_encode($groups) ?>;
@@ -1790,6 +1936,8 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             const roleFilter = document.getElementById('filter-role').value;
             const activeOnly = document.getElementById('filter-active').checked;
             
+            let shown = 0;
+            const total = document.querySelectorAll('.user-row').length;
             document.querySelectorAll('.user-row').forEach(row => {
                 const userId = row.dataset.userId;
                 const user = allUsers.find(u => u.id == userId);
@@ -1811,25 +1959,25 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                 // Group filter
                 const groupMatch = !currentGroupFilter || (user.group_id && user.group_id.toString() === currentGroupFilter);
 
-                // Show/hide row
+                // Verbergen via een klasse op BEIDE rijen. Vroeger kreeg de bewerkrij een inline
+                // display:none die bij "alles tonen" nooit werd teruggezet, waardoor het potlood
+                // niets meer deed tot de pagina werd ververst.
                 const editRow = document.getElementById(`edit-row-${userId}`);
-                if (searchMatch && roleMatch && activeMatch && groupMatch) {
-                    row.style.display = '';
-                    if (editRow && editRow.classList.contains('active')) {
-                        editRow.style.display = '';
-                    }
-                } else {
-                    row.style.display = 'none';
-                    if (editRow) {
-                        editRow.style.display = 'none';
-                    }
-                }
+                const show = searchMatch && roleMatch && activeMatch && groupMatch;
+                row.classList.toggle('is-filtered', !show);
+                if (editRow) editRow.classList.toggle('is-filtered', !show);
+                if (show) shown++;
             });
+            const counter = document.getElementById('user-count');
+            if (counter) counter.textContent = shown === total ? `${total} gebruikers` : `${shown} van ${total} gebruikers`;
         }
         
-        function sortTable(column) {
-            // Toggle sort order
-            if (currentSort.column === column) {
+        function sortTable(column, forcedOrder) {
+            // Zelfde kolom nogmaals = omdraaien; een expliciete volgorde (keuzelijst op telefoon) wint altijd
+            if (forcedOrder) {
+                currentSort.column = column;
+                currentSort.order = forcedOrder;
+            } else if (currentSort.column === column) {
                 currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
             } else {
                 currentSort.column = column;
@@ -1860,16 +2008,17 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                 const userA = allUsers.find(u => u.id == a[0].dataset.userId);
                 const userB = allUsers.find(u => u.id == b[0].dataset.userId);
                 
-                let valA = userA[column];
-                let valB = userB[column];
+                let valA = userA[column] ?? '';
+                let valB = userB[column] ?? '';
                 
                 // Handle different types
-                if (column === 'active' || column === 'can_show_presentation') {
+                if (column === 'active' || column === 'can_show_presentation' || column === 'can_use_scanner') {
                     valA = parseInt(valA) || 0;
                     valB = parseInt(valB) || 0;
-                } else if (typeof valA === 'string') {
-                    valA = valA.toLowerCase();
-                    valB = (valB || '').toLowerCase();
+                } else {
+                    // lege waarden (nog nooit ingelogd, geen e-mail) sorteren als leeg; datums zijn tekst (JJJJ-MM-DD)
+                    valA = String(valA).toLowerCase();
+                    valB = String(valB).toLowerCase();
                 }
                 
                 if (valA < valB) return currentSort.order === 'asc' ? -1 : 1;
@@ -1886,47 +2035,70 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
         
         // ═══ EDIT ROW ═══
         
+        let editRequestSeq = 0;
+
         async function toggleEditRow(userId) {
+            userId = Number(userId);
             const editRow = document.getElementById(`edit-row-${userId}`);
-            const editContent = document.getElementById(`edit-content-${userId}`);
-            
-            // Close other open rows
-            if (openEditRow && openEditRow !== userId) {
-                document.getElementById(`edit-row-${openEditRow}`).classList.remove('active');
-            }
-            
-            // Toggle current row
+            if (!editRow) return;
+
+            // Tweede klik: sluiten (en een nog lopende aanvraag mag daarna niets meer tonen)
             if (editRow.classList.contains('active')) {
                 editRow.classList.remove('active');
+                editRequestSeq++;
                 openEditRow = null;
-            } else {
-                // Load user data
-                editContent.innerHTML = '<p style="text-align:center;padding:20px;">⏳ Laden...</p>';
-                editRow.classList.add('active');
-                openEditRow = userId;
-                
+                return;
+            }
+
+            // Altijd maar één open bewerkrij
+            document.querySelectorAll('.edit-row.active').forEach(r => r.classList.remove('active'));
+            editRow.classList.add('active');
+            openEditRow = userId;
+
+            // Gebruiker in beeld brengen, zodat de bewerkbalk meteen zichtbaar is
+            const userRow = document.querySelector(`.user-row[data-user-id="${userId}"]`);
+            if (userRow) userRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            await loadEditForm(userId);
+        }
+
+        // Haalt de gegevens op en toont het formulier. Bij een fout of time-out komt er een melding
+        // met "Opnieuw proberen", zodat de pagina niet ververst hoeft te worden.
+        async function loadEditForm(userId) {
+            const editContent = document.getElementById(`edit-content-${userId}`);
+            if (!editContent) return;
+            const seq = ++editRequestSeq;
+            editContent.innerHTML = '<p class="edit-status">⏳ Laden...</p>';
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 20000);
+            try {
+                const response = await fetch(`?action=get_user&user_id=${userId}&_=${Date.now()}`, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    signal: controller.signal,
+                    headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache', 'Expires': '0' }
+                });
+                const text = await response.text();
+                let data;
                 try {
-                    // FORCE NO CACHE - add timestamp
-                    const timestamp = Date.now();
-                    const response = await fetch(`?action=get_user&user_id=${userId}&_=${timestamp}`, {
-                        method: 'GET',
-                        headers: {
-                            'Cache-Control': 'no-cache, no-store, must-revalidate',
-                            'Pragma': 'no-cache',
-                            'Expires': '0'
-                        }
-                    });
-                    const data = await response.json();
-                    
-                    if (data.success) {
-                        window.pdInfoscreenDefs = { rights: data.infoscreenRights, presets: data.infoscreenPresets };
-                        renderEditForm(userId, data.user, data.features, data.allLocations, data.allAfdelingen, data.afdelingen, data.infoscreen);
-                    } else {
-                        editContent.innerHTML = `<p style="color:red;">❌ Fout: ${data.error}</p>`;
-                    }
-                } catch (error) {
-                    editContent.innerHTML = `<p style="color:red;">❌ Fout bij laden: ${error.message}</p>`;
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('De server gaf geen bruikbaar antwoord. Is je sessie verlopen? Ververs de pagina en log zo nodig opnieuw in.');
                 }
+                if (seq !== editRequestSeq) return; // intussen gesloten of een andere gebruiker geopend
+                if (!data.success) throw new Error(data.error || 'Onbekende fout');
+
+                window.pdInfoscreenDefs = { rights: data.infoscreenRights, presets: data.infoscreenPresets };
+                renderEditForm(userId, data.user, data.features, data.allLocations, data.allAfdelingen, data.afdelingen, data.infoscreen);
+            } catch (error) {
+                if (seq !== editRequestSeq) return;
+                const msg = error.name === 'AbortError' ? 'De server reageerde niet op tijd.' : error.message;
+                editContent.innerHTML = `<div class="edit-status edit-status-error">❌ ${esc(msg)}<br>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="loadEditForm(${userId})">🔄 Opnieuw proberen</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditRow(${userId})">Sluiten</button></div>`;
+            } finally {
+                clearTimeout(timer);
             }
         }
         
@@ -2019,10 +2191,10 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             editContent.innerHTML = `
                 <form id="edit-form-${userId}" onsubmit="saveUser(${userId}); return false;">
                     <div class="edit-header">
-                        <h3>✏️ ${user.display_name || user.username}</h3>
+                        <h3>✏️ ${esc(user.display_name || user.username)}</h3>
                         <div class="edit-actions">
-                            <button type="button" class="btn btn-secondary" onclick="toggleEditRow(${userId})">❌ Annuleren</button>
-                            <button type="submit" class="btn btn-success">💾 Opslaan</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditRow(${userId})" title="Annuleren" aria-label="Annuleren">❌<span class="btn-text"> Annuleren</span></button>
+                            <button type="submit" class="btn btn-success btn-sm">💾 Opslaan</button>
                         </div>
                     </div>
                     
@@ -2052,207 +2224,175 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                         <!-- TAB 1: ACCOUNT INFO -->
                         <div id="account-${userId}" class="tab-content active">
                             <h4>📋 Account Informatie</h4>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Display Naam</label>
-                                <input type="text" name="display_name" value="${user.display_name || ''}" required>
-                            </div>
-                            
-                            <div class="form-group">
-                                <label>Email</label>
-                                <input type="email" name="email" value="${user.email || ''}">
-                            </div>
-                            
-                            <div class="form-group">
-                                <label>Rol</label>
-                                <select name="role">
-                                    <option value="user" ${user.role === 'user' ? 'selected' : ''}>👤 User</option>
-                                    <option value="employee_manager" ${user.role === 'employee_manager' ? 'selected' : ''}>👷 Medewerker Beheerder</option>
-                                    <option value="user_manager" ${user.role === 'user_manager' ? 'selected' : ''}>👥 Gebruiker Beheerder</option>
-                                    <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>🔧 Admin</option>
-                                    ${isSuperAdmin ? `<option value="superadmin" ${user.role === 'superadmin' ? 'selected' : ''}>👑 SuperAdmin</option>` : ''}
-                                </select>
-                            </div>
+                            <div class="form-grid form-grid-3">
+                                <div class="form-group">
+                                    <label>Display naam</label>
+                                    <input type="text" name="display_name" value="${esc(user.display_name || '')}" required>
+                                </div>
 
-                            <div class="form-group">
-                                <label>Groep</label>
-                                <select name="group_id">
-                                    <option value="">— Geen groep —</option>
-                                    ${allGroups.map(group => `
-                                        <option value="${group.id}" ${user.group_id == group.id ? 'selected' : ''}>${group.name}</option>
-                                    `).join('')}
-                                </select>
-                            </div>
+                                <div class="form-group">
+                                    <label>E-mail</label>
+                                    <input type="email" name="email" value="${esc(user.email || '')}">
+                                </div>
 
-                            <div class="form-group">
-                                <label>Gekoppelde medewerker (eigen kaart)</label>
-                                <select name="linked_employee_id">
-                                    <option value="">— Geen koppeling —</option>
-                                    ${allEmployeesForLink.map(emp => `
-                                        <option value="${emp.employee_id}" ${user.linked_employee_id === emp.employee_id ? 'selected' : ''}>${emp.naam}</option>
-                                    `).join('')}
-                                </select>
-                                <small style="color:#666; display:block; margin-top:4px;">Toont bij inloggen standaard alleen de eigen kaart i.p.v. de locatieweergave of het admin dashboard.</small>
-                            </div>
+                                <div class="form-group">
+                                    <label>Rol</label>
+                                    <select name="role">
+                                        <option value="user" ${user.role === 'user' ? 'selected' : ''}>👤 User</option>
+                                        <option value="employee_manager" ${user.role === 'employee_manager' ? 'selected' : ''}>👷 Medewerker Beheerder</option>
+                                        <option value="user_manager" ${user.role === 'user_manager' ? 'selected' : ''}>👥 Gebruiker Beheerder</option>
+                                        <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>🔧 Admin</option>
+                                        ${isSuperAdmin ? `<option value="superadmin" ${user.role === 'superadmin' ? 'selected' : ''}>👑 SuperAdmin</option>` : ''}
+                                    </select>
+                                </div>
 
-                            <div class="form-group">
-                                <label>Nieuw Wachtwoord (optioneel, minimaal <?= (int)PD_MIN_PASSWORD_LENGTH ?> tekens)</label>
-                                <input type="password" name="new_password" placeholder="Leeg laten om niet te wijzigen" autocomplete="new-password"
-                                       oninput="if(this.value){ document.getElementById('mcp-${userId}').checked = true; }">
-                                <label style="display:flex; gap:8px; align-items:flex-start; font-weight:normal; margin-top:8px;">
-                                    <input type="checkbox" id="mcp-${userId}" name="must_change_password" value="1" ${Number(user.must_change_password) === 1 ? 'checked' : ''} style="width:auto; padding:0; border:none; margin:3px 0 0 0; flex:none;">
-                                    <span>Gebruiker moet bij de eerstvolgende inlog een nieuw wachtwoord kiezen
-                                        ${user.last_login ? `<small style="color:#666; display:block;">Laatste inlog: ${user.last_login}</small>` : `<small style="color:#666; display:block;">Nog niet ingelogd (of laatste inlog onbekend)</small>`}</span>
+                                <div class="form-group">
+                                    <label>Groep</label>
+                                    <select name="group_id">
+                                        <option value="">— Geen groep —</option>
+                                        ${allGroups.map(group => `
+                                            <option value="${esc(group.id)}" ${user.group_id == group.id ? 'selected' : ''}>${esc(group.name)}</option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label title="Toont bij inloggen standaard alleen de eigen kaart i.p.v. de locatieweergave of het admin dashboard">Gekoppelde medewerker (eigen kaart)</label>
+                                    <select name="linked_employee_id">
+                                        <option value="">— Geen koppeling —</option>
+                                        ${allEmployeesForLink.map(emp => `
+                                            <option value="${esc(emp.employee_id)}" ${user.linked_employee_id === emp.employee_id ? 'selected' : ''}>${esc(emp.naam)}</option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Nieuw wachtwoord (optioneel, min. <?= (int)PD_MIN_PASSWORD_LENGTH ?> tekens)</label>
+                                    <input type="password" name="new_password" placeholder="Leeg laten om niet te wijzigen" autocomplete="new-password"
+                                           oninput="if(this.value){ document.getElementById('mcp-${userId}').checked = true; }">
+                                </div>
+                            </div>
+                            <div class="field-hint">💡 Een gekoppelde medewerker toont bij het inloggen standaard alleen de eigen kaart in plaats van de locatieweergave of het admin dashboard.</div>
+
+                            <div class="opt-grid">
+                                <label class="opt-card">
+                                    <input type="checkbox" id="mcp-${userId}" name="must_change_password" value="1" ${Number(user.must_change_password) === 1 ? 'checked' : ''}>
+                                    <span><strong>Nieuw wachtwoord kiezen bij volgende inlog</strong>
+                                        <small>${user.last_login ? `Laatste inlog: ${esc(user.last_login)}` : 'Nog niet ingelogd (of laatste inlog onbekend)'}</small></span>
                                 </label>
-                                <label style="display:flex; gap:8px; align-items:flex-start; font-weight:normal; margin-top:8px;">
-                                    <input type="checkbox" name="twofa_required" value="1" ${Number(user.twofa_required) === 1 ? 'checked' : ''} style="width:auto; padding:0; border:none; margin:3px 0 0 0; flex:none;">
-                                    <span>Tweestapsverificatie (2FA) verplicht voor deze gebruiker
-                                        <small style="color:#666; display:block;">${Number(user.has_kiosk_token) > 0 ? '📺 Dit is een kiosk-/tabletaccount (heeft een kiosk-token): 2FA wordt hier nooit gevraagd, ook niet als dit vinkje aan staat.' : Number(user.twofa_enabled) > 0 ? '✅ 2FA is ingesteld door de gebruiker.' : `Nog niet ingesteld. Bij aanzetten krijgt de gebruiker ${PD_GRACE_DAYS} dagen uitstel.`}</small></span>
+                                <div class="opt-card static">
+                                    <label class="opt-inner">
+                                        <input type="checkbox" name="twofa_required" value="1" ${Number(user.twofa_required) === 1 ? 'checked' : ''}>
+                                        <span><strong>Tweestapsverificatie (2FA) verplicht</strong>
+                                            <small>${Number(user.has_kiosk_token) > 0 ? '📺 Kiosk-/tabletaccount (heeft een kiosk-token): 2FA wordt hier nooit gevraagd, ook niet als dit vinkje aan staat.' : Number(user.twofa_enabled) > 0 ? '✅ 2FA is ingesteld door de gebruiker.' : `Nog niet ingesteld. Bij aanzetten krijgt de gebruiker ${PD_GRACE_DAYS} dagen uitstel.`}</small></span>
+                                    </label>
+                                    ${Number(user.twofa_enabled) > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="resetTwofa(${userId}, '${String(user.username).replace(/'/g, "\\'")}')">🔄 2FA resetten (telefoon kwijt)</button>` : ''}
+                                </div>
+                                <label class="opt-card">
+                                    <input type="checkbox" id="active-${userId}" name="active" ${user.active ? 'checked' : ''}>
+                                    <span><strong>Account actief</strong><small>Niet-actieve accounts kunnen niet inloggen.</small></span>
                                 </label>
-                                ${Number(user.twofa_enabled) > 0 ? `<button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="resetTwofa(${userId}, '${String(user.username).replace(/'/g, "\\'")}')">🔄 2FA resetten (telefoon kwijt)</button>` : ''}
                             </div>
                         </div>
-                        
-                        <div style="margin-top: 15px;">
-                            <div class="checkbox-item">
-                                <input type="checkbox" id="active-${userId}" name="active" ${user.active ? 'checked' : ''}>
-                                <label for="active-${userId}">✓ Account actief</label>
-                            </div>
-                        </div>
-                    </div>
-                    
+
                     <!-- TAB 2: FEATURES -->
                     <div id="features-${userId}" class="tab-content">
                         <h4>🎨 Features & Rechten</h4>
-                        
-                        <div style="margin-bottom: 20px;">
-                            <strong style="display: block; margin-bottom: 10px;">Zichtbare Velden:</strong>
-                            <div class="checkbox-grid">
-                                ${allFields.map(field => `
+
+                        <div class="split">
+                            <div class="panel">
+                                <div class="section-title">Zichtbare velden</div>
+                                <div class="checkbox-grid compact">
+                                    ${allFields.map(field => `
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="field-${userId}-${field}" name="visible_fields[]" value="${field}" ${visibleFields.includes(field) ? 'checked' : ''}>
+                                            <label for="field-${userId}-${field}">${field}</label>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="panel">
+                                <div class="section-title">Extra knoppen</div>
+                                <div class="checkbox-grid compact">
                                     <div class="checkbox-item">
-                                        <input type="checkbox" id="field-${userId}-${field}" name="visible_fields[]" value="${field}" ${visibleFields.includes(field) ? 'checked' : ''}>
-                                        <label for="field-${userId}-${field}">${field}</label>
+                                        <input type="checkbox" id="btn-pauze-${userId}" onchange="document.getElementById('hidden-btn-pauze-${userId}').value = this.checked ? '1' : '0'" ${extraButtons.PAUZE ? 'checked' : ''}>
+                                        <input type="hidden" id="hidden-btn-pauze-${userId}" name="btn_pauze" value="${extraButtons.PAUZE ? '1' : '0'}">
+                                        <label for="btn-pauze-${userId}">🌸 PAUZE</label>
                                     </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                        
-                        <div style="margin-bottom: 20px;">
-                            <strong style="display: block; margin-bottom: 10px;">Extra Knoppen:</strong>
-                            <div class="checkbox-grid">
-                                <div class="checkbox-item">
-                                    <input type="checkbox" id="btn-pauze-${userId}" onchange="document.getElementById('hidden-btn-pauze-${userId}').value = this.checked ? '1' : '0'" ${extraButtons.PAUZE ? 'checked' : ''}>
-                                    <input type="hidden" id="hidden-btn-pauze-${userId}" name="btn_pauze" value="${extraButtons.PAUZE ? '1' : '0'}">
-                                    <label for="btn-pauze-${userId}">🌸 PAUZE</label>
-                                </div>
-                                <div class="checkbox-item">
-                                    <input type="checkbox" id="btn-thuiswerken-${userId}" onchange="document.getElementById('hidden-btn-thuiswerken-${userId}').value = this.checked ? '1' : '0'" ${extraButtons.THUISWERKEN ? 'checked' : ''}>
-                                    <input type="hidden" id="hidden-btn-thuiswerken-${userId}" name="btn_thuiswerken" value="${extraButtons.THUISWERKEN ? '1' : '0'}">
-                                    <label for="btn-thuiswerken-${userId}">💜 THUISWERKEN</label>
-                                </div>
-                                <div class="checkbox-item">
-                                    <input type="checkbox" id="btn-vakantie-${userId}" onchange="document.getElementById('hidden-btn-vakantie-${userId}').value = this.checked ? '1' : '0'" ${extraButtons.VAKANTIE ? 'checked' : ''}>
-                                    <input type="hidden" id="hidden-btn-vakantie-${userId}" name="btn_vakantie" value="${extraButtons.VAKANTIE ? '1' : '0'}">
-                                    <label for="btn-vakantie-${userId}">🌿 VAKANTIE</label>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- ✨ SORTEER TOGGLE FEATURE (NIEUW) -->
-                        <div style="margin-bottom: 20px;">
-                            <strong style="display: block; margin-bottom: 10px;">⚙️ Extra Functies:</strong>
-                            <div style="background: #f7fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
-                                <div class="checkbox-item" style="align-items: flex-start;">
-                                    <input type="checkbox" id="can-toggle-sort-${userId}" name="can_toggle_sort" value="1" ${features.sorteerFunctie ? 'checked' : ''}>
-                                    <label for="can-toggle-sort-${userId}" style="flex: 1;">
-                                        <strong style="display: block; margin-bottom: 4px;">🔄 Sorteer Toggle Knop</strong>
-                                        <span style="font-size: 12px; color: #718096; line-height: 1.4;">
-                                            User kan zelf switchen tussen voornaam/achternaam sortering via header knop
-                                        </span>
-                                    </label>
-                                </div>
-                                <div class="checkbox-item" style="align-items: flex-start; margin-top: 10px;">
-                                    <label for="sorteer-standaard-${userId}" style="flex: 1; display: block;">
-                                        <strong style="display: block; margin-bottom: 4px;">↕️ Standaard sorteervolgorde</strong>
-                                        <span style="font-size: 12px; color: #718096; line-height: 1.4; display: block; margin-bottom: 6px;">
-                                            Geldt altijd, ook als de sorteerknop hierboven uit staat.
-                                        </span>
-                                        <select id="sorteer-standaard-${userId}" name="sorteer_standaard" 
-                                                style="width: 100%; padding: 6px; border-radius: 4px; border: 1px solid #cbd5e0;">
-                                            <option value="voornaam_status" ${(!features.sorteerStandaard || features.sorteerStandaard === 'voornaam_status') ? 'selected' : ''}>
-                                                Voornaam A→Z, status IN eerst
-                                            </option>
-                                            <option value="voornaam" ${features.sorteerStandaard === 'voornaam' ? 'selected' : ''}>
-                                                Voornaam A→Z
-                                            </option>
-                                            <option value="achternaam" ${features.sorteerStandaard === 'achternaam' ? 'selected' : ''}>
-                                                Achternaam A→Z
-                                            </option>
-                                        </select>
-                                    </label>
-                                </div>
-                                <div class="checkbox-item" style="align-items: flex-start; margin-top: 10px;">
-                                    <input type="checkbox" id="can-toggle-zoom-${userId}" name="can_toggle_zoom" value="1" ${features.zoomFunctie ? 'checked' : ''}>
-                                    <label for="can-toggle-zoom-${userId}" style="flex: 1;">
-                                        <strong style="display: block; margin-bottom: 4px;">🔍 Zoomknop tonen</strong>
-                                        <span style="font-size: 12px; color: #718096; line-height: 1.4; display: block;">
-                                            Toont kleine +/- knopjes naast de sorteerknop waarmee de gebruiker
-                                            het scherm lokaal kan aanpassen.
-                                        </span>
-                                    </label>
-                                </div>
-                                <div class="checkbox-item" style="align-items: flex-start; margin-top: 10px;">
-                                    <label for="zoom-standaard-${userId}" style="flex: 1; display: block;">
-                                        <strong style="display: block; margin-bottom: 4px;">🔍 Standaard zoomniveau (%)</strong>
-                                        <span style="font-size: 12px; color: #718096; line-height: 1.4; display: block; margin-bottom: 6px;">
-                                            Geldt altijd bij het laden van de pagina. Tussen 50 en 150.
-                                        </span>
-                                        <input type="number" id="zoom-standaard-${userId}" name="zoom_standaard" min="50" max="150" step="5"
-                                               value="${features.zoomStandaard || 100}"
-                                               style="width: 100px; padding: 6px; border-radius: 4px; border: 1px solid #cbd5e0;">
-                                    </label>
-                                </div>
-                                <div class="checkbox-item" style="align-items: flex-start; margin-top: 10px;">
-                                    <input type="checkbox" id="can-inuitbord-${userId}" name="can_inuitbord" value="1" ${features.inuitBord ? 'checked' : ''}>
-                                    <label for="can-inuitbord-${userId}" style="flex: 1;">
-                                        <strong style="display: block; margin-bottom: 4px;">📋 IN/UIT Bord weergave</strong>
-                                        <span style="font-size: 12px; color: #718096; line-height: 1.4;">
-                                            Toont een klassiek IN/UIT bord met uitsluitend namen en BHV-indicatie, in plaats van de normale kaartweergave
-                                        </span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div>
-                            <strong style="display: block; margin-bottom: 10px;">Zichtbare Locaties:</strong>
-                            <div class="checkbox-grid">
-                                ${allLocations.map(loc => `
                                     <div class="checkbox-item">
-                                        <input type="checkbox" id="loc-${userId}-${loc.replace(/\s+/g, '-')}" name="locations[]" value="${loc}" ${locations.includes(loc) ? 'checked' : ''}>
-                                        <label for="loc-${userId}-${loc.replace(/\s+/g, '-')}">${loc}</label>
+                                        <input type="checkbox" id="btn-thuiswerken-${userId}" onchange="document.getElementById('hidden-btn-thuiswerken-${userId}').value = this.checked ? '1' : '0'" ${extraButtons.THUISWERKEN ? 'checked' : ''}>
+                                        <input type="hidden" id="hidden-btn-thuiswerken-${userId}" name="btn_thuiswerken" value="${extraButtons.THUISWERKEN ? '1' : '0'}">
+                                        <label for="btn-thuiswerken-${userId}">💜 THUISWERKEN</label>
                                     </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                        
-                        <div style="margin-top: 20px;">
-                            <strong style="display: block; margin-bottom: 10px;">Zichtbare Afdelingen:</strong>
-                            <div class="checkbox-grid">
-                                ${allAfdelingen.map(afd => `
                                     <div class="checkbox-item">
-                                        <input type="checkbox" id="afd-${userId}-${afd.id}" name="afdelingen[]" value="${afd.id}" ${afdelingen.includes(afd.id) ? 'checked' : ''}>
-                                        <label for="afd-${userId}-${afd.id}">${afd.name}</label>
+                                        <input type="checkbox" id="btn-vakantie-${userId}" onchange="document.getElementById('hidden-btn-vakantie-${userId}').value = this.checked ? '1' : '0'" ${extraButtons.VAKANTIE ? 'checked' : ''}>
+                                        <input type="hidden" id="hidden-btn-vakantie-${userId}" name="btn_vakantie" value="${extraButtons.VAKANTIE ? '1' : '0'}">
+                                        <label for="btn-vakantie-${userId}">🌿 VAKANTIE</label>
                                     </div>
-                                `).join('')}
+                                </div>
                             </div>
-                            <p style="font-size: 12px; color: #718096; margin-top: 8px;">
-                                💡 Als geen afdelingen geselecteerd: alle afdelingen worden getoond
-                            </p>
                         </div>
 
+                        <div class="section-title" style="margin-top:14px;">⚙️ Extra functies</div>
+                        <div class="opt-grid">
+                            <label class="opt-card">
+                                <input type="checkbox" id="can-toggle-sort-${userId}" name="can_toggle_sort" value="1" ${features.sorteerFunctie ? 'checked' : ''}>
+                                <span><strong>🔄 Sorteer toggle knop</strong>
+                                    <small>User kan zelf switchen tussen voornaam/achternaam sortering via de header knop</small></span>
+                            </label>
+                            <label class="opt-card">
+                                <input type="checkbox" id="can-toggle-zoom-${userId}" name="can_toggle_zoom" value="1" ${features.zoomFunctie ? 'checked' : ''}>
+                                <span><strong>🔍 Zoomknop tonen</strong>
+                                    <small>Kleine +/- knopjes naast de sorteerknop om het scherm lokaal aan te passen</small></span>
+                            </label>
+                            <label class="opt-card">
+                                <input type="checkbox" id="can-inuitbord-${userId}" name="can_inuitbord" value="1" ${features.inuitBord ? 'checked' : ''}>
+                                <span><strong>📋 IN/UIT bord weergave</strong>
+                                    <small>Klassiek IN/UIT bord met alleen namen en BHV-indicatie, i.p.v. de normale kaartweergave</small></span>
+                            </label>
+                            <div class="opt-card static">
+                                <span style="flex:1; min-width:0;"><strong>↕️ Standaard sorteervolgorde</strong>
+                                    <small>Geldt altijd, ook als de sorteerknop uit staat.</small>
+                                    <select id="sorteer-standaard-${userId}" name="sorteer_standaard" class="opt-control">
+                                        <option value="voornaam_status" ${(!features.sorteerStandaard || features.sorteerStandaard === 'voornaam_status') ? 'selected' : ''}>Voornaam A→Z, status IN eerst</option>
+                                        <option value="voornaam" ${features.sorteerStandaard === 'voornaam' ? 'selected' : ''}>Voornaam A→Z</option>
+                                        <option value="achternaam" ${features.sorteerStandaard === 'achternaam' ? 'selected' : ''}>Achternaam A→Z</option>
+                                    </select></span>
+                            </div>
+                            <div class="opt-card static">
+                                <span style="flex:1; min-width:0;"><strong>🔍 Standaard zoomniveau (%)</strong>
+                                    <small>Geldt altijd bij het laden van de pagina. Tussen 50 en 150.</small>
+                                    <input type="number" id="zoom-standaard-${userId}" name="zoom_standaard" min="50" max="150" step="5" value="${features.zoomStandaard || 100}" class="opt-control" style="max-width:110px;"></span>
+                            </div>
+                        </div>
+
+                        <div class="split" style="margin-top:14px;">
+                            <div class="panel">
+                                <div class="section-title">Zichtbare locaties</div>
+                                <div class="checkbox-grid compact">
+                                    ${allLocations.map(loc => `
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="loc-${userId}-${loc.replace(/\s+/g, '-')}" name="locations[]" value="${esc(loc)}" ${locations.includes(loc) ? 'checked' : ''}>
+                                            <label for="loc-${userId}-${loc.replace(/\s+/g, '-')}">${esc(loc)}</label>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="panel">
+                                <div class="section-title">Zichtbare afdelingen</div>
+                                <div class="checkbox-grid compact">
+                                    ${allAfdelingen.map(afd => `
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="afd-${userId}-${afd.id}" name="afdelingen[]" value="${afd.id}" ${afdelingen.includes(afd.id) ? 'checked' : ''}>
+                                            <label for="afd-${userId}-${afd.id}">${esc(afd.name)}</label>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div class="field-hint" style="margin-top:8px;">💡 Geen afdelingen aangevinkt = alle afdelingen worden getoond.</div>
+                            </div>
+                        </div>
                     </div>
-                    
+
                     <!-- TAB: ADMIN RECHTEN (2.7.0, alleen voor de rol Admin) -->
                     ${user.role === 'admin' ? `
                     <div id="rights-${userId}" class="tab-content">
@@ -2286,59 +2426,56 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                     <!-- TAB 3: PRESENTATION -->
                     <div id="presentation-${userId}" class="tab-content">
                         <h4>🎬 Presentatie Instellingen</h4>
-                        
-                        <div class="form-group" style="margin-bottom: 20px;">
-                            <label>Wat toont het scherm bij inactiviteit?</label>
-                            <select name="screen_mode">
-                                <option value="slides" ${(user.screen_mode || 'slides') === 'slides' ? 'selected' : ''}>Google Slides presentatie</option>
-                                <option value="infoscreen" ${user.screen_mode === 'infoscreen' ? 'selected' : ''}>Infoscherm (berichten, nieuws en weer)</option>
-                                <option value="combined" ${user.screen_mode === 'combined' ? 'selected' : ''}>Google Slides + infoscherm (weer, mededelingen en nieuwsbalk eromheen)</option>
-                            </select>
-                            <div class="info-text">
-                                💡 Berichten, nieuws en weer beheert u onder Dashboard → Infoscherm. Het infoscherm heeft geen presentatie-ID nodig.
+
+                        <div class="form-grid form-grid-2">
+                            <div class="form-group">
+                                <label>Wat toont het scherm bij inactiviteit?</label>
+                                <select name="screen_mode">
+                                    <option value="slides" ${(user.screen_mode || 'slides') === 'slides' ? 'selected' : ''}>Google Slides presentatie</option>
+                                    <option value="infoscreen" ${user.screen_mode === 'infoscreen' ? 'selected' : ''}>Infoscherm (berichten, nieuws en weer)</option>
+                                    <option value="combined" ${user.screen_mode === 'combined' ? 'selected' : ''}>Google Slides + infoscherm (weer, mededelingen en nieuwsbalk eromheen)</option>
+                                </select>
+                                <div class="info-text">💡 Berichten, nieuws en weer beheert u onder Dashboard → Infoscherm. Het infoscherm heeft geen presentatie-ID nodig.</div>
                             </div>
-                        </div>
-                        
-                        <div class="form-group" style="margin-bottom: 20px;">
-                            <label>Presentatie ID</label>
-                            <input type="text" name="presentation_id" value="${user.presentation_id || ''}" placeholder="Bijv: 1zmun1n-2QltJxLJSUs1yclo5wppg-l8yBtTTVkq15KY" style="font-family: monospace; font-size: 13px;">
-                            <div class="info-text">
-                                💡 De ID van de Google Slides presentatie (uit de URL: docs.google.com/presentation/d/<strong>ID</strong>/edit)
+
+                            <div class="form-group">
+                                <label>Presentatie ID</label>
+                                <input type="text" name="presentation_id" value="${esc(user.presentation_id || '')}" placeholder="Bijv: 1zmun1n-2QltJxLJSUs1yclo5wppg-l8yBtTTVkq15KY" style="font-family: monospace; font-size: 13px;">
+                                <div class="info-text">💡 De ID uit de URL: docs.google.com/presentation/d/<strong>ID</strong>/edit</div>
                             </div>
-                        </div>
-                        
-                        <div class="form-group" style="margin-bottom: 20px;">
-                            <label>Idle tijd voordat presentatie start</label>
-                            <div class="idle-time-input">
-                                <input type="number" name="presentation_idle_seconds" value="${user.presentation_idle_seconds || 120}" min="10" max="600" id="idle-input-${userId}" oninput="updateIdlePreview(${userId})">
-                                <span class="idle-time-label">seconden</span>
-                                <span class="idle-time-preview">(≈ <span id="idle-minutes-${userId}">${idleMinutes}</span> min)</span>
+
+                            <div class="form-group">
+                                <label>Idle tijd voordat presentatie start</label>
+                                <div class="idle-time-input">
+                                    <input type="number" name="presentation_idle_seconds" value="${user.presentation_idle_seconds || 120}" min="10" max="600" id="idle-input-${userId}" oninput="updateIdlePreview(${userId})">
+                                    <span class="idle-time-label">seconden</span>
+                                    <span class="idle-time-preview">(≈ <span id="idle-minutes-${userId}">${idleMinutes}</span> min)</span>
+                                </div>
+                                <div class="info-text">💡 Start automatisch na deze tijd van inactiviteit. Aanbevolen: 60-180 seconden.</div>
                             </div>
-                            <div class="info-text">
-                                💡 Presentatie start automatisch na deze tijd van inactiviteit<br>
-                                🎯 Aanbevolen: 60-180 seconden (1-3 minuten)
+
+                            <div style="align-self:end;">
+                                <label class="opt-card">
+                                    <input type="checkbox" id="can-show-${userId}" name="can_show_presentation" ${user.can_show_presentation ? 'checked' : ''}>
+                                    <span><strong>Presentatie auto-show inschakelen</strong>
+                                        <small>Start de presentatie automatisch na de idle tijd.</small></span>
+                                </label>
                             </div>
-                        </div>
-                        
-                        <div class="checkbox-item">
-                            <input type="checkbox" id="can-show-${userId}" name="can_show_presentation" ${user.can_show_presentation ? 'checked' : ''}>
-                            <label for="can-show-${userId}">✓ Presentatie auto-show inschakelen</label>
                         </div>
                     </div>
-                    
+
                     <!-- TAB 4: SCANNER -->
                     <div id="scanner-${userId}" class="tab-content">
                         <h4>📷 QR/Barcode Scanner</h4>
-                        <div class="checkbox-item">
-                            <input type="checkbox" id="can-scan-${userId}" name="can_use_scanner" ${user.can_use_scanner ? 'checked' : ''}>
-                            <label for="can-scan-${userId}">✓ QR/Barcode scanner toegang</label>
-                        </div>
-                        <div class="info-text">
-                            💡 Gebruiker kan QR-codes en barcodes scannen voor snelle check-in/out<br>
-                            📷 Vereist camera of externe scanner
+                        <div class="opt-grid" style="margin-top:0;">
+                            <label class="opt-card">
+                                <input type="checkbox" id="can-scan-${userId}" name="can_use_scanner" ${user.can_use_scanner ? 'checked' : ''}>
+                                <span><strong>QR/Barcode scanner toegang</strong>
+                                    <small>De gebruiker kan QR-codes en barcodes scannen voor snelle check-in/out. Vereist een camera of externe scanner.</small></span>
+                            </label>
                         </div>
                     </div>
-                    
+
                     </div> <!-- END tabs-container -->
                 </form>
             `;
@@ -2370,7 +2507,27 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             preview.textContent = minutes;
         }
         
+        let savingUser = false;
+
+        // Opslaan met bescherming tegen dubbel klikken: de knoppen zijn tijdens het opslaan vergrendeld
         async function saveUser(userId) {
+            if (savingUser) return;
+            savingUser = true;
+            const form = document.getElementById(`edit-form-${userId}`);
+            const buttons = form ? Array.from(form.querySelectorAll('button[type=submit]')) : [];
+            buttons.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = '⏳ Opslaan…'; });
+            let saved = false;
+            try {
+                saved = await saveUserRequest(userId);
+            } finally {
+                if (!saved) {
+                    savingUser = false;
+                    buttons.forEach(b => { b.disabled = false; b.textContent = b.dataset.label || '💾 Opslaan'; });
+                }
+            }
+        }
+
+        async function saveUserRequest(userId) {
             console.log('🔧 Saving user:', userId);
             
             const form = document.getElementById(`edit-form-${userId}`);
@@ -2421,6 +2578,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                         console.log('🔄 Reloading page...');
                         window.location.href = window.location.pathname + '?t=' + Date.now();
                     }, 1000);
+                    return true;
                 } else {
                     console.error('❌ Save failed:', data.error);
                     showToast(data.error || 'Opslaan mislukt', 'error');
@@ -2802,9 +2960,20 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             }
         });
         
-        // Initial sort
+        // Sorteerkeuze voor smalle schermen (daar staan geen kolomkoppen)
+        const sortSelect = document.getElementById('sort-select');
+        if (sortSelect) {
+            sortSelect.addEventListener('change', () => {
+                const [column, order] = sortSelect.value.split(':');
+                sortTable(column, order);
+            });
+        }
+
+        // Start: opgeslagen filters terugzetten én toepassen, daarna sorteren (naam A→Z)
         loadUserFilters();
-        sortTable('display_name');
+        sortTable('display_name', 'asc');
+        applyFilters();
+        updateUserFilterBar();
     </script>
 </body>
 </html>

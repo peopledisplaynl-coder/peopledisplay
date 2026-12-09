@@ -94,11 +94,13 @@ Via **Gebruikers** beheer je alle accounts.
 
 ![Gebruikers beheren](../images/gebruikers.png)
 
-Zoek op naam, gebruikersnaam of e-mail, of filter op rol. Met **+ Nieuwe Gebruiker** maak je een account aan; met **Groepen beheren** maak je groepen om gebruikers te ordenen (bijvoorbeeld per locatie).
+Zoek op naam, gebruikersnaam of e-mail, of filter op rol. Met **+ Nieuwe Gebruiker** maak je een account aan; met **Groepen beheren** maak je groepen om gebruikers te ordenen (bijvoorbeeld per locatie). Rechtsboven in de filterbalk staat hoeveel gebruikers er getoond worden. Standaard zie je alleen actieve gebruikers; haal het vinkje **Alleen actieve users** weg om ook inactieve accounts te zien. Je filters blijven onthouden.
+
+**Op een telefoon of tablet** staat elke gebruiker als compacte kaart op het scherm, zonder dat je opzij hoeft te scrollen. Sorteren doe je dan met de keuzelijst boven de lijst. Zo kun je onderweg snel iets aanpassen.
 
 ## Gebruiker bewerken
 
-Klik op het potlood (✏️) achter een gebruiker. Het bewerkvenster heeft vier tabbladen.
+Klik op het potlood (✏️) achter een gebruiker. Het bewerkvenster heeft vier tabbladen. De balk bovenaan met **Annuleren** en **💾 Opslaan** blijft in beeld als je omlaag scrolt, ook op een lang tabblad en op een telefoon.
 
 ![Account-gegevens van een gebruiker](../images/gebruiker-bewerken.png)
 
