@@ -2,6 +2,11 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.18.4 — 2026-12-10
+
+- Opgelost: na het terugkomen in de app bleef de medewerkerskaart soms leeg tot je naar Overzicht ging en weer terug. De oorzaak: sommige toestellen hadden twee sessiecookies met dezelfde naam, waarvan PHP de verlopen koos. De hoofdpagina logde dan netjes opnieuw in, maar het ophalen van de instellingen (get-config.php) kreeg een 401. De sessiecookie wordt nu overal op dezelfde manier gezet en de oude dubbele cookie wordt eenmalig per toestel opgeruimd
+- Opgelost: get-config.php kijkt nu pas of je ingelogd bent nadat het automatisch inloggen met Blijf ingelogd is geprobeerd, net als de andere pagina's
+
 ## v2.18.3 — 2026-12-10
 
 - Opgelost: na het terugkomen in de app (bijvoorbeeld op een telefoon die even sliep) bleef de medewerkerskaart soms leeg tot je naar Overzicht ging en weer terug. De oorzaak was een aanvraag naar de server die bleef hangen (een verbinding die tijdens het slapen stuk ging): de pagina wachtte er eindeloos op. Aanvragen bij het opstarten hebben nu een tijdslimiet van enkele seconden en worden daarna opnieuw geprobeerd

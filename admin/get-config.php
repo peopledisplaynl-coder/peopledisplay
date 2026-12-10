@@ -27,14 +27,16 @@ header('Content-Type: application/json');
 
 session_start();
 
+// 2.18.4: db.php eerst. Daar zit het automatisch opnieuw inloggen met "Blijf ingelogd"; de
+// controle hieronder kwam er vóór en gaf daarom 401 aan een gebruiker die wel ingelogd mag blijven.
+require_once __DIR__ . '/../includes/db.php';
+
 // Check if user is logged in
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
     echo json_encode(['error' => 'Not authenticated']);
     exit;
 }
-
-require_once __DIR__ . '/../includes/db.php';
 
 try {
     // Get config from database

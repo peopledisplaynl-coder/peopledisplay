@@ -22,7 +22,6 @@ if (session_status() === PHP_SESSION_NONE) {
         session_set_cookie_params([
             'lifetime' => PD_REMEMBER_ME_SECONDS,
             'path' => '/',
-            'domain' => explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0],
             'secure' => $secure,
             'httponly' => true,
             'samesite' => 'Lax',
@@ -42,19 +41,6 @@ if (session_status() === PHP_SESSION_NONE) {
         ]);
     }
     session_start();
-}
-
-// If a remember-me session is active, refresh the cookie expiration on every request.
-if (!empty($_SESSION['remember_me']) || $rememberCookiePresent) {
-    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-    setcookie(session_name(), session_id(), [
-        'expires'  => time() + PD_REMEMBER_ME_SECONDS,
-        'path'     => '/',
-        'domain'   => explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0],
-        'secure'   => $secure,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
 }
 
 $cfg = __DIR__ . '/../admin/db_config.php';
@@ -85,6 +71,46 @@ if (!isset($_SESSION['user_id'])
     && function_exists('pd_try_remember_me_login')
 ) {
     pd_try_remember_me_login($db);
+}
+
+// If a remember-me session is active, refresh the cookie expiration on every request.
+// 2.18.4: dit staat nu NA het automatisch inloggen (zodat het de definitieve sessie-ID vernieuwt) en
+// zonder Domain-attribuut. Een cookie mét Domain en een zonder Domain met dezelfde naam zijn voor de
+// browser twee verschillende cookies; beide werden meegestuurd en PHP las de oudste (verlopen) sessie.
+// Gevolg: pagina's die db.php eerst laden werkten, scripts die zelf eerder de sessie starten
+// (zoals get-config.php) gaven 401 en de medewerkerskaart bleef leeg tot "Overzicht en terug".
+if (!headers_sent() && (!empty($_SESSION['remember_me']) || $rememberCookiePresent)) {
+    $pdSecureC = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    setcookie(session_name(), session_id(), [
+        'expires'  => time() + PD_REMEMBER_ME_SECONDS,
+        'path'     => '/',
+        'secure'   => $pdSecureC,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    // Eenmalig per toestel de oude cookie mét Domain-attribuut wissen (marker pd_sc).
+    if (empty($_COOKIE['pd_sc'])) {
+        $pdHostC = explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0];
+        if ($pdHostC !== '') {
+            setcookie(session_name(), '', [
+                'expires'  => time() - 86400,
+                'path'     => '/',
+                'domain'   => $pdHostC,
+                'secure'   => $pdSecureC,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+        setcookie('pd_sc', '1', [
+            'expires'  => time() + PD_REMEMBER_ME_SECONDS,
+            'path'     => '/',
+            'secure'   => $pdSecureC,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+    unset($pdSecureC, $pdHostC);
 }
 
 // ✅ Run graceful schema migrations on admin pages.

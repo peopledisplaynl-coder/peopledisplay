@@ -581,3 +581,15 @@ test('start-up (2.18.3): requests have a time limit, the list is checked by a wa
   assert.match(app, /const pdLog = \(function\(\)/, 'diagnostic log');
   assert.match(app, /pdDiagPanel/, 'diagnostic panel (five taps on the footer text)');
 });
+
+// ── Sessiecookie (2.18.4) ──────────────────────────────────────────────
+test('session cookie (2.18.4): no Domain attribute, refreshed after the remember-me login, get-config.php loads db.php before its login check', () => {
+  const db = read('includes/db.php');
+  assert.ok(!/'domain'\s*=>\s*explode/.test(db.replace(/'domain'\s*=>\s*\$pdHostC/g, '')), 'db.php must not set the session cookie with a Domain attribute');
+  const iLogin = db.indexOf('pd_try_remember_me_login($db);');
+  const iRefresh = db.indexOf("setcookie(session_name(), session_id()");
+  assert.ok(iLogin > 0 && iRefresh > iLogin, 'the cookie refresh must come after the remember-me login');
+  assert.ok(db.includes("'pd_sc'"), 'the legacy Domain cookie must be cleaned once (marker pd_sc)');
+  const cfg = read('admin/get-config.php');
+  assert.ok(cfg.indexOf("includes/db.php") > 0 && cfg.indexOf("includes/db.php") < cfg.indexOf("$_SESSION['user_id']"), 'get-config.php: db.php before the login check');
+});

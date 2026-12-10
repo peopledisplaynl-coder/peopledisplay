@@ -1,12 +1,20 @@
 {
-    "version": "2.18.3",
+    "version": "2.18.4",
     "critical": false,
-    "message": "De medewerkerskaart blijft niet meer leeg na terugkomen in de app: een aanvraag die blijft hangen wordt na een paar seconden afgebroken en opnieuw geprobeerd. Nieuw: een diagnose-logboek voor beheerders.",
+    "message": "Opgelost: de medewerkerskaart bleef soms leeg na het terugkomen in de app. De oorzaak was een dubbele sessiecookie op het toestel; die wordt nu automatisch opgeruimd en het opnieuw inloggen met Blijf ingelogd werkt nu overal.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-09",
     "changelog": [
+        {
+            "version": "2.18.4",
+            "date": "2026-12-10",
+            "changes": [
+                "Opgelost: na het terugkomen in de app bleef de medewerkerskaart soms leeg tot je naar Overzicht ging en weer terug. De oorzaak: sommige toestellen hadden twee sessiecookies met dezelfde naam, waarvan PHP de verlopen koos. De hoofdpagina logde dan netjes opnieuw in, maar het ophalen van de instellingen (get-config.php) kreeg een 401. De sessiecookie wordt nu overal op dezelfde manier gezet en de oude dubbele cookie wordt eenmalig per toestel opgeruimd",
+                "Opgelost: get-config.php kijkt nu pas of je ingelogd bent nadat het automatisch inloggen met Blijf ingelogd is geprobeerd, net als de andere pagina's"
+            ]
+        },
         {
             "version": "2.18.3",
             "date": "2026-12-10",
