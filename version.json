@@ -1,12 +1,21 @@
 {
-    "version": "2.18.2",
+    "version": "2.18.3",
     "critical": false,
-    "message": "De app laat de medewerkerskaart niet meer leeg na terugkomen uit de achtergrond: het starten wordt opnieuw geprobeerd als het netwerk net niet klaar was.",
+    "message": "De medewerkerskaart blijft niet meer leeg na terugkomen in de app: een aanvraag die blijft hangen wordt na een paar seconden afgebroken en opnieuw geprobeerd. Nieuw: een diagnose-logboek voor beheerders.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-09",
     "changelog": [
+        {
+            "version": "2.18.3",
+            "date": "2026-12-10",
+            "changes": [
+                "Opgelost: na het terugkomen in de app (bijvoorbeeld op een telefoon die even sliep) bleef de medewerkerskaart soms leeg tot je naar Overzicht ging en weer terug. De oorzaak was een aanvraag naar de server die bleef hangen (een verbinding die tijdens het slapen stuk ging): de pagina wachtte er eindeloos op. Aanvragen bij het opstarten hebben nu een tijdslimiet van enkele seconden en worden daarna opnieuw geprobeerd",
+                "Nieuw: als de lijst na het opstarten toch leeg blijft, laadt de app zichzelf eenmalig opnieuw",
+                "Nieuw: een diagnose-logboek. Tik vijf keer snel op de tekst Laatst ververst onderaan het scherm om te zien wat de app bij het opstarten deed, met een knop om het te kopiëren. Handig om een probleem op een telefoon uit te zoeken"
+            ]
+        },
         {
             "version": "2.18.2",
             "date": "2026-12-09",

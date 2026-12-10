@@ -2,6 +2,12 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.18.3 — 2026-12-10
+
+- Opgelost: na het terugkomen in de app (bijvoorbeeld op een telefoon die even sliep) bleef de medewerkerskaart soms leeg tot je naar Overzicht ging en weer terug. De oorzaak was een aanvraag naar de server die bleef hangen (een verbinding die tijdens het slapen stuk ging): de pagina wachtte er eindeloos op. Aanvragen bij het opstarten hebben nu een tijdslimiet van enkele seconden en worden daarna opnieuw geprobeerd
+- Nieuw: als de lijst na het opstarten toch leeg blijft, laadt de app zichzelf eenmalig opnieuw
+- Nieuw: een diagnose-logboek. Tik vijf keer snel op de tekst Laatst ververst onderaan het scherm om te zien wat de app bij het opstarten deed, met een knop om het te kopiëren. Handig om een probleem op een telefoon uit te zoeken
+
 ## v2.18.2 — 2026-12-09
 
 - Opgelost: na het terugkomen in de app (bijvoorbeeld op een telefoon die even sliep of waar de app was gesloten) bleef het scherm soms leeg: geen medewerkerskaart, geen profiel, alleen de knoppen en filters. Als het netwerk net na het wakker worden nog niet klaar was, mislukte het starten stilletjes. Nu probeert de app het automatisch opnieuw en staat er "Gegevens worden geladen" in plaats van een wit vlak

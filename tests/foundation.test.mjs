@@ -569,3 +569,15 @@ test('start-up (2.18.2): one failed request never leaves the screen empty, and t
   assert.match(app, /resume without user features/, 'resuming a page that never finished starting reloads it');
   assert.match(app, /Gegevens worden geladen/, 'an empty list says it is loading');
 });
+
+test('start-up (2.18.3): requests have a time limit, the list is checked by a watchdog, and there is a diagnostic log', () => {
+  const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
+  assert.match(app, /function pdFetch\(url, opts, ms\)/, 'fetch with a time limit exists');
+  for (const piece of ['get-user-features.php\', {}', 'get-config.php", {}', 'action=getemployees", { cache: "no-store" }', 'get_locations_ordered.php\', {}', 'get_sorted_filters.php\', {}']) {
+    assert.ok(app.includes('pdFetch(') && new RegExp('pdFetch\\([^\\n]*' + piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(app), 'start-up request uses pdFetch: ' + piece);
+  }
+  assert.match(app, /function pdWatchdog\(\)/, 'watchdog for an empty list');
+  assert.match(app, /lijst bleef leeg na/, 'watchdog reloads once when the list stays empty');
+  assert.match(app, /const pdLog = \(function\(\)/, 'diagnostic log');
+  assert.match(app, /pdDiagPanel/, 'diagnostic panel (five taps on the footer text)');
+});

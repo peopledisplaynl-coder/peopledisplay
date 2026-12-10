@@ -85,6 +85,49 @@ const BASE_PATH = (function() {
 })();
 console.log('BASE_PATH detected:', BASE_PATH);
 
+// 2.18.3: diagnose-logboek. Bewaart de laatste 80 gebeurtenissen van het starten en verversen
+// in localStorage, zodat te zien is wat er misgaat als het scherm leeg blijft.
+// Tik vijf keer snel op "Laatst ververst om ..." onderaan om het logboek te openen.
+const pdLog = (function(){
+  const KEY = "pd_diag_log", MAX = 80;
+  function stamp(){ const d = new Date(); return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0"); }
+  function read(){ try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { return []; } }
+  function log(msg){
+    try {
+      const rows = read();
+      rows.push(stamp() + " " + msg);
+      while(rows.length > MAX) rows.shift();
+      localStorage.setItem(KEY, JSON.stringify(rows));
+    } catch(e) { /* no storage: ignore */ }
+  }
+  log.read = read;
+  log.clear = function(){ try { localStorage.removeItem(KEY); } catch(e) {} };
+  return log;
+})();
+// 2.18.3: fetch with a time limit. A phone that wakes up can hold a dead connection: the request
+// then neither succeeds nor fails, and everything that waits for it (the employee list!) stays
+// empty. With a limit the request fails after a few seconds and the normal retry takes over.
+function pdFetch(url, opts, ms){
+  opts = Object.assign({}, opts || {});
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms || 12000);
+  opts.signal = ctl.signal;
+  return fetch(url, opts).then(
+    r => { clearTimeout(timer); return r; },
+    e => { clearTimeout(timer); pdLog("aanvraag mislukt (" + String(url).split("?")[0].split("/").pop() + "): " + ((e && e.name === "AbortError") ? "te traag (time-out " + Math.round((ms || 12000) / 1000) + " s)" : ((e && e.message) || e))); throw e; }
+  );
+}
+(function(){
+  let nav = "?";
+  try { const n = performance.getEntriesByType("navigation")[0]; if(n) nav = n.type; } catch(e) {}
+  const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone ? "app" : "browser";
+  pdLog("── pagina geladen v" + (window.PD_LOADED_VERSION || "?") + " nav=" + nav + " " + document.visibilityState + " " + standalone + " online=" + navigator.onLine + " pad=" + location.pathname);
+  window.addEventListener("error", e => pdLog("JS-fout: " + (e.message || "?") + " @" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "?")));
+  window.addEventListener("unhandledrejection", e => pdLog("belofte-fout: " + String((e.reason && e.reason.message) || e.reason || "?").slice(0, 120)));
+  window.addEventListener("online", () => pdLog("netwerk: online"));
+  window.addEventListener("offline", () => pdLog("netwerk: offline"));
+})();
+
   (function(){
     window.DATA_API_URL = null;
     const BASE_PHOTO_URL = "images";
@@ -401,7 +444,7 @@ console.log('BASE_PATH detected:', BASE_PATH);
       
       try {
         // Fetch sorted filters from API
-        const response = await fetch(BASE_PATH + '/api/get_sorted_filters.php');
+        const response = await pdFetch(BASE_PATH + '/api/get_sorted_filters.php', {}, 4000);
         const data = await response.json();
         
         if (data.success) {
@@ -530,7 +573,8 @@ console.log('BASE_PATH detected:', BASE_PATH);
     function pdReloadOnce(reason){
       try {
         const last = parseInt(sessionStorage.getItem("pd_reload_at") || "0", 10);
-        if (Date.now() - last < 60000) return false;
+        if (Date.now() - last < 60000) { pdLog("herladen overgeslagen (" + reason + "): net al herladen"); return false; }
+        pdLog("pagina wordt herladen: " + reason);
         sessionStorage.setItem("pd_reload_at", String(Date.now()));
       } catch (e) { /* no storage: still reload */ }
       console.warn("🔁 Page reload:", reason);
@@ -544,15 +588,17 @@ console.log('BASE_PATH detected:', BASE_PATH);
     (function(){
       let hiddenSince = document.visibilityState === "hidden" ? Date.now() : 0;
       document.addEventListener("visibilitychange", function(){
-        if (document.visibilityState === "hidden") { hiddenSince = Date.now(); return; }
+        if (document.visibilityState === "hidden") { hiddenSince = Date.now(); pdLog("app naar achtergrond"); return; }
         const away = hiddenSince ? Date.now() - hiddenSince : 0;
         hiddenSince = 0;
+        pdLog("app terug in beeld na " + Math.round(away / 1000) + " s; kaarten=" + document.querySelectorAll("#employee-list > *").length + " features=" + !!window.__userFeatures + " medewerkers=" + employees.length);
         if (away > 60 * 60 * 1000) { pdReloadOnce("away " + Math.round(away / 60000) + " min"); return; }
         // 2.18.2: the page never finished starting (no user features): open it again
         if (away > 5000 && !window.__userFeatures && pdReloadOnce("resume without user features")) return;
         if ((away > 60 * 1000 || (away > 5000 && !employees.length)) && window.DATA_API_URL) fetchEmployees();
       });
       window.addEventListener("pageshow", function(e){
+        pdLog("pageshow persisted=" + e.persisted);
         if (e.persisted) fetchEmployees(); // restored from the back/forward cache
       });
     })();
@@ -564,7 +610,10 @@ console.log('BASE_PATH detected:', BASE_PATH);
         return;
       }
       try {
-        const r = await fetch(window.DATA_API_URL + "?action=getemployees", { cache: "no-store" });
+        const t0 = Date.now();
+        pdLog("medewerkers ophalen…");
+        const r = await pdFetch(window.DATA_API_URL + "?action=getemployees", { cache: "no-store" }, 10000);
+        pdLog("medewerkers antwoord " + r.status + " " + (r.headers.get("content-type") || "").split(";")[0] + " in " + (Date.now() - t0) + " ms");
         // 2.17.2: the session ended (e.g. a tablet or phone that slept for hours) or the server sent
         // the login page instead of JSON. Reload the page: index.php logs in again with
         // "Blijf ingelogd" or shows the login page, instead of leaving an empty screen.
@@ -634,14 +683,18 @@ console.log('BASE_PATH detected:', BASE_PATH);
         
         // 🆕 Store for debugging
         window.__allEmployees = employees;
+        pdLog("medewerkers verwerkt: " + employees.length + " (eigen kaart: " + (userLinkedEmployeeId || "nee") + ")");
         
         await renderBuildings();
+        pdLog("gebouwen klaar");
         await setupFilters();
         applyCurrentFilters();
+        pdLog("lijst getekend: " + document.querySelectorAll("#employee-list > *").length + " onderdelen");
         updateRefreshMessage();
         finalizeUI();
       } catch(err) {
         console.error("fetchEmployees error:", err);
+        pdLog("fetchEmployees fout: " + ((err && err.message) || err));
         updateRefreshMessage();
         if (userLinkedEmployeeId && !employees.length) renderEmployees(); // 2.17.2: show "loading" instead of nothing
         // 2.18.2: nothing loaded yet: say so and try again soon, in every mode
@@ -666,7 +719,7 @@ console.log('BASE_PATH detected:', BASE_PATH);
       // 🆕 Haal ALLE locaties uit database (niet alleen uit employee data!)
       let orderedLocs = [];
       try {
-        const response = await fetch(BASE_PATH + '/admin/api/get_locations_ordered.php');
+        const response = await pdFetch(BASE_PATH + '/admin/api/get_locations_ordered.php', {}, 4000);
         if (response.ok) {
           const data = await response.json();
           if (data.success && data.locations && data.locations.length > 0) {
@@ -2347,8 +2400,10 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
     // One failed request used to leave the screen empty (no profile, no cards) until the page
     // was opened again. Now start-up is retried, and the refresh timer always runs.
     function pdInit(attempt){
-    return fetch(BASE_PATH + '/admin/api/get-user-features.php')
+    pdLog("start-up poging " + (attempt + 1) + ": instellingen ophalen");
+    return pdFetch(BASE_PATH + '/admin/api/get-user-features.php', {}, 8000)
       .then(r => {
+        pdLog("instellingen antwoord " + r.status);
         if(!r.ok && r.status >= 500) throw new Error("get-user-features.php returned " + r.status);
         return r.ok ? r.json() : null;
       })
@@ -2428,7 +2483,7 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
         }
         
         // Haal daarna config op
-        return fetch(BASE_PATH + "/admin/get-config.php")
+        return pdFetch(BASE_PATH + "/admin/get-config.php", {}, 8000)
           .then(r => {
             if(!r.ok) throw new Error("get-config.php returned " + r.status);
             return r.json();
@@ -2438,6 +2493,7 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
     
     window.DATA_API_URL = BASE_PATH + "/admin/api/employees_api.php";  // ✅ NIEUWE REGEL
             
+            pdLog("configuratie ok");
             // 🎬 Start presentatie controller
             if (window.PresentationController && userFeatures) {
               console.log('🎬 Initializing presentation controller');
@@ -2497,6 +2553,7 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
             }
 
             // 🆕 Render user profile in header
+            pdLog("profiel tekenen");
             renderUserProfile(window.__userFeatures);
             
             // Setup field options NADAT user features geladen zijn
@@ -2510,6 +2567,7 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
       })
       .catch(err => {
         console.error("Fout bij ophalen config/features:", err);
+        pdLog("start-up fout: " + ((err && err.message) || err));
         // 2.18.2: try again a few times before falling back
         const retryDelays = [1500, 4000, 10000];
         if(!window.__userFeatures && attempt < retryDelays.length){
@@ -2527,6 +2585,58 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
     }
     pdInit(0);
 
+
+    // ============================================================
+    // 2.18.3: WAAKHOND + DIAGNOSE-PANEEL
+    // Blijft de lijst na het opstarten leeg (geen kaarten en geen melding), dan wordt de pagina
+    // eenmalig opnieuw geladen: dat is precies wat "Overzicht en terug" nu handmatig doet.
+    // ============================================================
+    (function pdWatchdog(){
+      function listEmpty(){
+        const list = document.getElementById("employee-list");
+        return !!list && list.children.length === 0;
+      }
+      [8000, 20000].forEach(ms => setTimeout(() => {
+        if(document.visibilityState !== "visible") return;
+        const empty = listEmpty();
+        pdLog("waakhond " + (ms / 1000) + " s: lijst " + (empty ? "LEEG" : "gevuld") + ", features=" + !!window.__userFeatures + ", medewerkers=" + employees.length);
+        if(!empty) return;
+        if(window.DATA_API_URL) fetchEmployees();
+        if(ms >= 20000) pdReloadOnce("lijst bleef leeg na " + (ms / 1000) + " s");
+      }, ms));
+    })();
+
+    (function pdDiagPanel(){
+      let taps = [];
+      document.addEventListener("click", function(e){
+        const el = e.target && e.target.closest ? e.target.closest(".footer-refresh") : null;
+        if(!el) return;
+        const now = Date.now();
+        taps = taps.filter(t => now - t < 3000).concat(now);
+        if(taps.length < 5) return;
+        taps = [];
+        show();
+      });
+      function show(){
+        if(document.getElementById("pd-diag")) return;
+        const box = document.createElement("div");
+        box.id = "pd-diag";
+        box.style.cssText = "position:fixed;inset:0;z-index:100000;background:#fff;color:#111;display:flex;flex-direction:column;font:12px/1.4 monospace;";
+        const bar = document.createElement("div");
+        bar.style.cssText = "display:flex;gap:8px;padding:8px;border-bottom:1px solid #ccc;font:14px sans-serif;flex-wrap:wrap;";
+        const pre = document.createElement("pre");
+        pre.style.cssText = "flex:1;overflow:auto;margin:0;padding:8px;white-space:pre-wrap;word-break:break-word;";
+        function render(){ pre.textContent = pdLog.read().join("\n") || "(leeg)"; pre.scrollTop = pre.scrollHeight; }
+        function btn(label, fn){ const b = document.createElement("button"); b.textContent = label; b.style.cssText = "padding:8px 12px;"; b.onclick = fn; bar.appendChild(b); }
+        btn("Kopieer", function(){ const me = this; const t = pdLog.read().join("\n"); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { me.textContent = "Gekopieerd ✓"; }, () => { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); me.textContent = "Geselecteerd"; }); });
+        btn("Vernieuw", render);
+        btn("Wissen", () => { pdLog.clear(); render(); });
+        btn("Sluiten", () => box.remove());
+        box.appendChild(bar); box.appendChild(pre);
+        document.body.appendChild(box);
+        render();
+      }
+    })();
 
     // ============================================================
     // VERSIECHECK - automatisch herladen bij nieuwe versie
