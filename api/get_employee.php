@@ -24,6 +24,10 @@ if (!requireAuth()) {
     exit;
 }
 
+// 2.19.0: een gebruiker met "Alleen infoscherm" krijgt geen medewerkergegevens
+require_once __DIR__ . '/../includes/edition.php';
+pd_block_if_only_infoscreen($db, true);
+
 $employee_id = $_GET['id'] ?? '';
 
 if (empty($employee_id)) {

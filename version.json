@@ -1,12 +1,20 @@
 {
-    "version": "2.19.0",
+    "version": "2.19.1",
     "critical": false,
-    "message": "Nieuw: per gebruiker (rol Gebruiker) het vinkje Alleen infoscherm. Zo iemand kan schermen koppelen en het infoscherm beheren volgens zijn rechten, maar ziet de medewerkerskaarten, het aanmeldscherm, Overzicht en de scanner niet.",
+    "message": "Verbeterd: bij een gebruiker met het vinkje Alleen infoscherm zijn nu ook de overige medewerker-API's afgesloten. Handleidingen bijgewerkt.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-09",
     "changelog": [
+        {
+            "version": "2.19.1",
+            "date": "2026-12-11",
+            "changes": [
+                "Opgelost: bij een gebruiker met het vinkje Alleen infoscherm waren nog vijf onderdelen met medewerkergegevens rechtstreeks bereikbaar: alle medewerkers ophalen, één medewerker ophalen, de status en de tijdelijke status wijzigen en het IN/UIT-bord. Die geven nu ook een melding. Het openbare bezoekersformulier blijft gewoon werken",
+                "Verbeterd: de beheerders- en gebruikershandleiding (Nederlands en Engels, PDF en Word) beschrijven het vinkje Alleen infoscherm, en de beheerdershandleiding heeft een vraag over een lege medewerkerskaart met het diagnose-logboek. De technische documentatie beschrijft hoe de sessie wordt gestart"
+            ]
+        },
         {
             "version": "2.19.0",
             "date": "2026-12-11",

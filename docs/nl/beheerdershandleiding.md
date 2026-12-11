@@ -335,6 +335,8 @@ Wie wat mag op het infoscherm, stel je per gebruiker in op één plek: bij **Geb
 
 ![Rechten voor het infoscherm per gebruiker](../images/gebruiker-infoscherm.png)
 
+**📺 Alleen infoscherm (alleen bij de rol *User*).** Gebruikt een locatie het infoscherm los van het aanmelden, in dezelfde installatie, vink dan bovenaan het tabblad **Alleen infoscherm** aan. Die gebruiker ziet de medewerkerskaarten niet: de tegels *Aanmeldscherm*, *Overzicht* en *QR/Barcode Scanner* ontbreken, het aanmeldscherm, Overzicht, de scanner en het IN/UIT-bord zijn voor hem dicht, en ook de medewerkergegevens zelf zijn afgesloten. Na het inloggen komt hij op het welkomstscherm of direct op het infoscherm. Wat hij op het infoscherm mag, bepalen de rechten hieronder: met het recht **🖥️ Schermen** koppelt hij bijvoorbeeld schermen van zijn eigen locaties met de koppelcode. Dit vinkje is iets anders dan de uitvoering *Alleen infoscherm* van de hele installatie (zie *Uitvoering*). Admins en SuperAdmins hebben het vinkje niet; hun beheerrechten stel je in op het tabblad *Rechten*.
+
 1. **Voor welke locaties?** Kies *Alleen de aangevinkte locaties* en vink ze aan, of *🌐 Alle locaties*. Deze locaties staan los van de *Zichtbare locaties* op het tabblad Features.
 2. **Wat mag deze gebruiker?** Vink de onderdelen aan, of gebruik een snelkeuze en pas die zo nodig aan:
 
@@ -667,6 +669,9 @@ Maak via FTP in de hoofdmap van de site een leeg bestand `twofa_uit.txt`. Log in
 
 **De code uit de app werkt niet.**
 Meestal loopt de klok van de telefoon af: zet de automatische tijd aan. In Google Authenticator kan dat via *Instellingen → Tijdcorrectie voor codes → Nu synchroniseren*. Staan er twee accounts met bijna dezelfde naam in de app (van een eerdere poging), gebruik dan het account dat bij de huidige QR-code hoort en verwijder het oude.
+
+**Na het terugkomen in de app blijft de kaart of lijst leeg.**
+Deze versie probeert het zelf opnieuw en herlaadt zonodig één keer. Blijft het toch leeg, tik dan op het toestel vijf keer snel op de tekst **Laatst ververst om …** onderaan het scherm. Het **diagnose-logboek** opent, met de laatste gebeurtenissen van het opstarten (welke aanvraag, welke melding, hoe lang). Tik op **Kopieer** en stuur de tekst naar de helpdesk. **Wissen** maakt het logboek leeg en **Sluiten** sluit het.
 
 **Hoe verhuis ik PeopleDisplay naar een andere hosting?**
 Maak een volledige back-up en zet die op de nieuwe hosting terug met `restore.php` (zie de Installatiehandleiding). Heb je een Unlimited- of Corporate-licentie, wissel dan daarna je continuity-sleutel in.

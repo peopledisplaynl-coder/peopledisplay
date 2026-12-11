@@ -23,6 +23,10 @@ if (!requireAuth()) {
     exit;
 }
 
+// 2.19.0: een gebruiker met "Alleen infoscherm" krijgt geen medewerkergegevens
+require_once __DIR__ . '/../includes/edition.php';
+pd_block_if_only_infoscreen($db, true);
+
 // Beveiliging: wijzigen mag alleen via POST vanaf de eigen website
 pd_require_post_same_origin();
 

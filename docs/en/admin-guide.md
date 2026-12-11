@@ -337,6 +337,8 @@ Who may do what on the infoscreen is set per user in one place: **Gebruikers** (
 
 ![Infoscreen permissions per user](../images/gebruiker-infoscherm.png)
 
+**📺 Alleen infoscherm (infoscreen only; only for the role *User*).** If a location uses the infoscreen separately from check-in, in the same installation, tick **Alleen infoscherm** at the top of the tab. That user does not see the staff cards: the tiles *Aanmeldscherm*, *Overzicht* and *QR/Barcode Scanner* are missing, the check-in screen, overview, scanner and IN/UIT board are closed to them, and the staff data itself is closed too. After logging in they land on the welcome screen or straight on the infoscreen. What they may do on the infoscreen is set by the permissions below: with **🖥️ Schermen** (screens), for example, they pair screens at their own locations with the pairing code. This tick box is different from the edition *Alleen infoscherm* of the whole installation (see *Uitvoering*, the edition). Admins and SuperAdmins do not have the tick box; set their management rights on the *Rechten* tab.
+
 1. **Voor welke locaties?** (for which locations?) Choose *Alleen de aangevinkte locaties* (only the ticked locations) and tick them, or *🌐 Alle locaties* (all locations). These locations are separate from the *Zichtbare locaties* (visible locations) on the Features tab.
 2. **Wat mag deze gebruiker?** (what may this user do?) Tick the parts, or use a quick choice and adjust it if needed:
 
@@ -657,6 +659,9 @@ You have reached your plan's limit. See **Licentiebeheer** for your usage.
 
 **Extra statuses are not reset automatically.**
 That is done by cron jobs. Check under **Automatische taken** (scheduled tasks) that they are set up and that the links have the right key.
+
+**After coming back to the app the card or list stays empty.**
+This version retries by itself and reloads once if needed. If it is still empty, tap the text **Laatst ververst om …** (last refreshed at) at the bottom of the screen five times quickly on that device. The **diagnostic log** opens, with the latest start-up events (which request, which answer, how long). Tap **Kopieer** (copy) and send the text to the helpdesk. **Wissen** clears the log and **Sluiten** closes it.
 
 **How do I reset a user's password?**
 Open the user with ✏️, enter a new password on the *Account* tab and click **Opslaan**.

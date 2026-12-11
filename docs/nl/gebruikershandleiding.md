@@ -45,6 +45,8 @@ Op het welkomstscherm kies je waar je naartoe wilt.
 
 Onderaan staat de knop **Uitloggen**, met daaronder het versienummer van PeopleDisplay.
 
+> Ontbreken de tegels **Aanmeldscherm** en **Overzicht** bij jou? Dan is je account alleen bedoeld voor het infoscherm. Je kunt daar doen wat de beheerder je heeft toegestaan. Heb je het aanmeldscherm wel nodig, vraag het dan aan je beheerder.
+
 # Het aanmeldscherm
 
 Het aanmeldscherm is het hart van PeopleDisplay. Elke medewerker heeft een eigen kaart. Een **groene** kaart betekent aanwezig (IN), een **rode** kaart afwezig (UIT). Kaarten met een extra status (zoals pauze of vakantie) hebben de kleur van die status.

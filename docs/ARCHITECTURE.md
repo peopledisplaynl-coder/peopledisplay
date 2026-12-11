@@ -11,6 +11,7 @@ step, framework or package manager on the server; `tcpdf/` is vendored.
 Browser / PWA / kiosk screen
    │
    ├─ page  (index.php, overzicht.php, inuitbord.php, admin/*.php …)
+   │     includes/session_boot.php  → pd_session_start(): the one way to start the session (2.18.5)
    │     includes/db.php            → $db (PDO), session, environment, remember-me login
    │     includes/license_check.php → licence + tier limits (requireLicense / requireFeature)
    │     admin/auth_helper.php      → role checks for admin pages
@@ -26,6 +27,24 @@ Browser / PWA / kiosk screen
 - Per-user screen features are flags in the JSON column `users.features`
   (e.g. `inuitBord`, `sorteerFunctie`, `sorteerStandaard`, `zoomFunctie`, `zoomStandaard`),
   managed in `admin/users_manage.php` / `admin/features_manage.php`.
+
+## Sessions and sign-in (2.18.4 / 2.18.5)
+
+- **One way to start the session:** `pd_session_start()` in `includes/session_boot.php`. Every page and API
+  calls it instead of `session_start()` (`includes/db.php` too). Cookie: Secure over HTTPS (also behind a
+  proxy via `X-Forwarded-Proto`), HttpOnly, SameSite=Lax, path `/`, **never a Domain attribute**. With the
+  cookies `remember_selector` + `remember_token` the cookie lasts 30 days and `gc_maxlifetime` is raised to match.
+  A cookie with and one without a Domain attribute are two cookies for the browser and PHP reads the oldest
+  (2.18.3: blank employee card although `index.php` worked).
+- **Remember-me login** (`pd_try_remember_me_login()` in `includes/auth.php`) runs inside `includes/db.php`.
+  A script that checks `$_SESSION['user_id']` *before* loading `db.php` never logs in again and answers 401:
+  always `pd_session_start()`, then `require db.php`, then the login check (`tests/foundation.test.mjs` checks
+  the scripts the app calls). `db.php` refreshes the 30-day cookie after the login (host-only) and removes
+  an old Domain cookie once per device (marker cookie `pd_sc`).
+- **Start-up of `app.js`** (2.18.2 – 2.18.5): `pdInit()` retries, `pdFetch()` gives every request a time limit,
+  a watchdog checks the list after 8 and 20 s, `pdReloadOnce()` reloads at most once per minute, and an invalid
+  session ("Not logged in", 401) causes one reload. The **diagnostic log** (`pdLog`, localStorage `pd_diag_log`,
+  80 lines) opens with five quick taps on the footer text "Laatst ververst om …".
 
 ## Main screens
 
@@ -270,6 +289,14 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   `infoscreen_hours` (per location, '' = organisation, JSON weekday => "08:00-17:30"); `pd_infoscreen_screen_hours()`
   merges a screen's locations (open when one is open, a location without hours = always), the screen checks it every
   minute and shows `#rest` (clock that moves a little, logo) outside the hours; not in the kiosk overlay or previews.
+- **Only infoscreen per user (2.19.0).** `users.features.onlyInfoscreen`, only for the role `user`
+  (checkbox on the 📺 Infoscherm tab of `admin/users_manage.php`). `pd_user_only_infoscreen()` and
+  `pd_block_if_only_infoscreen($db, $json)` in `includes/edition.php`: the check-in pages (`index.php`,
+  `overzicht.php`, `scan.php`, `inuitbord.php`) redirect, the employee APIs (`admin/api/employees_api.php`,
+  `update_status.php`, `inuitbord-api.php`, `api/get_all_employees.php`, `get_employee.php`,
+  `update_employee_status.php`, `update_sub_status_until.php`) answer 403, `frontpage.php` hides the tiles and
+  `pd_post_login_target()` skips `index.php`. The infoscreen rights stay separate. `api/get_employees_by_location.php`
+  stays public on purpose (visitor registration). Do not confuse with the edition below (whole installation).
 - **Edition (2.11.0).** `includes/edition.php`, `config.edition` = `full` (default, every existing install)
   or `infoscreen`. Chosen in `install.php` step 6, changed by a SuperAdmin in `config_manage.php`.
   `pd_infoscreen_only()` hides check-in, overview, employees, badges, bulk, visitors, departments,

@@ -21,6 +21,10 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+// 2.19.0: een gebruiker met "Alleen infoscherm" krijgt geen medewerkergegevens
+require_once __DIR__ . '/../../includes/edition.php';
+pd_block_if_only_infoscreen($db, true);
+
 header('Content-Type: application/json; charset=utf-8');
 
 $method = $_SERVER['REQUEST_METHOD'];

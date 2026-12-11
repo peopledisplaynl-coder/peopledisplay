@@ -47,6 +47,8 @@ On the welcome screen you choose where to go.
 
 At the bottom is the **Uitloggen** (log out) button, with the PeopleDisplay version number below it.
 
+> Are the tiles **Aanmeldscherm** and **Overzicht** missing for you? Then your account is meant for the infoscreen only. You can do there what the administrator allowed you to do. If you do need the check-in screen, ask your administrator.
+
 # The check-in screen
 
 The check-in screen is the heart of PeopleDisplay. Every staff member has a card. A **green** card means in (**IN**), a **red** card means out (**UIT**). Cards with an extra status (such as break or holiday) take the colour of that status.

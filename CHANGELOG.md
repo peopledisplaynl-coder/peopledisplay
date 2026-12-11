@@ -2,6 +2,11 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.19.1 — 2026-12-11
+
+- Opgelost: bij een gebruiker met het vinkje Alleen infoscherm waren nog vijf onderdelen met medewerkergegevens rechtstreeks bereikbaar: alle medewerkers ophalen, één medewerker ophalen, de status en de tijdelijke status wijzigen en het IN/UIT-bord. Die geven nu ook een melding. Het openbare bezoekersformulier blijft gewoon werken
+- Verbeterd: de beheerders- en gebruikershandleiding (Nederlands en Engels, PDF en Word) beschrijven het vinkje Alleen infoscherm, en de beheerdershandleiding heeft een vraag over een lege medewerkerskaart met het diagnose-logboek. De technische documentatie beschrijft hoe de sessie wordt gestart
+
 ## v2.19.0 — 2026-12-11
 
 - Nieuw: het vinkje Alleen infoscherm bij een gebruiker met de rol Gebruiker (Gebruikers beheren, tabblad Infoscherm). Handig voor een locatie die het infoscherm los van het aanmelden gebruikt, in dezelfde installatie. Zo iemand kan, volgens zijn infoscherm-rechten en locaties, schermen koppelen en berichten, nieuws en huisstijl beheren, maar ziet het aanmeldscherm, Overzicht, de scanner en het IN/UIT-bord niet

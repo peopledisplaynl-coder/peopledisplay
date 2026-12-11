@@ -408,10 +408,13 @@ shot('infoscherm-afbeelding', async () => {
 shot('gebruiker-infoscherm', async () => {
   const p = await pageFor('admin');
   await open(p, 'admin/users_manage.php', 1200);
-  await p.locator('tr:has-text("concierge") button').first().click();
+  // 2.19.0: a user with the role User, so the tick box "Alleen infoscherm" is visible
+  await p.locator('tr:has-text("receptie") button').first().click();
   await p.waitForTimeout(1200);
   await p.locator('.tab-button', { hasText: 'Infoscherm' }).first().click();
   await p.waitForTimeout(600);
+  await p.locator('button:has-text("Hoofdredacteur")').first().click();
+  await p.waitForTimeout(400);
   await save('gebruiker-infoscherm', p, { selector: '[id^="edit-content-"]:has(.tab-button)', pad: 0 });
 });
 shot('infoscherm-koppelingen', async () => {

@@ -623,7 +623,8 @@ test('only infoscreen per user (2.19.0): helper, guarded pages and APIs, form, s
   for (const f of ['index.php', 'overzicht.php', 'scan.php', 'inuitbord.php']) {
     assert.ok(read(f).includes('pd_block_if_only_infoscreen($db);'), `${f}: guard ontbreekt`);
   }
-  for (const f of ['admin/api/employees_api.php', 'admin/api/update_status.php']) {
+  for (const f of ['admin/api/employees_api.php', 'admin/api/update_status.php', 'admin/api/inuitbord-api.php',
+                   'api/get_all_employees.php', 'api/get_employee.php', 'api/update_employee_status.php', 'api/update_sub_status_until.php']) {
     assert.ok(read(f).includes('pd_block_if_only_infoscreen($db, true);'), `${f}: JSON-guard ontbreekt`);
   }
   assert.ok(read('includes/security.php').includes('pd_user_only_infoscreen($db, $userId)'), 'login target');
