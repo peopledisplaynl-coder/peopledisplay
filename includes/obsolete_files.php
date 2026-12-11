@@ -17,7 +17,7 @@
  * Voeg hier nooit een map of een patroon toe.
  */
 
-const PD_OBSOLETE_FILES_VERSION = '2.12.0';
+const PD_OBSOLETE_FILES_VERSION = '2.20.0';
 
 /** @return string[] */
 function pd_obsolete_files_list(): array
@@ -104,6 +104,14 @@ function pd_obsolete_files_list(): array
         // waar profile_photo naar wees zonder het pad te controleren
         'admin/api/upload_profile_photo.php',
         'admin/api/delete_profile_photo.php',
+
+        // Oude badgepagina (2.20.0): nergens gelinkt en werkte niet (andere gegevens dan de API
+        // verwacht, geen controle op het recht Badge generator). De Badge generator is
+        // admin/badges_generate.php. De PNG-API werd niet gebruikt (PNG's worden in de browser
+        // gemaakt) en het logbestand van de oude PDF-API stond in een webmap.
+        'admin/badges_manage.php',
+        'api/generate_badge_png.php',
+        'api/badge_generation.log',
     ];
 }
 

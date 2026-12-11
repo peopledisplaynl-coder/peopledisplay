@@ -128,8 +128,8 @@ try {
     try {
         $stmt = $db->prepare("
             INSERT INTO employee_audit 
-            (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent, changed_at)
-            VALUES (?, 'FORCE_LOGOUT', 'session_status', 'ACTIVE', 'INACTIVE', ?, ?, ?, NOW())
+            (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent)
+            VALUES (?, 'FORCE_LOGOUT', 'session_status', 'ACTIVE', 'INACTIVE', ?, ?, ?)
         ");
         $stmt->execute([
             'USER_' . $target_user_id,

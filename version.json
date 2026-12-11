@@ -1,12 +1,27 @@
 {
-    "version": "2.19.1",
+    "version": "2.20.0",
     "critical": false,
-    "message": "Verbeterd: bij een gebruiker met het vinkje Alleen infoscherm zijn nu ook de overige medewerker-API's afgesloten. Handleidingen bijgewerkt.",
+    "message": "Nieuw: de badge generator is vernieuwd met echte voorvertoning, een eigen kleur, achterkant en keuze tussen 10 per A4 of 1 per pagina. Verschillende fouten opgelost.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-09",
     "changelog": [
+        {
+            "version": "2.20.0",
+            "date": "2026-12-11",
+            "changes": [
+                "Nieuw: de badge generator is volledig vernieuwd. Je ziet een echte voorvertoning van de badge (voor- en achterkant, per medewerker door te bladeren) en de PDF en de PNG's hebben nu precies dezelfde opmaak. De vier sjablonen (Professional, Colorful, Minimalist en Emergency) zijn opnieuw ontworpen",
+                "Nieuw: een eigen kleur voor de badge (kleurkiezer en voorgestelde kleuren, met Standaard om terug te gaan), een logo, de afdeling op de badge, het medewerker-ID leesbaar bij de code en keuze tussen een QR-code, een streepjescode of allebei. De kleur van de tekst past zich aan, zodat ook een lichte kleur leesbaar blijft",
+                "Nieuw: keuze tussen 10 badges per A4 (netjes gecentreerd, met snijmarkeringen) of 1 badge per pagina voor een kaartprinter, en een achterkant met titel en tekst. Bij 10 per A4 staan de achterkanten gespiegeld, zodat dubbelzijdig printen (omslaan over de lange zijde) goed uitkomt. De PNG's zijn 300 dpi en komen in een ZIP-bestand",
+                "Nieuw: de lijst met medewerkers heeft zoeken, filters op locatie en afdeling, en knoppen voor Alles in de lijst, Niets en Alleen BHV'ers. De pagina onthoudt je keuzes",
+                "Opgelost: onder elke badge in de PDF stond een schuin streepje, het sjabloon Emergency zette op elke badge BHV MEDEWERKER (ook bij iemand die geen BHV'er is), de badges stonden niet gecentreerd op het papier, foto's werden vervormd en lange namen liepen buiten de badge",
+                "Opgelost: de knop PDF maken bleef na een download uitgeschakeld, de voorvertoning kwam niet overeen met de PDF en de PNG-download had een andere, minder scherpe opmaak. Namen met bijzondere tekens konden in de lijst als code worden uitgevoerd; ook dat is dicht",
+                "Verbeterd: de badge generator controleert nu ook het recht Badges (voorheen alleen de rol), laadt geen onderdelen meer van een externe server (alles staat lokaal), schrijft geen logboek meer in de webmap, controleert het logo en haalt foto's van andere servers alleen op bij openbare adressen met een tijdslimiet",
+                "Opgelost: bij het scannen van een badge (in- of uitchecken) verscheen een databasefout (Unknown column changed_at) en werd de medewerker niet in- of uitgecheckt. De scanner schrijft nu in het auditlogboek zonder die kolom, met het IP-adres en de browser erbij. Dezelfde fout zat in de bulkacties en in Gebruiker uitloggen forceren; daar werd de regel in het auditlogboek stilletjes niet opgeslagen. Ook die schrijven nu wel",
+                "Verwijderd: de oude, niet meer gebruikte pagina badges_manage.php en het onderdeel generate_badge_png.php. De handleidingen (Nederlands en Engels) en de technische documentatie beschrijven de nieuwe badge generator"
+            ]
+        },
         {
             "version": "2.19.1",
             "date": "2026-12-11",

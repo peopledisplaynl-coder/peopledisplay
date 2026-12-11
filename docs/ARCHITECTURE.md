@@ -65,7 +65,7 @@ Browser / PWA / kiosk screen
 | `bhv-print/` | printable BHV (emergency response) overview |
 | `user/profile.php` | own profile, photo, password |
 | `admin/dashboard.php` | admin home: tiles, update banner, migrations |
-| `admin/*_manage.php` | employees, users, locations, departments, visitors, kiosk tokens, badges, features, config, infoscreen (`infoscreen_manage.php`: messages, news feeds, weather, display settings, screen mode per user) |
+| `admin/*_manage.php` | employees, users, locations, departments, visitors, kiosk tokens, badges (`badges_generate.php`), features, config, infoscreen (`infoscreen_manage.php`: messages, news feeds, weather, display settings, screen mode per user) |
 | `admin/cron_manage.php` | "Automatische taken": cron commands, web links with the installation key, new key, switch off the old shared key |
 | `admin/backup.php`, `restore.php` | backups; full restore to a new domain/host |
 | `activate_license.php`, `admin/license_management.php` | licence and continuity-key activation |
@@ -114,7 +114,7 @@ All return JSON and check the session/role themselves.
 | `update_employee_status.php`, `check_location_by_ip.php` | WiFi auto check-in by IP range |
 | `update_sub_status_until.php`, `get_button_config_until.php` | sub-status with end date |
 | `process_scan.php` | badge scans |
-| `generate_badges.php`, `generate_badge_png.php` | badge PDF/PNG |
+| `generate_badges.php` | badge PDF (POST, same origin, `manage_badges`; thin endpoint on top of `includes/badge_pdf.php`) |
 | `get_user_presentation.php` | presentation mode settings (Slides ID, idle seconds, `screen_mode`) |
 | `infoscreen_data.php` | everything the infoscreen shows, filtered for the screen account's locations; fetches due sources after the response. `?as=<user id>` (2.8.0): preview of another screen account, only with the admin feature `manage_infoscreen`; `?loc=<name>` (2.9.0): preview of one location, for managers and for users with an infoscreen right for that location. Without a session it accepts a paired device cookie (2.11.0); `?dev=<id>`: preview of a paired device, with the right Schermen within the own locations |
 | `screen_pair.php` | pairing status (`pending`, `active`, `expired`, `none`) of this browser's own device cookie only; no input (2.11.0) |
@@ -333,3 +333,12 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   storage (`pd_infoscreen_store_items()`) as feeds. No JavaScript is run: script-built pages give no items.
   The demo/screenshot server loads `docs/tools/http-fixtures.php` so `*.voorbeeld.test` pages come from fixtures.
 - **Tests.** `tests/infoscreen_test.php` (fixtures in `tests/fixtures/infoscreen/`), run by `npm test`.
+
+## Badge generator
+
+One badge design lives in two mirrored implementations, both defined in millimetres on a credit-card size (85.6 × 54 mm):
+
+- `admin/badge_render.js` (`window.PDBadge`) — canvas renderer for the live preview and the 300 dpi PNG export (ZIP via JSZip).
+- `includes/badge_pdf.php` — TCPDF renderer used by `api/generate_badges.php` (10 per A4 with crop marks, or 1 per page; optional back side, mirrored per row for duplex).
+
+Any change to a measurement, colour or default must be made in both; `tests/foundation.test.mjs` checks the shared constants and `tests/badge_pdf_test.php` tests options, logo validation, photo loading (own disk with realpath check, public IPs only for remote photos, 4 s timeout, 6 MB) and page counts. Browser libraries (JSZip, qrcode-generator, JsBarcode) are local in `admin/vendor/` (see `LICENSES.txt`) — the page loads nothing from a CDN. Settings are kept in `localStorage` (`pd_badge_settings_v2`); nothing about badges is logged or written to the web folder (logos are not stored; temporary photos in `tmp/badge_photos` are cleaned after 24 hours).

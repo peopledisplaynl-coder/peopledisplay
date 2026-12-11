@@ -632,3 +632,59 @@ test('only infoscreen per user (2.19.0): helper, guarded pages and APIs, form, s
   const um = read('admin/users_manage.php');
   assert.ok(um.includes("name=\"only_infoscreen\"") && um.includes("'onlyInfoscreen' => $onlyInfoscreen"), 'users_manage: form + save');
 });
+
+// ── Badge generator (2.20.0) ─────────────────────────────────────────────
+test('badges: PDF tests (tests/badge_pdf_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const r = spawnSync('php', [join(ROOT, 'tests', 'badge_pdf_test.php')], { encoding: 'utf8', cwd: ROOT });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('badges: one design in the browser and the PDF, no external scripts, API needs the right and a same-origin POST', () => {
+  const php = read('includes/badge_pdf.php');
+  const js = read('admin/badge_render.js');
+  // Same measurements on both sides
+  assert.match(js, /var W = 85\.6, H = 54;/);
+  assert.match(php, /const PD_BADGE_W = 85\.6;/);
+  assert.match(php, /const PD_BADGE_H = 54\.0;/);
+  assert.match(js, /FOOTER_Y = 39;/);
+  assert.match(php, /const PD_BADGE_FOOTER_Y = 39\.0;/);
+  for (const [tpl, hex] of [['professional', '#4C63D2'], ['colorful', '#E0509A'], ['minimalist', '#111111'], ['emergency', '#DC2626']]) {
+    assert.ok(js.includes(`${tpl}: '${hex}'`), `browser: default accent of ${tpl}`);
+    assert.ok(php.includes(`'${tpl}'     => '${hex}'`) || php.includes(`'${tpl}'    => '${hex}'`) || php.includes(`'${tpl}' => '${hex}'`)
+      || new RegExp(`'${tpl}'\\s*=>\\s*'${hex}'`).test(php), `PDF: default accent of ${tpl}`);
+  }
+  // The page loads its scripts from this server, not from a CDN
+  const page = read('admin/badges_generate.php');
+  assert.ok(!/<(?:script|link)[^>]*https?:\/\//i.test(page) && !/fetch\(['"`]https?:/.test(page), 'badges_generate.php must not load anything from another server');
+  for (const f of ['qrcode-generator.js', 'JsBarcode.code128.min.js', 'jszip.min.js']) {
+    assert.ok(page.includes(`vendor/${f}`) && existsSync(join(ROOT, 'admin', 'vendor', f)), `vendor/${f}`);
+  }
+  assert.ok(existsSync(join(ROOT, 'admin/vendor/LICENSES.txt')), 'licence notes for the vendored scripts');
+  assert.ok(page.includes("requireAdminFeature('manage_badges')") && page.includes('pd_infoscreen_only($db)'), 'page: right and edition');
+  assert.ok(page.includes('JSON_HEX_TAG'), 'employee data in the page is embedded safely');
+  // The API
+  const api = read('api/generate_badges.php');
+  assert.ok(api.includes('pd_require_post_same_origin()'), 'API: POST from this site only');
+  assert.ok(api.includes("hasAdminFeature('manage_badges')") && api.includes('pd_infoscreen_only($db)'), 'API: right and edition');
+  assert.ok(api.includes('PD_BADGE_MAX'), 'API: limit on the number of badges');
+  assert.ok(!/badge_generation\.log|file_put_contents/.test(api), 'API writes no log or logo files in a web folder');
+  // The old page and API are gone and removed from servers
+  const obsolete = read('includes/obsolete_files.php');
+  for (const f of ['admin/badges_manage.php', 'api/generate_badge_png.php', 'api/badge_generation.log']) {
+    assert.ok(obsolete.includes(`'${f}'`), `${f} on the obsolete list`);
+  }
+  assert.ok(!existsSync(join(ROOT, 'admin/badges_manage.php')) && !existsSync(join(ROOT, 'api/generate_badge_png.php')), 'old files deleted');
+  assert.ok(!read('docs/tools/screenshots.mjs').includes('badges_manage.php'), 'screenshot of the real page');
+});
+
+test('audit log (2.20.0): employee_audit has created_at, so no script inserts a changed_at column (badge scan failed on it)', () => {
+  const install = read('install.sql');
+  const table = install.match(/CREATE TABLE IF NOT EXISTS `employee_audit` \(([\s\S]*?)\) ENGINE/)[1];
+  assert.ok(table.includes('`created_at`') && !table.includes('`changed_at`'));
+  for (const f of ['api/process_scan.php', 'admin/api/bulk_actions_api.php', 'admin/api/force_logout_user.php', 'cron_endpoint.php', 'cron/daily_reset_cron.php', 'admin/api/inuitbord-api.php']) {
+    const src = read(f);
+    for (const m of src.matchAll(/INSERT INTO employee_audit[\s\S]*?VALUES/g)) {
+      assert.ok(!m[0].includes('changed_at'), `${f} writes a column that does not exist (changed_at)`);
+    }
+  }
+});

@@ -202,14 +202,25 @@ When a visitor registers and when they check in, the contact person receives an 
 
 # Badge generator
 
-The **Badge Generator** creates name badges with a QR code or barcode, for example for the scanner.
+The **Badge Generator** creates name badges in credit-card size (85.6 × 54 mm) with a QR code or barcode, for example for the scanner. You see a preview of the badge exactly as it will be printed.
 
 ![The badge generator](../images/badges.png)
 
-1. Choose a template: **Professional**, **Colorful**, **Minimalist** or **Emergency (BHV)**.
-2. Choose which details go on the badge.
-3. Select the staff members.
-4. Download the badges as a **PDF** to print, or as **PNG** images in a ZIP file.
+1. **Select the staff** on the left. Filter by location or department, search by name, or use **Alles in de lijst** (all in the list), **Niets** (none) and **Alleen BHV'ers** (emergency responders only). The preview on the right shows the first selected person; the arrows page through the rest.
+2. **Choose a template** under **Ontwerp** (design): **Professional** (coloured band), **Colorful** (bright, for childcare and schools), **Minimalist** (black and white) or **Emergency** (red, for emergency responders; the badge says *BHV-HULPVERLENER* or *MEDEWERKER*, depending on the person).
+3. **Choose a colour.** Every template has its own default colour. With the colour picker or one of the suggested colours you can use your organisation's colour; **Standaard** (default) restores the original. Emergency always stays red. The text colour adjusts automatically so a light colour stays readable.
+4. **Optionally add a logo** (PNG, JPEG or GIF, up to 1.5 MB). A PNG with a transparent background looks best.
+5. **Choose the code**: **QR-code**, **Streepjescode** (barcode, Code 128) or **Allebei** (both). PeopleDisplay's camera scanner only reads QR codes; a barcode works with a hand scanner (USB or Bluetooth).
+6. Decide what goes **on the badge**: the department and the employee ID as readable text next to the code (handy when a code will not scan). Name, job title, photo and location are always there. Long names are shrunk automatically or split over two lines. Staff without a photo get their initials.
+7. Choose the **paper**: **10 badges per A4** (with crop marks, neatly centred) or **1 badge per page** (85.6 × 54 mm, for a card printer).
+8. Optionally switch on a **back side** with a title and a text (for example a phone number, or "Found? Please return this badge to reception") and the logo. With 10 per A4 the backs are on separate pages in mirrored order; print double-sided with **flip on long edge** and each back lands exactly behind its front.
+9. Click **PDF maken om te printen** (make PDF) or **PNG's downloaden (ZIP)**. The PNGs have the same design as the PDF at 300 dpi, suitable for a card printer. With a back side, the ZIP also contains `achterkant.png`.
+
+The page remembers your choices (template, colour, code, paper and back-side text) in your browser, including the logo. A PDF can hold up to 500 badges.
+
+> **Tip** — Print the PDF at **100%** (not "fit to page") and with margins set to "none" or "default", otherwise the size will be off. Do a test print on plain paper first.
+
+> **Note** — The Badge Generator is visible to admins with the **Badges** permission (see [An admin's permissions](#an-admins-permissions)). It does not exist in the "Alleen infoscherm" edition.
 
 # Bulk actions
 

@@ -217,9 +217,9 @@ function logAudit($db, $action, $description, $userId, $username) {
     try {
         $stmt = $db->prepare("
             INSERT INTO employee_audit 
-            (employee_id, action, field_changed, new_value, changed_by, ip_address, user_agent, changed_at) 
+            (employee_id, action, field_changed, new_value, changed_by, ip_address, user_agent) 
             VALUES 
-            (NULL, ?, 'bulk_action', ?, ?, ?, ?, NOW())
+            (NULL, ?, 'bulk_action', ?, ?, ?, ?)
         ");
         
         $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'unknown';

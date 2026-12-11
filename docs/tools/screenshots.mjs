@@ -258,7 +258,16 @@ adminPage('locatie-volgorde', 'admin/locations_order.php');
 adminPage('afdelingen', 'admin/afdelingen_manage.php');
 adminPage('bezoekers-beheer', 'admin/visitors_manage.php');
 adminPage('bezoeker-emails', 'admin/visitor_email_config.php');
-adminPage('badges', 'admin/badges_manage.php');
+shot('badges', async () => {
+  const p = await pageFor('admin');
+  await open(p, 'admin/badges_generate.php', 1500);
+  // Select the first few staff members so the preview and the counters show something
+  const items = p.locator('#employee-list .employee-item');
+  const n = Math.min(await items.count(), 4);
+  for (let i = 0; i < n; i++) await items.nth(i).click();
+  await p.waitForTimeout(1200);
+  await save('badges', p, { full: true });
+});
 adminPage('bulk-acties', 'admin/bulk_actions.php');
 adminPage('online-gebruikers', 'admin/online_users.php', { wait: 2500 });
 adminPage('systeemconfiguratie', 'admin/config_manage.php');

@@ -200,14 +200,25 @@ Bij een aanmelding en bij het inchecken krijgt de contactpersoon een e-mail. Via
 
 # Badge Generator
 
-Met de **Badge Generator** maak je naambadges met QR-code of barcode, bijvoorbeeld voor de scanner.
+Met de **Badge Generator** maak je naambadges in creditcardformaat (85,6 × 54 mm) met QR-code of barcode, bijvoorbeeld voor de scanner. Je ziet meteen een voorbeeld van de badge zoals die gedrukt wordt.
 
 ![De badge generator](../images/badges.png)
 
-1. Kies een sjabloon: **Professional**, **Colorful**, **Minimalist** of **Emergency (BHV)**.
-2. Kies welke gegevens op de badge komen.
-3. Selecteer de medewerkers.
-4. Download de badges als **PDF** om te printen, of als **PNG**-afbeeldingen in een ZIP-bestand.
+1. **Selecteer de medewerkers** links. Filter op locatie of afdeling, zoek op naam, of gebruik **Alles in de lijst**, **Niets** en **Alleen BHV'ers**. Het voorbeeld rechts laat de eerste geselecteerde medewerker zien; met de pijltjes blader je door de rest.
+2. **Kies een sjabloon** onder **Ontwerp**: **Professional** (gekleurde balk), **Colorful** (kleurrijk, voor kinderopvang en scholen), **Minimalist** (zwart-wit) of **Emergency** (rood, voor BHV-hulpverleners; op deze badge staat het woord *BHV-HULPVERLENER* of *MEDEWERKER*, afhankelijk van de medewerker).
+3. **Kies een kleur.** Elk sjabloon heeft een eigen standaardkleur. Met de kleurkiezer of een van de voorgestelde kleuren neem je bijvoorbeeld de huiskleur van je organisatie; **Standaard** zet de oorspronkelijke kleur terug. Emergency blijft altijd rood. De tekstkleur past zich automatisch aan, zodat ook een lichte kleur leesbaar blijft.
+4. **Voeg eventueel een logo toe** (PNG, JPEG of GIF, maximaal 1,5 MB). Een PNG met doorzichtige achtergrond ziet er het mooist uit.
+5. **Kies de code**: **QR-code**, **Streepjescode** (Code 128) of **Allebei**. De camera-scanner van PeopleDisplay leest alleen QR-codes; een streepjescode werkt met een handscanner (USB of bluetooth).
+6. Bepaal wat er **op de badge** komt: de afdeling en het medewerker-ID als leesbare tekst bij de code (handig als een code niet scant). Naam, functie, foto en locatie staan er altijd op. Lange namen worden automatisch verkleind of over twee regels verdeeld. Heeft een medewerker geen foto, dan staan er de initialen.
+7. Kies het **papier**: **10 badges per A4** (met snijmarkeringen, netjes gecentreerd) of **1 badge per pagina** (85,6 × 54 mm, voor een kaartprinter).
+8. Zet eventueel een **achterkant** aan met een titel en een tekst (bijvoorbeeld een telefoonnummer of "Gevonden? Breng deze badge terug naar de receptie") en het logo. Bij 10 per A4 staan de achterkanten op aparte pagina's in gespiegelde volgorde; druk dubbelzijdig met **omslaan over de lange zijde**, dan komt elke achterkant precies achter zijn voorkant.
+9. Klik op **PDF maken om te printen**, of op **PNG's downloaden (ZIP)**. De PNG's hebben dezelfde opmaak als de PDF en zijn 300 dpi, geschikt voor een kaartprinter. Bij een achterkant zit er een bestand `achterkant.png` in de ZIP.
+
+Je keuzes (sjabloon, kleur, code, papier en achterkanttekst) onthoudt de pagina in je browser; het logo ook. Per PDF kun je maximaal 500 badges maken.
+
+> **Tip** — Print de PDF op **100%** (niet "passend op pagina") en met de marges op "geen" of "standaard", anders klopt het formaat niet. Doe eerst een proefafdruk op gewoon papier.
+
+> **Let op** — De Badge Generator is zichtbaar voor beheerders met het recht **Badges** (zie [Rechten van een admin](#rechten-van-een-admin)). In de uitvoering "Alleen infoscherm" bestaat hij niet.
 
 # Bulk acties
 

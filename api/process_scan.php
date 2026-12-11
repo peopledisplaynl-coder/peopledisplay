@@ -151,13 +151,15 @@ try {
         // Voeg audit log toe
         $stmt = $db->prepare("
             INSERT INTO employee_audit 
-            (employee_id, action, field_changed, old_value, new_value, changed_by, changed_at)
-            VALUES (?, 'STATUS_CHANGE', 'status', ?, 'IN', ?, NOW())
+            (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent)
+            VALUES (?, 'STATUS_CHANGE', 'status', ?, 'IN', ?, ?, ?)
         ");
         $stmt->execute([
             $code,
             $current_status,
-            $_SESSION['user_id']
+            $_SESSION['user_id'],
+            $_SERVER['REMOTE_ADDR'] ?? null,
+            substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)
         ]);
         
         $full_name = $employee['naam'] ?: ($employee['voornaam'] . ' ' . $employee['achternaam']);
@@ -187,12 +189,14 @@ try {
         // Voeg audit log toe
         $stmt = $db->prepare("
             INSERT INTO employee_audit 
-            (employee_id, action, field_changed, old_value, new_value, changed_by, changed_at)
-            VALUES (?, 'STATUS_CHANGE', 'status', 'IN', 'OUT', ?, NOW())
+            (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent)
+            VALUES (?, 'STATUS_CHANGE', 'status', 'IN', 'OUT', ?, ?, ?)
         ");
         $stmt->execute([
             $code,
-            $_SESSION['user_id']
+            $_SESSION['user_id'],
+            $_SERVER['REMOTE_ADDR'] ?? null,
+            substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)
         ]);
         
         $full_name = $employee['naam'] ?: ($employee['voornaam'] . ' ' . $employee['achternaam']);
