@@ -1,12 +1,20 @@
 {
-    "version": "2.18.5",
+    "version": "2.19.0",
     "critical": false,
-    "message": "Intern: de sessie wordt nu overal op dezelfde veilige manier gestart, het opnieuw inloggen met Blijf ingelogd werkt in meer onderdelen, en de app herlaadt zichzelf eenmalig als de sessie niet meer geldig is.",
+    "message": "Nieuw: per gebruiker (rol Gebruiker) het vinkje Alleen infoscherm. Zo iemand kan schermen koppelen en het infoscherm beheren volgens zijn rechten, maar ziet de medewerkerskaarten, het aanmeldscherm, Overzicht en de scanner niet.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-09",
     "changelog": [
+        {
+            "version": "2.19.0",
+            "date": "2026-12-11",
+            "changes": [
+                "Nieuw: het vinkje Alleen infoscherm bij een gebruiker met de rol Gebruiker (Gebruikers beheren, tabblad Infoscherm). Handig voor een locatie die het infoscherm los van het aanmelden gebruikt, in dezelfde installatie. Zo iemand kan, volgens zijn infoscherm-rechten en locaties, schermen koppelen en berichten, nieuws en huisstijl beheren, maar ziet het aanmeldscherm, Overzicht, de scanner en het IN/UIT-bord niet",
+                "Nieuw: voor zo'n gebruiker zijn ook de medewerkergegevens zelf afgesloten (de medewerkers-API en het wijzigen van een status geven een melding), niet alleen de knoppen. Na het inloggen komt hij op de welkomstpagina of direct op het infoscherm"
+            ]
+        },
         {
             "version": "2.18.5",
             "date": "2026-12-10",

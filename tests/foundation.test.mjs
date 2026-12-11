@@ -614,3 +614,20 @@ test('session start (2.18.5): scripts use pd_session_start(), db.php loads befor
   assert.ok(app.includes('sessie niet geldig'), 'app.js: invalid session handled');
   assert.ok(app.includes('Gegevens worden geladen/.test'), 'app.js: watchdog sees the loading message as empty');
 });
+
+// ── Alleen infoscherm per gebruiker (2.19.0) ───────────────────────────
+test('only infoscreen per user (2.19.0): helper, guarded pages and APIs, form, save', () => {
+  const ed = read('includes/edition.php');
+  assert.ok(ed.includes('function pd_user_only_infoscreen') && ed.includes('function pd_block_if_only_infoscreen'), 'helpers ontbreken');
+  assert.ok(/\$row\['role'\]\s*===\s*'user'/.test(ed), 'only for the role user');
+  for (const f of ['index.php', 'overzicht.php', 'scan.php', 'inuitbord.php']) {
+    assert.ok(read(f).includes('pd_block_if_only_infoscreen($db);'), `${f}: guard ontbreekt`);
+  }
+  for (const f of ['admin/api/employees_api.php', 'admin/api/update_status.php']) {
+    assert.ok(read(f).includes('pd_block_if_only_infoscreen($db, true);'), `${f}: JSON-guard ontbreekt`);
+  }
+  assert.ok(read('includes/security.php').includes('pd_user_only_infoscreen($db, $userId)'), 'login target');
+  assert.ok(read('frontpage.php').includes('pd_user_only_infoscreen($db'), 'frontpage hides tiles');
+  const um = read('admin/users_manage.php');
+  assert.ok(um.includes("name=\"only_infoscreen\"") && um.includes("'onlyInfoscreen' => $onlyInfoscreen"), 'users_manage: form + save');
+});

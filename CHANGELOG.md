@@ -2,6 +2,11 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.19.0 — 2026-12-11
+
+- Nieuw: het vinkje Alleen infoscherm bij een gebruiker met de rol Gebruiker (Gebruikers beheren, tabblad Infoscherm). Handig voor een locatie die het infoscherm los van het aanmelden gebruikt, in dezelfde installatie. Zo iemand kan, volgens zijn infoscherm-rechten en locaties, schermen koppelen en berichten, nieuws en huisstijl beheren, maar ziet het aanmeldscherm, Overzicht, de scanner en het IN/UIT-bord niet
+- Nieuw: voor zo'n gebruiker zijn ook de medewerkergegevens zelf afgesloten (de medewerkers-API en het wijzigen van een status geven een melding), niet alleen de knoppen. Na het inloggen komt hij op de welkomstpagina of direct op het infoscherm
+
 ## v2.18.5 — 2026-12-10
 
 - Verbeterd: de sessie wordt nu op één plek gestart (nieuw bestand includes/session_boot.php) en alle pagina's en API's gebruiken die. De sessiecookie krijgt daardoor overal dezelfde instellingen: Secure bij HTTPS, HttpOnly, SameSite Lax, 30 dagen bij Blijf ingelogd en zonder Domain-attribuut. Voorheen kregen pagina's die de sessie zelf startten alleen de standaardinstellingen van de server

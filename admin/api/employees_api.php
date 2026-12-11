@@ -38,6 +38,9 @@ if (!requireAuth()) {
 
 header('Content-Type: application/json');
 
+require_once __DIR__ . '/../../includes/edition.php';
+pd_block_if_only_infoscreen($db, true); // 2.19.0: "Alleen infoscherm" krijgt geen medewerkergegevens
+
 // ============================================================================
 // 🕐 SUB-STATUS AUTO-EXPIRY
 // ============================================================================

@@ -47,6 +47,8 @@ if (pd_infoscreen_only($db)) {
     header('Location: ' . pd_infoscreen_only_start($db, (int)$_SESSION['user_id'], (string)($_SESSION['role'] ?? '')));
     exit;
 }
+// 2.19.0: gebruiker met "Alleen infoscherm": geen medewerkerskaarten
+pd_block_if_only_infoscreen($db);
 
 // IN/UIT bord redirect — leest inuitBord uit users.features JSON
 $_stmtIB = $db->prepare("SELECT features FROM users WHERE id = ? LIMIT 1");

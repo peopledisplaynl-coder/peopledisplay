@@ -23,6 +23,10 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+require_once __DIR__ . '/includes/edition.php';
+// 2.19.0: gebruiker met "Alleen infoscherm": geen medewerkerskaarten
+pd_block_if_only_infoscreen($db);
+
 $userId = (int)$_SESSION['user_id'];
 
 // Haal locaties op uit users.features JSON (locaties zijn namen, geen IDs!)

@@ -39,6 +39,61 @@ function pd_infoscreen_only(?PDO $db = null): bool
 }
 
 /**
+ * Per-user switch "Alleen infoscherm" (2.19.0): users.features.onlyInfoscreen, only for the role 'user'.
+ * For an installation where one location uses the check-in and another only the infoscreen:
+ * this user can pair and manage screens (their infoscreen rights) but never sees the check-in
+ * screen, the overview, the scanner, the IN/UIT board or the employee cards.
+ */
+function pd_user_only_infoscreen(?PDO $db = null, ?int $userId = null): bool
+{
+    if ($db === null) {
+        global $db;
+    }
+    if ($userId === null) {
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+    }
+    if ($userId <= 0 || !($db instanceof PDO) || !empty($_SESSION['kiosk_login'])) {
+        return false;
+    }
+    static $cache = [];
+    if (array_key_exists($userId, $cache)) {
+        return $cache[$userId];
+    }
+    $only = false;
+    try {
+        $stmt = $db->prepare("SELECT role, features FROM users WHERE id = ? AND active = 1");
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row && (string)$row['role'] === 'user') {
+            $f = json_decode((string)$row['features'], true);
+            $only = is_array($f) && !empty($f['onlyInfoscreen']);
+        }
+    } catch (\Throwable $e) {
+        $only = false;
+    }
+    return $cache[$userId] = $only;
+}
+
+/**
+ * Closes a page or API of the employee cards for a user with "Alleen infoscherm". A page sends the user
+ * to the welcome page or the infoscreen; an API (json = true) answers 403.
+ */
+function pd_block_if_only_infoscreen(PDO $db, bool $json = false): void
+{
+    if (!pd_user_only_infoscreen($db)) {
+        return;
+    }
+    if ($json) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => 'Voor dit account is alleen het infoscherm beschikbaar.']);
+        exit;
+    }
+    header('Location: ' . pd_infoscreen_only_start($db, (int)$_SESSION['user_id'], (string)($_SESSION['role'] ?? 'user')));
+    exit;
+}
+
+/**
  * Start page after login in the edition "Alleen infoscherm" (2.18.0). Admins go to the dashboard,
  * users with infoscreen rights (redacteur, hoofdredacteur) to the welcome page with the Infoscherm
  * tile, and every other user is a screen account: straight to the infoscreen of its locations.

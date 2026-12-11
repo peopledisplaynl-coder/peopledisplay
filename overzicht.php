@@ -22,6 +22,10 @@ if (!$role) {
 // ✅ CHECK FOR FORCED LOGOUT
 require_once __DIR__ . '/includes/logout_checker.php';
 
+require_once __DIR__ . '/includes/edition.php';
+// 2.19.0: gebruiker met "Alleen infoscherm": geen medewerkerskaarten
+pd_block_if_only_infoscreen($db);
+
 // IN/UIT bord knop — alleen tonen voor gebruikers met inuitBord feature
 $toonInuitBordKnop = false;
 if (isset($_SESSION['user_id'])) {

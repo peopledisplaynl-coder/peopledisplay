@@ -29,6 +29,10 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+require_once __DIR__ . '/includes/edition.php';
+// 2.19.0: gebruiker met "Alleen infoscherm": geen medewerkerskaarten
+pd_block_if_only_infoscreen($db);
+
 // Get current user
 $userId = $_SESSION['user_id'];
 $stmt = $db->prepare("SELECT username, display_name, role, can_use_scanner FROM users WHERE id = ?");

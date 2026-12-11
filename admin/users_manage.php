@@ -249,7 +249,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_user' && isset($_GET['use
             'allAfdelingen' => $allAfdelingenFormatted,
             'afdelingen' => array_map('intval', $userAfdelingen),  // Convert to integers
             // Infoscherm-rechten (2.10.0), ook afgeleid van de instellingen van vóór 2.10.0
-            'infoscreen' => pd_infoscreen_rights_from_features($features, (string)$user['role']),
+            'infoscreen' => pd_infoscreen_rights_from_features($features, (string)$user['role'])
+                + ['onlyInfoscreen' => (string)$user['role'] === 'user' && !empty($features['onlyInfoscreen'])], // 2.19.0
             'infoscreenRights' => array_map(fn($r) => ['label' => $r[0], 'help' => $r[1], 'orgWide' => $r[2]], PD_IS_RIGHTS),
             'infoscreenPresets' => array_map(fn($p) => ['label' => $p[0], 'help' => $p[1], 'rights' => $p[2]], PD_IS_PRESETS),
         ]);
@@ -330,6 +331,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $oldFeatStmt->execute([$userId]);
     $oldFeatures = json_decode((string)$oldFeatStmt->fetchColumn(), true) ?: [];
 
+    // 2.19.0: "Alleen infoscherm" (geen medewerkerskaarten), alleen voor de rol Gebruiker. Zonder het
+    // tabblad Infoscherm in het formulier blijft de oude keuze staan.
+    $onlyInfoscreen = ($role === 'user')
+        && (isset($_POST['infoscreen_set']) ? isset($_POST['only_infoscreen']) : !empty($oldFeatures['onlyInfoscreen']));
+
     $features = json_encode([
         'visibleFields' => $visibleFields,
         'extraButtons' => $extraButtons,
@@ -340,6 +346,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         'zoomStandaard' => $zoomStandaard,
         'inuitBord' => $inuitBord,            // ← IN/UIT Bord weergave
         'admin_features' => $adminFeatures,   // ← NEW: Admin feature permissions
+        'onlyInfoscreen' => $onlyInfoscreen,  // 2.19.0: alleen infoscherm, geen medewerkerskaarten
     ] + (isset($oldFeatures['infoscreenParts']) ? ['infoscreenParts' => $oldFeatures['infoscreenParts']] : [])
       + (isset($oldFeatures['infoscreenBrand']) ? ['infoscreenBrand' => $oldFeatures['infoscreenBrand']] : [])
       + (isset($oldFeatures['infoscreenPlaylist']) ? ['infoscreenPlaylist' => $oldFeatures['infoscreenPlaylist']] : [])
@@ -2133,6 +2140,14 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                     De gebruiker krijgt dan de knop “Infoscherm” en ziet alleen wat hier is aangevinkt. Andere beheerrechten krijgt hij niet.
                 </p>
                 <input type="hidden" name="infoscreen_set" value="1">
+                ${user.role === 'user' ? `
+                <div style="background:#ebf8ff;border:1px solid #bee3f8;border-radius:8px;padding:10px 12px;margin-bottom:16px">
+                    <label class="checkbox-item" style="align-items:flex-start;gap:8px">
+                        <input type="checkbox" name="only_infoscreen" value="1" ${is.onlyInfoscreen ? 'checked' : ''}>
+                        <span style="flex:1"><strong style="display:block;margin-bottom:2px">📺 Alleen infoscherm</strong>
+                        <span style="font-size:12px;color:#4a5568;line-height:1.4">Deze gebruiker ziet de medewerkerskaarten niet: het aanmeldscherm, Overzicht, de scanner en het IN/UIT-bord zijn dicht. Voor een locatie die het infoscherm los van het aanmelden gebruikt. Schermen koppelen en berichten plaatsen blijven werken volgens de rechten hieronder.</span></span>
+                    </label>
+                </div>` : `<p style="font-size:12px;color:#718096;margin-bottom:12px">📺 De keuze “Alleen infoscherm” is er alleen voor de rol Gebruiker.</p>`}
                 <strong style="display:block;margin-bottom:8px">1. Voor welke locaties?</strong>
                 <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px">
                     <label class="checkbox-item" style="gap:6px"><input type="radio" name="infoscreen_scope" value="locations" ${is.all ? '' : 'checked'} onchange="pdInfoscreenSync(${userId})"> Alleen de aangevinkte locaties</label>

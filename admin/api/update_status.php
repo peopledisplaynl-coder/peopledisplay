@@ -26,6 +26,8 @@ if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'error' => 'Not authenticated']);
     exit;
 }
+require_once __DIR__ . '/../../includes/edition.php';
+pd_block_if_only_infoscreen($db, true); // 2.19.0: "Alleen infoscherm" krijgt geen medewerkergegevens
 
 try {
     // Get POST data

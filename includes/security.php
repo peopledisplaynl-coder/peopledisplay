@@ -389,7 +389,7 @@ function pd_post_login_target(PDO $db, int $userId, string $role): string
     }
     // Edition "Alleen infoscherm" (2.11.0): there is no check-in screen
     require_once __DIR__ . '/edition.php';
-    if (pd_infoscreen_only($db)) {
+    if (pd_infoscreen_only($db) || pd_user_only_infoscreen($db, $userId)) { // 2.19.0: ook per gebruiker
         return pd_infoscreen_only_start($db, $userId, $role);
     }
     try {

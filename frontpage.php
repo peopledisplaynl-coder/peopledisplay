@@ -53,7 +53,7 @@ $userFeatures = json_decode((string)($user['features'] ?? ''), true);
 require_once __DIR__ . '/includes/infoscreen.php';
 $infoscreenScope = pd_infoscreen_scope($db, (int)$_SESSION['user_id']);
 $isInfoscreenEditor = $infoscreenScope !== null;
-$pdInfoOnly = pd_infoscreen_only($db); // Edition "Alleen infoscherm" (2.11.0)
+$pdInfoOnly = pd_infoscreen_only($db) || pd_user_only_infoscreen($db, (int)$_SESSION['user_id']); // Edition "Alleen infoscherm" (2.11.0) of gebruiker met "Alleen infoscherm" (2.19.0)
 // 2.18.0: tile "Infoscherm tonen" with the locations of this account (Gebruikers › Features › Zichtbare locaties)
 $screenLocs = pd_infoscreen_user_locations($db, (int)$_SESSION['user_id']);
 $screenLocsText = !$screenLocs ? 'alle locaties' : (count($screenLocs) === 1 ? $screenLocs[0] : count($screenLocs) . ' locaties');
