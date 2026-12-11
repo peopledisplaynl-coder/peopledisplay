@@ -2,6 +2,12 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.18.5 — 2026-12-10
+
+- Verbeterd: de sessie wordt nu op één plek gestart (nieuw bestand includes/session_boot.php) en alle pagina's en API's gebruiken die. De sessiecookie krijgt daardoor overal dezelfde instellingen: Secure bij HTTPS, HttpOnly, SameSite Lax, 30 dagen bij Blijf ingelogd en zonder Domain-attribuut. Voorheen kregen pagina's die de sessie zelf startten alleen de standaardinstellingen van de server
+- Opgelost: de sessiecontrole van de beginpagina (check_session.php), de heartbeat, de gebruikerspresentatie, het afdelingenbeheer, de volgorde van locaties en het beheer van functiesleutels loggen nu eerst opnieuw in met Blijf ingelogd voordat ze je afwijzen. Zo werd een beginpagina die lang openstond ten onrechte uitgelogd
+- Verbeterd: als de server zegt dat de sessie niet meer geldig is, herlaadt de app zichzelf één keer in plaats van vier keer hetzelfde te proberen. De waakhond ziet ook de melding Gegevens worden geladen als een nog lege lijst
+
 ## v2.18.4 — 2026-12-10
 
 - Opgelost: na het terugkomen in de app bleef de medewerkerskaart soms leeg tot je naar Overzicht ging en weer terug. De oorzaak: sommige toestellen hadden twee sessiecookies met dezelfde naam, waarvan PHP de verlopen koos. De hoofdpagina logde dan netjes opnieuw in, maar het ophalen van de instellingen (get-config.php) kreeg een 401. De sessiecookie wordt nu overal op dezelfde manier gezet en de oude dubbele cookie wordt eenmalig per toestel opgeruimd

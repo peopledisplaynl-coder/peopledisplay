@@ -25,7 +25,8 @@
 
 header('Content-Type: application/json');
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
 
 // 2.18.4: db.php eerst. Daar zit het automatisch opnieuw inloggen met "Blijf ingelogd"; de
 // controle hieronder kwam er vóór en gaf daarom 401 aan een gebruiker die wel ingelogd mag blijven.

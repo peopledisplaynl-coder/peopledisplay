@@ -11,7 +11,8 @@
  * LOCATIE: /visitor_checkout.php (ROOT)
  */
 
-session_start();
+require_once __DIR__ . '/includes/session_boot.php';
+pd_session_start();
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/license_check.php';
 requireFeature('visitor_management');

@@ -7,12 +7,14 @@
  * Commercieel gebruik boven Starter limieten vereist een licentie.
  */
 declare(strict_types=1);
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
+// 2.18.5: db.php eerst, voor het automatisch inloggen met "Blijf ingelogd" (daar zit het in)
+require_once __DIR__ . '/../includes/db.php';
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'superadmin') {
   header('Location: /login.php');
   exit;
 }
-require_once __DIR__ . '/../includes/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $action = $_POST['action'] ?? '';

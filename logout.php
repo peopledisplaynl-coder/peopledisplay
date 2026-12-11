@@ -22,7 +22,8 @@ header("Expires: Sat, 26 Jul 1997 05:00:00 GMT"); // Past date
 
 // Start session if not started
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    require_once __DIR__ . '/includes/session_boot.php';
+    pd_session_start();
 }
 
 // Store username before destroying (for logging/message)

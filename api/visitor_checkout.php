@@ -11,7 +11,8 @@
  * Updates visitor status from BINNEN to VERTROKKEN
  */
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
 
 // Try multiple possible paths to db.php
 $db_paths = [

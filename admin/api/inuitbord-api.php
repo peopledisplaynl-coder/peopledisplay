@@ -10,7 +10,8 @@
  * Toegankelijk voor alle ingelogde gebruikers (niet alleen admins)
  */
 
-session_start();
+require_once __DIR__ . '/../../includes/session_boot.php';
+pd_session_start();
 require_once __DIR__ . '/../../includes/db.php';
 
 // Sessie check — geen requireAdmin, gewone users mogen ook

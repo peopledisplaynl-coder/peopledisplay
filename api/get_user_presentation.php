@@ -17,7 +17,10 @@
  * ============================================================
  */
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
+// 2.18.5: db.php eerst, voor het automatisch inloggen met "Blijf ingelogd" (daar zit het in)
+require_once __DIR__ . '/../includes/db.php';
 header('Content-Type: application/json');
 
 // Check if user is logged in
@@ -30,7 +33,6 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Database connection
-require_once __DIR__ . '/../includes/db.php';
 
 try {
     $userId = $_SESSION['user_id'];

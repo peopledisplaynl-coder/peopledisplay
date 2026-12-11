@@ -2409,6 +2409,14 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
       })
       .then(userFeatures => {
         console.log("📂 USER FEATURES RECEIVED:", userFeatures);
+        // 2.18.5: de server zegt dat de sessie niet geldig is ("Not logged in"). Eén keer de pagina
+        // herladen: index.php logt dan opnieuw in met "Blijf ingelogd" (of toont de loginpagina),
+        // in plaats van vier keer te proberen met dezelfde ongeldige sessie.
+        if(userFeatures && userFeatures.error){
+          pdLog("instellingen: " + userFeatures.error);
+          pdReloadOnce("sessie niet geldig (" + userFeatures.error + ")");
+          throw new Error("get-user-features.php: " + userFeatures.error);
+        }
 
 // ═══════════════════════════════════════════════════════════════════
 // EINDE DEEL 2 - GA VERDER MET DEEL 3!
@@ -2485,6 +2493,7 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
         // Haal daarna config op
         return pdFetch(BASE_PATH + "/admin/get-config.php", {}, 8000)
           .then(r => {
+            if(r.status === 401) pdReloadOnce("get-config.php 401: sessie niet geldig");
             if(!r.ok) throw new Error("get-config.php returned " + r.status);
             return r.json();
           })
@@ -2594,7 +2603,10 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
     (function pdWatchdog(){
       function listEmpty(){
         const list = document.getElementById("employee-list");
-        return !!list && list.children.length === 0;
+        if(!list) return false;
+        if(list.children.length === 0) return true;
+        // 2.18.5: alleen de melding "Gegevens worden geladen…" telt ook als leeg
+        return list.children.length === 1 && /Gegevens worden geladen/.test(list.textContent || "");
       }
       [8000, 20000].forEach(ms => setTimeout(() => {
         if(document.visibilityState !== "visible") return;

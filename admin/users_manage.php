@@ -27,7 +27,8 @@ header('Cache-Control: post-check=0, pre-check=0', false);
 header('Pragma: no-cache');
 header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/auth_helper.php';

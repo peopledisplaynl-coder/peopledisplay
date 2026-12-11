@@ -19,7 +19,8 @@ function jsonError($msg, $code = 500) {
 }
 
 try {
-    session_start();
+    require_once __DIR__ . '/../includes/session_boot.php';
+    pd_session_start();
     require_once __DIR__ . '/../includes/db.php';
 
     if (!isset($_SESSION['user_id'])) {

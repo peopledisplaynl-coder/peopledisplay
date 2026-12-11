@@ -11,37 +11,11 @@ declare(strict_types=1);
 // Environment detection (cross-platform session path, dev mode, etc.)
 require_once __DIR__ . '/environment.php';
 
-// Extend session lifetime when a "remember me" cookie is present.
-// This ensures the PHP session cookie stays alive for the same period as the remember token.
-define('PD_REMEMBER_ME_SECONDS', 30 * 24 * 60 * 60);
+// Eén gezamenlijke manier om de sessie te starten (2.18.5): zie includes/session_boot.php.
+// Definieert ook PD_REMEMBER_ME_SECONDS.
+require_once __DIR__ . '/session_boot.php';
 $rememberCookiePresent = !empty($_COOKIE['remember_selector']) && !empty($_COOKIE['remember_token']);
-
-if (session_status() === PHP_SESSION_NONE) {
-    if ($rememberCookiePresent) {
-        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-        session_set_cookie_params([
-            'lifetime' => PD_REMEMBER_ME_SECONDS,
-            'path' => '/',
-            'secure' => $secure,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-        @ini_set('session.gc_maxlifetime', (string)PD_REMEMBER_ME_SECONDS);
-    } else {
-        // Gewone sessie: cookie alleen via HTTPS (als de site HTTPS gebruikt), niet leesbaar
-        // voor scripts en niet meesturen bij verzoeken vanaf andere websites.
-        $pdHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'secure' => $pdHttps,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-    }
-    session_start();
-}
+pd_session_start();
 
 $cfg = __DIR__ . '/../admin/db_config.php';
 if (!file_exists($cfg)) exit('DB config not found. Run install.php first.');

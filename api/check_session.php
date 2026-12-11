@@ -18,7 +18,10 @@ header('Content-Type: application/json');
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
+// 2.18.5: db.php eerst, voor het automatisch inloggen met "Blijf ingelogd" (daar zit het in)
+require_once __DIR__ . '/../includes/db.php';
 
 $valid = isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
 

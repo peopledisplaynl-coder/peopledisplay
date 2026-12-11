@@ -1,12 +1,21 @@
 {
-    "version": "2.18.4",
+    "version": "2.18.5",
     "critical": false,
-    "message": "Opgelost: de medewerkerskaart bleef soms leeg na het terugkomen in de app. De oorzaak was een dubbele sessiecookie op het toestel; die wordt nu automatisch opgeruimd en het opnieuw inloggen met Blijf ingelogd werkt nu overal.",
+    "message": "Intern: de sessie wordt nu overal op dezelfde veilige manier gestart, het opnieuw inloggen met Blijf ingelogd werkt in meer onderdelen, en de app herlaadt zichzelf eenmalig als de sessie niet meer geldig is.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-09",
     "changelog": [
+        {
+            "version": "2.18.5",
+            "date": "2026-12-10",
+            "changes": [
+                "Verbeterd: de sessie wordt nu op één plek gestart (nieuw bestand includes/session_boot.php) en alle pagina's en API's gebruiken die. De sessiecookie krijgt daardoor overal dezelfde instellingen: Secure bij HTTPS, HttpOnly, SameSite Lax, 30 dagen bij Blijf ingelogd en zonder Domain-attribuut. Voorheen kregen pagina's die de sessie zelf startten alleen de standaardinstellingen van de server",
+                "Opgelost: de sessiecontrole van de beginpagina (check_session.php), de heartbeat, de gebruikerspresentatie, het afdelingenbeheer, de volgorde van locaties en het beheer van functiesleutels loggen nu eerst opnieuw in met Blijf ingelogd voordat ze je afwijzen. Zo werd een beginpagina die lang openstond ten onrechte uitgelogd",
+                "Verbeterd: als de server zegt dat de sessie niet meer geldig is, herlaadt de app zichzelf één keer in plaats van vier keer hetzelfde te proberen. De waakhond ziet ook de melding Gegevens worden geladen als een nog lege lijst"
+            ]
+        },
         {
             "version": "2.18.4",
             "date": "2026-12-10",

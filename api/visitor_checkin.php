@@ -25,7 +25,8 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST');
 header('Access-Control-Allow-Headers: Content-Type');
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
 
 // Check if user is logged in

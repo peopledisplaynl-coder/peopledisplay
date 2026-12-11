@@ -593,3 +593,24 @@ test('session cookie (2.18.4): no Domain attribute, refreshed after the remember
   const cfg = read('admin/get-config.php');
   assert.ok(cfg.indexOf("includes/db.php") > 0 && cfg.indexOf("includes/db.php") < cfg.indexOf("$_SESSION['user_id']"), 'get-config.php: db.php before the login check');
 });
+
+// ── Sessie op één plek (2.18.5) ────────────────────────────────────────
+test('session start (2.18.5): scripts use pd_session_start(), db.php loads before the login check, the app handles an invalid session', () => {
+  assert.ok(existsSync(join(ROOT, 'includes/session_boot.php')), 'includes/session_boot.php ontbreekt');
+  const boot = read('includes/session_boot.php');
+  assert.ok(!/'domain'/.test(boot), 'session_boot.php must not set a Domain attribute');
+  assert.ok(/'httponly'\s*=>\s*true/.test(boot) && /'samesite'\s*=>\s*'Lax'/.test(boot), 'cookie must be HttpOnly + SameSite=Lax');
+  // scripts that must log in again with "Blijf ingelogd" before they check the session
+  for (const f of ['admin/get-config.php', 'api/check_session.php', 'api/heartbeat.php', 'api/get_user_presentation.php',
+                   'admin/api/afdelingen_api.php', 'admin/api/save_locations_order.php', 'admin/feature_keys_manage.php']) {
+    const s = read(f);
+    const iDb = s.indexOf('includes/db.php');
+    const iAuth = s.indexOf("$_SESSION['user_id']");
+    assert.ok(iDb > 0 && (iAuth < 0 || iDb < iAuth), `${f}: db.php must load before the login check`);
+    assert.ok(!/^\s*session_start\(\);/m.test(s), `${f}: use pd_session_start()`);
+  }
+  assert.ok(!/^\s*session_start\(\);/m.test(read('index.php')), 'index.php: use pd_session_start()');
+  const app = read('app.js');
+  assert.ok(app.includes('sessie niet geldig'), 'app.js: invalid session handled');
+  assert.ok(app.includes('Gegevens worden geladen/.test'), 'app.js: watchdog sees the loading message as empty');
+});

@@ -12,7 +12,8 @@
  * VERSIE: 2.1 - Foto URL wijzigen toegevoegd
  */
 
-session_start();
+require_once __DIR__ . '/../includes/session_boot.php';
+pd_session_start();
 
 // CRITICAL: NO CACHE HEADERS
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

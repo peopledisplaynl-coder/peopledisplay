@@ -6,7 +6,10 @@
  * Starter versie: GNU AGPL v3 (zie /LICENSE)
  * Commercieel gebruik boven Starter limieten vereist een licentie.
  */
-session_start();
+require_once __DIR__ . '/../../includes/session_boot.php';
+pd_session_start();
+// 2.18.5: db.php eerst, voor het automatisch inloggen met "Blijf ingelogd" (daar zit het in)
+require_once __DIR__ . '/../../includes/db.php';
 
 header('Content-Type: application/json');
 
@@ -17,7 +20,6 @@ if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin',
 }
 
 // Database connectie via includes/db.php
-require_once __DIR__ . '/../../includes/db.php';
 
 try {
     // Check of $db variable bestaat
