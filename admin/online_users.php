@@ -19,6 +19,10 @@ require_once __DIR__ . '/auth_helper.php';
 // Require admin access, with the right to manage users (2.23.0)
 requireAdmin();
 requireAdminFeature('manage_users');
+if (!in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true)) { // 2.23.2: niet voor de beheerrollen Medewerker/Gebruiker Beheerder
+    header('Location: dashboard.php?error=no_permission');
+    exit;
+}
 
 $page_title = "Online Gebruikers";
 ?>

@@ -2,6 +2,12 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.23.2 — 2026-12-12
+
+- Opgelost (beveiliging): de rollen Medewerker Beheerder en Gebruiker Beheerder hebben geen tabblad Rechten, en geen ingestelde rechten werd behandeld als alles toegestaan. Zij konden daardoor via de URL alle beheerpagina's openen (Gebruikers, Locaties, Audit log, Kiosk tokens, Systeemconfiguratie en meer) en zichzelf of een ander tot Admin maken. Nu mag een Medewerker Beheerder alleen medewerkers beheren, badges maken en bulk acties gebruiken, en een Gebruiker Beheerder daarnaast ook gebruikers. Online gebruikers is alleen voor Admin en SuperAdmin
+- Opgelost (beveiliging): in Gebruikersbeheer kun je geen gebruiker meer aanmaken, wijzigen, verwijderen of de 2FA van resetten met een hogere rol dan je eigen, en geen hogere rol toekennen (een Admin kan geen SuperAdmin aanmaken, een Gebruiker Beheerder geen Admin). Dat geldt ook voor de acties 2FA verplicht stellen en Wachtwoord wijzigen verplichten voor meerdere rollen
+- Verbeterd: de handleiding (rollen) legt uit wat elke rol mag en dat de twee beheerrollen geen tabblad Rechten hebben
+
 ## v2.23.1 — 2026-12-12
 
 - Opgelost (beveiliging, belangrijk): er bestonden twee verschillende versies van de functie requireAdmin(). De oude versie in includes/auth.php gaf alleen false terug en werd het eerst geladen, waardoor de pagina's Medewerkers beheren, Naam weergave en Groepen migreren en de API voor Bulk acties zonder in te loggen te openen en te gebruiken waren (bijvoorbeeld alle medewerkers op UIT zetten). Er is nu één versie, die het verzoek stopt: een pagina stuurt door naar het inlogscherm of de voorpagina, een API antwoordt met een JSON-fout

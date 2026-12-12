@@ -127,6 +127,27 @@ if (!function_exists('requireSuperAdmin')) {
 }
 
 /**
+ * Hoe zwaar een rol weegt. Je mag alleen gebruikers beheren en uitloggen die niet boven je staan.
+ */
+if (!function_exists('pd_role_rank')) {
+    function pd_role_rank(string $role): int {
+        return ['superadmin' => 4, 'admin' => 3, 'user_manager' => 2, 'employee_manager' => 2][$role] ?? 1;
+    }
+}
+
+/**
+ * Mag iemand met rol $actorRole een gebruiker met rol $targetRole aanmaken, wijzigen of verwijderen?
+ * SuperAdmin alles; Admin alles behalve SuperAdmin; de beheerrollen alleen rollen tot en met hun eigen niveau.
+ */
+if (!function_exists('pd_can_manage_role')) {
+    function pd_can_manage_role(string $actorRole, string $targetRole): bool {
+        if ($actorRole === 'superadmin') return true;
+        if ($targetRole === 'superadmin') return false;
+        return pd_role_rank($targetRole) <= pd_role_rank($actorRole);
+    }
+}
+
+/**
  * Check if user is logged in (without redirect)
  * @return bool
  */
@@ -211,8 +232,15 @@ if (!function_exists('hasAdminFeature')) {
         // SuperAdmin mag altijd alles
         if ($role === 'superadmin') return true;
 
+        // 2.23.2: de rollen Medewerker Beheerder en Gebruiker Beheerder hebben geen tabblad Rechten
+        // en mogen alleen wat de handleiding zegt (medewerkers; Gebruiker Beheerder ook gebruikers),
+        // plus de badge generator en bulk acties die in hun dashboard staan. Voorheen betekende
+        // "geen rechten ingesteld" bij hen: alles, ook via de URL.
+        if ($role === 'employee_manager') return in_array($feature, ['manage_badges', 'manage_bulk_actions'], true);
+        if ($role === 'user_manager') return in_array($feature, ['manage_badges', 'manage_bulk_actions', 'manage_users'], true);
+
         // Geen admin = geen toegang
-        if (!in_array($role, ['admin', 'employee_manager', 'user_manager'])) return false;
+        if ($role !== 'admin') return false;
 
         $userId = $_SESSION['user_id'] ?? null;
         if (!$userId) return false;

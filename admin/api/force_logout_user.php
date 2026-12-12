@@ -35,7 +35,7 @@ header('Content-Type: application/json');
 
 // Moet admin zijn, met het recht Gebruikers beheren (2.23.0: voorheen mocht elke beheerrol dit)
 requireAdmin();
-if (!hasAdminFeature('manage_users')) {
+if (!hasAdminFeature('manage_users') || !in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'error' => 'Je hebt geen recht om gebruikers uit te loggen']);
     exit;
@@ -43,12 +43,6 @@ if (!hasAdminFeature('manage_users')) {
 
 // Alleen POST, en alleen vanaf de eigen website (2.23.0)
 pd_require_post_same_origin();
-
-/** Hoe zwaar een rol weegt: je kunt alleen gebruikers uitloggen die niet boven je staan. */
-function pd_role_rank(string $role): int
-{
-    return ['superadmin' => 4, 'admin' => 3, 'user_manager' => 2, 'employee_manager' => 2][$role] ?? 1;
-}
 
 try {
     // Haal user_id op

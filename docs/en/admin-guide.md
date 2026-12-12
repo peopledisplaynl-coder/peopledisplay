@@ -29,10 +29,12 @@ A shared screen in the hall is therefore one *user* showing the cards of many *s
 | Role | May |
 |---|---|
 | **User** | Use the check-in screen, overview and own profile |
-| **Medewerker Beheerder** (staff manager) | Additionally manage staff members |
-| **Gebruiker Beheerder** (user manager) | Additionally manage staff members and users |
+| **Medewerker Beheerder** (staff manager) | Additionally manage staff members, make badges and use bulk actions |
+| **Gebruiker Beheerder** (user manager) | Additionally manage staff members and users (only users with the same or a lower role) |
 | **Admin** | Use the admin dashboard; a SuperAdmin can restrict per function what an admin may do |
 | **SuperAdmin** | Everything, including backups, the licence and other administrators |
+
+The roles Medewerker Beheerder and Gebruiker Beheerder have no Rights tab: what they may do is fixed in the table above. Only for an Admin can a SuperAdmin restrict per function what is allowed. An Admin can manage other Admins but never a SuperAdmin; a Gebruiker Beheerder cannot create or change an Admin or SuperAdmin.
 
 # The admin dashboard
 

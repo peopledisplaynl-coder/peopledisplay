@@ -1,12 +1,21 @@
 {
-    "version": "2.23.1",
+    "version": "2.23.2",
     "critical": true,
-    "message": "Belangrijke beveiligingsupdate: enkele beheerpagina's waren zonder inloggen te openen. Ook zijn ongebruikte en onveilige bestanden opgeruimd. Installeer deze update zo snel mogelijk.",
+    "message": "Beveiligingsupdate: de rollen Medewerker Beheerder en Gebruiker Beheerder konden via de URL ook andere beheerpagina's openen en zichzelf Admin maken. Nu mogen ze alleen wat de handleiding zegt.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-12",
     "changelog": [
+        {
+            "version": "2.23.2",
+            "date": "2026-12-12",
+            "changes": [
+                "Opgelost (beveiliging): de rollen Medewerker Beheerder en Gebruiker Beheerder hebben geen tabblad Rechten, en geen ingestelde rechten werd behandeld als alles toegestaan. Zij konden daardoor via de URL alle beheerpagina's openen (Gebruikers, Locaties, Audit log, Kiosk tokens, Systeemconfiguratie en meer) en zichzelf of een ander tot Admin maken. Nu mag een Medewerker Beheerder alleen medewerkers beheren, badges maken en bulk acties gebruiken, en een Gebruiker Beheerder daarnaast ook gebruikers. Online gebruikers is alleen voor Admin en SuperAdmin",
+                "Opgelost (beveiliging): in Gebruikersbeheer kun je geen gebruiker meer aanmaken, wijzigen, verwijderen of de 2FA van resetten met een hogere rol dan je eigen, en geen hogere rol toekennen (een Admin kan geen SuperAdmin aanmaken, een Gebruiker Beheerder geen Admin). Dat geldt ook voor de acties 2FA verplicht stellen en Wachtwoord wijzigen verplichten voor meerdere rollen",
+                "Verbeterd: de handleiding (rollen) legt uit wat elke rol mag en dat de twee beheerrollen geen tabblad Rechten hebben"
+            ]
+        },
         {
             "version": "2.23.1",
             "date": "2026-12-12",

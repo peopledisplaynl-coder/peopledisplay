@@ -27,10 +27,12 @@ Een gedeeld scherm in de hal is dus één *gebruiker* die de kaarten van veel *m
 | Rol | Mag |
 |---|---|
 | **User** | Het aanmeldscherm, overzicht en eigen profiel gebruiken |
-| **Medewerker Beheerder** | Daarnaast medewerkers beheren |
-| **Gebruiker Beheerder** | Daarnaast medewerkers en gebruikers beheren |
+| **Medewerker Beheerder** | Daarnaast medewerkers beheren, badges maken en de bulk acties gebruiken |
+| **Gebruiker Beheerder** | Daarnaast medewerkers en gebruikers beheren (alleen gebruikers met dezelfde of een lagere rol) |
 | **Admin** | Het admin-dashboard gebruiken; een SuperAdmin kan per functie beperken wat een admin mag |
 | **SuperAdmin** | Alles, inclusief back-ups, licentie en andere beheerders |
+
+De rollen Medewerker Beheerder en Gebruiker Beheerder hebben geen tabblad Rechten: hun mogelijkheden staan vast in bovenstaande tabel. Alleen bij een Admin kan een SuperAdmin per functie beperken wat mag. Een Admin kan andere Admins beheren, maar nooit een SuperAdmin; een Gebruiker Beheerder kan geen Admin of SuperAdmin aanmaken of wijzigen.
 
 # Het admin-dashboard
 

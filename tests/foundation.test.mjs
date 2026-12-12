@@ -992,3 +992,26 @@ test('errors (2.23.1): no endpoint sends the text of an exception to the visitor
   assert.deepEqual(bad, [], `these lines still show an exception text: ${bad.join(', ')}`);
   assert.doesNotMatch(read('admin/users_manage.php'), /'debug' => \[/, 'no debug block in the answer of save_user');
 });
+
+// ── 2.23.2: rechten van Medewerker Beheerder en Gebruiker Beheerder ──────────
+
+test('roles (2.23.2): Medewerker Beheerder and Gebruiker Beheerder only get what the manual says, not "everything" because no rights are stored', () => {
+  const a = read('admin/auth_helper.php');
+  const fn = a.slice(a.indexOf('function hasAdminFeature'), a.indexOf('function requireAdminFeature'));
+  assert.match(fn, /\$role === 'employee_manager'\) return in_array\(\$feature, \['manage_badges', 'manage_bulk_actions'\]/);
+  assert.match(fn, /\$role === 'user_manager'\) return in_array\(\$feature, \['manage_badges', 'manage_bulk_actions', 'manage_users'\]/);
+  assert.match(fn, /if \(\$role !== 'admin'\) return false;/);
+  assert.match(fn, /fail closed/);
+  assert.match(a, /function pd_can_manage_role/);
+  assert.equal((a.match(/function pd_role_rank/g) || []).length, 1);
+  assert.ok(!/function pd_role_rank/.test(read('admin/api/force_logout_user.php')), 'one definition of pd_role_rank');
+});
+
+test('roles (2.23.2): you cannot create, change, delete or reset 2FA for a user above your own role, and cannot give a role above your own', () => {
+  const um = read('admin/users_manage.php');
+  assert.ok((um.match(/pd_can_manage_role\(\$currentRole/g) || []).length >= 6, 'save, create, reset 2FA, delete and both bulk actions');
+  assert.doesNotMatch(um, /!\$isSuperAdmin && \$(targetUser\['role'\]|role) === 'superadmin'/, 'the old superadmin-only checks must be replaced by the rank check');
+  for (const f of ['admin/online_users.php', 'admin/api/get_online_users.php', 'admin/api/force_logout_user.php']) {
+    assert.match(read(f), /\['admin', 'superadmin'\], true\)/, `${f}: online users only for Admin and SuperAdmin`);
+  }
+});

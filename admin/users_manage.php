@@ -67,7 +67,8 @@ $currentUserId = $_SESSION['user_id'];
 $currentUserStmt = $db->prepare("SELECT role FROM users WHERE id = ?");
 $currentUserStmt->execute([$currentUserId]);
 $currentUserData = $currentUserStmt->fetch();
-$isSuperAdmin = ($currentUserData['role'] === 'superadmin');
+$currentRole = (string)$currentUserData['role'];
+$isSuperAdmin = ($currentRole === 'superadmin');
 
 /**
  * Ensure the database has the user_groups table and related column.
@@ -382,12 +383,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     
     // Check permissions
     $targetUser = $db->query("SELECT role FROM users WHERE id = $userId")->fetch();
-    if (!$isSuperAdmin && $targetUser['role'] === 'superadmin') {
-        echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan andere SuperAdmins bewerken']);
+    if (!pd_can_manage_role($currentRole, (string)$targetUser['role'])) {
+        echo json_encode(['success' => false, 'error' => 'Je mag geen gebruikers met een hogere rol dan jezelf bewerken']);
         exit;
     }
-    if (!$isSuperAdmin && $role === 'superadmin') {
-        echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan gebruikers tot SuperAdmin maken']);
+    if (!pd_can_manage_role($currentRole, (string)$role)) {
+        echo json_encode(['success' => false, 'error' => 'Je mag geen gebruiker maken met een hogere rol dan jezelf']);
         exit;
     }
     
@@ -527,8 +528,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
     $mustChangePassword = isset($_POST['must_change_password']) ? 1 : 0;
     
-    if (!$isSuperAdmin && $role === 'superadmin') {
-        echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan andere SuperAdmins maken']);
+    if (!pd_can_manage_role($currentRole, (string)$role)) {
+        echo json_encode(['success' => false, 'error' => 'Je mag geen gebruiker maken met een hogere rol dan jezelf']);
         exit;
     }
     
@@ -564,8 +565,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         echo json_encode(['success' => false, 'error' => 'Gebruiker niet gevonden']);
         exit;
     }
-    if (!$isSuperAdmin && $targetUser['role'] === 'superadmin') {
-        echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan 2FA van een SuperAdmin resetten']);
+    if (!pd_can_manage_role($currentRole, (string)$targetUser['role'])) {
+        echo json_encode(['success' => false, 'error' => 'Je mag de 2FA van een gebruiker met een hogere rol dan jezelf niet resetten']);
         exit;
     }
     try {
@@ -591,10 +592,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'bulk_twofa') {
     header('Content-Type: application/json');
 
-    $allowedRoles = ['user', 'employee_manager', 'user_manager', 'admin'];
-    if ($isSuperAdmin) {
-        $allowedRoles[] = 'superadmin';
-    }
+    $allowedRoles = array_values(array_filter(['user', 'employee_manager', 'user_manager', 'admin', 'superadmin'],
+        function ($r) use ($currentRole) { return pd_can_manage_role($currentRole, $r); }));
     $roles = array_values(array_intersect($allowedRoles, (array)($_POST['roles'] ?? [])));
     if (!$roles) {
         echo json_encode(['success' => false, 'error' => 'Kies minimaal één rol']);
@@ -638,10 +637,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'bulk_must_change') {
     header('Content-Type: application/json');
 
-    $allowedRoles = ['user', 'employee_manager', 'user_manager', 'admin'];
-    if ($isSuperAdmin) {
-        $allowedRoles[] = 'superadmin';
-    }
+    $allowedRoles = array_values(array_filter(['user', 'employee_manager', 'user_manager', 'admin', 'superadmin'],
+        function ($r) use ($currentRole) { return pd_can_manage_role($currentRole, $r); }));
     $roles = array_values(array_intersect($allowedRoles, (array)($_POST['roles'] ?? [])));
     if (!$roles) {
         echo json_encode(['success' => false, 'error' => 'Kies minimaal één rol']);
@@ -693,8 +690,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
         echo json_encode(['success' => false, 'error' => 'Gebruiker niet gevonden']);
         exit;
     }
-    if (!$isSuperAdmin && $targetUser['role'] === 'superadmin') {
-        echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan andere SuperAdmins verwijderen']);
+    if (!pd_can_manage_role($currentRole, (string)$targetUser['role'])) {
+        echo json_encode(['success' => false, 'error' => 'Je mag geen gebruikers met een hogere rol dan jezelf verwijderen']);
         exit;
     }
     

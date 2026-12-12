@@ -21,7 +21,7 @@ header('Content-Type: application/json');
 
 // Require admin access, with the right to manage users (2.23.0)
 requireAdmin();
-if (!hasAdminFeature('manage_users')) {
+if (!hasAdminFeature('manage_users') || !in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'error' => 'Geen toegang']);
     exit;
