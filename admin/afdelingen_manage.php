@@ -19,6 +19,7 @@ pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 requireAdmin();
 requireAdminFeature('manage_departments');
@@ -48,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $stmt = $db->prepare("INSERT INTO afdelingen (afdeling_name, afdeling_code, description) VALUES (?, ?, ?)");
             if ($stmt->execute([$name, $code, $description])) {
+                pd_audit($db, 'DEPARTMENT_' . (int)$db->lastInsertId(), 'INSERT', 'afdeling', null, $name);
                 $_SESSION['pd_flash'] = "✅ Afdeling toegevoegd: $name";
                 header('Location: afdelingen_manage.php?t=' . time());
                 exit;
@@ -74,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Update de afdeling zelf
             $stmt = $db->prepare("UPDATE afdelingen SET afdeling_name = ?, afdeling_code = ?, description = ? WHERE id = ?");
             if ($stmt->execute([$name, $code, $description, $id])) {
+                if ((string)$oude_naam !== $name) pd_audit($db, 'DEPARTMENT_' . $id, 'UPDATE', 'naam', $oude_naam === false ? null : $oude_naam, $name);
                 // Cascade: medewerkers automatisch meenemen
                 $stmt2 = $db->prepare("UPDATE employees SET afdeling = ? WHERE afdeling = ?");
                 $stmt2->execute([$name, $oude_naam]);
@@ -91,8 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     elseif ($action === 'delete') {
         $id = intval($_POST['id']);
+        $delName = $db->prepare("SELECT afdeling_name FROM afdelingen WHERE id = ?");
+        $delName->execute([$id]);
+        $delNameValue = $delName->fetchColumn();
         $stmt = $db->prepare("UPDATE afdelingen SET active = 0 WHERE id = ?");
         if ($stmt->execute([$id])) {
+            pd_audit($db, 'DEPARTMENT_' . $id, 'DELETE', 'afdeling', $delNameValue === false ? null : $delNameValue, null);
             $_SESSION['pd_flash'] = "✅ Afdeling gedeactiveerd";
             header('Location: afdelingen_manage.php?t=' . time());
             exit;

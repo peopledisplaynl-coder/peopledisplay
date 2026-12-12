@@ -641,14 +641,24 @@ Some tasks run at fixed times through cron jobs: everybody OUT at 23:00, checkin
 
 - **Online** = active in the last minute, **Idle** = no activity for over 1 minute, **Away** = over 5 minutes.
 - **Uitloggen** (log out) ends a session remotely, for example for a lost tablet. The user sees a notice within seconds and is taken to the login screen. They can simply log in again afterwards.
+- This page is for administrators with the right **Gebruikers beheren** (manage users). You can only log out users who are not above you (an admin cannot log out a SuperAdmin) and not yourself.
+- The IP address is the address as PeopleDisplay sees it. Someone who does nothing for a quarter of an hour drops out of the list but stays logged in; looking at the list never logs anyone out.
+- Sessions that were last active more than 30 days ago are removed automatically.
 
 # Audit log
 
-The **Audit Log** records who changed what: staff members added, changed and deleted, and status changes, with time, old and new value, who did it and from which IP address.
+The **Audit Log** records who changed what, with time, old and new value, who did it and from which IP address and device. It contains:
+
+- staff members added, edited (per field), deleted or restored, and CSV imports;
+- **status changes** (IN, OUT, sub-buttons and location), including those through Wi-Fi check-in and the badge scanner. For Wi-Fi the logged-in user appears under **Door** (by);
+- users created, changed (role, active, permissions, 2FA), deleted, password changes (never the password itself) and users logged out by an administrator;
+- locations and departments added, changed (including IP details) or deleted.
 
 ![The audit log, filtered on status changes](../images/audit-log.png)
 
-Filter by action (added, changed, status, deleted), period and name or staff number. **MIGRATION** rows are the automatic database checks when the dashboard opens.
+Filter by action, period and name, staff number or user name. The counters at the top follow the chosen period and search. **Exporteer (CSV)** downloads the filtered rows (at most 20,000) for Excel. **MIGRATION** rows are the automatic database checks; there is one per version.
+
+**Retention:** status changes are kept for 90 days, all other rows for 2 years. After that they are deleted automatically (by the daily task *Automatisch verwijderen* and now and then while the admin area is used).
 
 # Licence
 

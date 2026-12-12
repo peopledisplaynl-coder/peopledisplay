@@ -16,8 +16,9 @@
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/auth_helper.php';
 
-// Require admin access
+// Require admin access, with the right to manage users (2.23.0)
 requireAdmin();
+requireAdminFeature('manage_users');
 
 $page_title = "Online Gebruikers";
 ?>
@@ -513,6 +514,10 @@ $page_title = "Online Gebruikers";
             fetch('api/get_online_users.php')
                 .then(response => response.json())
                 .then(data => {
+                    if (!data.success) {
+                        document.getElementById('loading-state').innerHTML = '<div style="color: #ef4444;">❌ Gegevens laden is niet gelukt</div>';
+                        return;
+                    }
                     if (data.success) {
                         allSessions = data.sessions;
                         updateStats(data.status_counts, data.total_count);
@@ -550,12 +555,19 @@ $page_title = "Online Gebruikers";
             
             document.getElementById('no-data-state').style.display = 'none';
             
-            tbody.innerHTML = sessions.map(session => `
+            // 2.23.0: alles wat uit de database komt gaat door escapeHtml (het IP-adres, apparaat en browser
+            // zijn door de gebruiker beïnvloedbaar); klassen alleen uit een vaste lijst
+            const okStatus = ['online', 'idle', 'away'];
+            const okRole = ['user', 'employee_manager', 'user_manager', 'admin', 'superadmin'];
+            tbody.innerHTML = sessions.map(session => {
+                const status = okStatus.includes(session.status) ? session.status : 'away';
+                const role = okRole.includes(session.role) ? session.role : 'user';
+                return `
                 <tr>
                     <td>
-                        <div class="status-badge ${session.status}">
-                            <span class="status-dot ${session.status}"></span>
-                            ${capitalizeFirst(session.status)}
+                        <div class="status-badge ${status}">
+                            <span class="status-dot ${status}"></span>
+                            ${capitalizeFirst(status)}
                         </div>
                     </td>
                     <td>
@@ -563,14 +575,14 @@ $page_title = "Online Gebruikers";
                         <div class="time-info">${escapeHtml(session.username)}</div>
                     </td>
                     <td>
-                        <span class="role-badge ${session.role}">${session.role}</span>
+                        <span class="role-badge ${role}">${escapeHtml(role)}</span>
                     </td>
                     <td>
                         <span class="device-icon">${getDeviceIcon(session.device)}</span>
-                        ${session.device}
+                        ${escapeHtml(session.device)}
                     </td>
-                    <td>${session.browser}</td>
-                    <td><code>${session.ip_address}</code></td>
+                    <td>${escapeHtml(session.browser)}</td>
+                    <td><code>${escapeHtml(session.ip_address)}</code></td>
                     <td>
                         ${formatDateTime(session.login_time)}
                     </td>
@@ -580,12 +592,12 @@ $page_title = "Online Gebruikers";
                     </td>
                     <td>${formatDuration(session.session_duration)}</td>
                     <td>
-                        <button class="action-btn danger" onclick="forceLogout(${session.user_id}, '${escapeHtml(session.username)}')">
+                        <button class="action-btn danger" data-user-id="${Number(session.user_id)}" data-username="${escapeHtml(session.username)}">
                             🚪 Uitloggen
                         </button>
                     </td>
-                </tr>
-            `).join('');
+                </tr>`;
+            }).join('');
         }
         
         // Apply filters
@@ -625,7 +637,7 @@ $page_title = "Online Gebruikers";
                     alert(`${username} is uitgelogd`);
                     loadData();
                 } else {
-                    alert('Fout bij uitloggen: ' + data.error);
+                    alert('Uitloggen is niet gelukt: ' + (data.error || 'onbekende fout'));
                 }
             })
             .catch(error => {
@@ -682,10 +694,16 @@ $page_title = "Online Gebruikers";
         }
         
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text == null ? '' : text)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
+
+        // De knop Uitloggen staat in de tabel: één luisteraar in plaats van onclick met tekst erin
+        document.getElementById('sessions-tbody').addEventListener('click', function (e) {
+            const btn = e.target.closest('button[data-user-id]');
+            if (btn) forceLogout(parseInt(btn.dataset.userId, 10), btn.dataset.username);
+        });
     </script>
 </body>
 </html>

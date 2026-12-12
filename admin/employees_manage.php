@@ -21,6 +21,7 @@ pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/../includes/birthday.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 require_once __DIR__ . '/../includes/media.php';
 require_once 'auth_helper.php';
 requireAdmin();
@@ -92,6 +93,7 @@ $stmt->execute([
     $foto_url, $notities, $visible_locations_json, $allow_manual_location_change
 ]);
                 $bdayOk = pd_birthday_save($db, (int)$db->lastInsertId(), $_POST['verjaardag'] ?? '');
+                pd_audit($db, $employee_id, 'INSERT', 'medewerker', null, $naam . ' (' . $afdeling . ', ' . $locatie . ')');
 
                 $_SESSION['pd_flash'] = "Medewerker succesvol toegevoegd!"
                     . ($bdayOk ? '' : ' (Verjaardag niet opgeslagen: gebruik dag-maand, bijv. 14-03.)');
@@ -137,9 +139,10 @@ $visible_locations_json = json_encode($visible_locations);
 $allow_manual_location_change = isset($_POST['allow_manual_location_change']) && $_POST['allow_manual_location_change'] == '1' ? 1 : 0;
 
 // The photo before this change: removed below when nothing uses it any more (2.12.0)
-$oldPhotoStmt = $db->prepare("SELECT foto_url FROM employees WHERE id = ?");
+$oldPhotoStmt = $db->prepare("SELECT * FROM employees WHERE id = ?");
 $oldPhotoStmt->execute([$id]);
-$oldPhoto = (string)$oldPhotoStmt->fetchColumn();
+$auditOldRow = $oldPhotoStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+$oldPhoto = (string)($auditOldRow['foto_url'] ?? '');
 
 $stmt = $db->prepare("
     UPDATE employees SET
@@ -157,6 +160,22 @@ $stmt->execute([
     $foto_url, $notities, $visible_locations_json, $allow_manual_location_change, $id
 ]);
                 if ($oldPhoto !== $foto_url) pd_media_forget($db, dirname(__DIR__), $oldPhoto);
+                // Audit log (2.23.0): per gewijzigd veld één regel (e-mail en telefoon: alleen dat ze veranderd zijn)
+                if ($auditOldRow) {
+                    pd_audit_diff($db, (string)$auditOldRow['employee_id'], $auditOldRow, [
+                        'naam' => $naam, 'afdeling' => $afdeling, 'locatie' => $locatie, 'home_locatie' => $locatie,
+                        'functie' => $functie, 'bhv' => $bhv, 'foto_url' => $foto_url, 'notities' => $notities,
+                        'visible_locations' => $visible_locations_json,
+                        'allow_manual_location_change' => $allow_manual_location_change,
+                    ], ['naam' => 'naam', 'afdeling' => 'afdeling', 'locatie' => 'locatie', 'home_locatie' => 'thuislocatie',
+                        'functie' => 'functie', 'bhv' => 'bhv', 'foto_url' => 'foto', 'notities' => 'notities',
+                        'visible_locations' => 'zichtbare locaties', 'allow_manual_location_change' => 'locatie wisselen toegestaan']);
+                    foreach (['email' => 'e-mailadres', 'telefoon' => 'telefoonnummer'] as $col => $label) {
+                        if ((string)($auditOldRow[$col] ?? '') !== (string)$$col) {
+                            pd_audit($db, (string)$auditOldRow['employee_id'], 'UPDATE', $label, null, 'gewijzigd');
+                        }
+                    }
+                }
                 $bdayOk = pd_birthday_save($db, (int)$id, $_POST['verjaardag'] ?? '');
 
                 $_SESSION['pd_flash'] = "Medewerker bijgewerkt!"

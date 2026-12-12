@@ -90,7 +90,7 @@ All return JSON and check the session/role themselves.
 | `bulk_actions_api.php` | bulk status/field changes |
 | `update_status.php` | set an employee's status |
 | `users_create.php`, `users_update.php`, `users_delete.php`, `user_delete.php`, `users_password.php` | user management |
-| `force_logout_user.php`, `get_online_users.php` | online users and forced logout |
+| `force_logout_user.php`, `get_online_users.php` | online users and forced logout (2.23.0: POST from the same site, right `manage_users`, not above your own role; the IP address is `REMOTE_ADDR` only) |
 | `features.php`, `features_update.php`, `user_features.php`, `get-user-features.php` | per-user feature flags |
 | `afdelingen_api.php` | departments |
 | `get_locations_ordered.php`, `save_locations_order.php`, `sync_locations_smart.php` | locations and their order |
@@ -108,7 +108,7 @@ All return JSON and check the session/role themselves.
 | Endpoint | Purpose |
 |---|---|
 | `app-version.php` | current version for auto-reload |
-| `heartbeat.php`, `check_session.php`, `check_session_status.php` | session liveness |
+| `heartbeat.php`, `check_session.php`, `check_session_status.php` | session liveness (2.23.0: a logged-out session is never made active again by the heartbeat). Audit log: every change goes through `pd_audit()` in `includes/audit_helper.php`; entities are `employee_id`, `USER_<id>`, `LOCATION_<id>`, `DEPARTMENT_<id>`; status changes are kept 90 days, the rest 2 years |
 | `get_all_employees.php`, `get_employee.php`, `get_employees_by_location.php` | employee data for screens |
 | `get_all_locations.php`, `get_sorted_filters.php` | filters |
 | `update_employee_status.php`, `check_location_by_ip.php` | WiFi auto check-in (2.22.0): the server reads the IP address (`REMOTE_ADDR`, never from the request), matches it with `locations` (IPv4/IPv6, CIDR, range; `includes/wifi_helper.php`), and returns where the employee may check in. Both need a login; checking in needs a location match, checking out works like the normal OUT button |

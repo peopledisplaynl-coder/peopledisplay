@@ -344,6 +344,9 @@ function pd_password_changed(PDO $db, int $userId, bool $clearRememberTokens = t
     } catch (Throwable $e) {
         error_log('pd_password_changed: ' . $e->getMessage());
     }
+    // Audit log (2.23.0): alleen dát het wachtwoord veranderd is, door de gebruiker zelf
+    require_once __DIR__ . '/audit_helper.php';
+    pd_audit($db, 'USER_' . $userId, 'UPDATE', 'wachtwoord', null, 'gewijzigd (door de gebruiker zelf)', $userId);
     if ($clearRememberTokens) {
         try {
             $db->prepare("DELETE FROM remember_tokens WHERE user_id = ?")->execute([$userId]);

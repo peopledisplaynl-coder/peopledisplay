@@ -586,11 +586,13 @@ if ($canManageConfig && is_file(__DIR__ . '/../includes/cron_key.php')) {
         
         <div class="section-header">⚙️ Systeem Configuratie</div>
         <div class="menu-grid">
+            <?php if ($canManageUsers): ?>
             <a href="online_users.php" class="menu-card config">
                 <div class="menu-icon">🌐</div>
                 <h3>Online Gebruikers</h3>
                 <p>Bekijk wie er nu online is</p>
             </a>
+            <?php endif; ?>
 
             <?php if ($canManageConfig): ?>
             <a href="config_manage.php" class="menu-card config">

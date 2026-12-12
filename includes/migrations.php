@@ -219,25 +219,31 @@ try {
         $pd_migrations_status = 'Migraties toegepast';
     }
 
-    // Log migration run (even when no changes were made) to the employee_audit table.
-    // This helps track when the site checked/apply schema updates.
+    // Log the migration run in the audit log. 2.23.0: once per version (the dashboard runs this on every
+    // visit, which used to add a row each time); older "every visit" rows are removed at the same time.
     try {
-        $action = 'MIGRATION';
-        $details = count($pd_migrations_changes) > 0
-            ? implode('; ', $pd_migrations_changes)
-            : 'No changes needed';
+        if (!defined('PD_CURRENT_VERSION') && is_file(__DIR__ . '/version.php')) require_once __DIR__ . '/version.php';
+        $versionTag = defined('PD_CURRENT_VERSION') ? (string)PD_CURRENT_VERSION : 'unknown';
+        $seen = $db->prepare("SELECT COUNT(*) FROM employee_audit WHERE action = 'MIGRATION' AND old_value = ?");
+        $seen->execute([$versionTag]);
+        if ((int)$seen->fetchColumn() === 0) {
+            $details = count($pd_migrations_changes) > 0
+                ? implode('; ', $pd_migrations_changes)
+                : 'No changes needed';
 
-        $stmt = $db->prepare("INSERT INTO employee_audit (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([
-            null,
-            $action,
-            'schema',
-            null,
-            $details,
-            $_SESSION['user_id'] ?? null,
-            $_SERVER['REMOTE_ADDR'] ?? null,
-            $_SERVER['HTTP_USER_AGENT'] ?? null,
-        ]);
+            $stmt = $db->prepare("INSERT INTO employee_audit (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([
+                null,
+                'MIGRATION',
+                'schema',
+                $versionTag,
+                $details,
+                $_SESSION['user_id'] ?? null,
+                $_SERVER['REMOTE_ADDR'] ?? null,
+                isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr((string)$_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
+            ]);
+            $db->exec("DELETE FROM employee_audit WHERE action = 'MIGRATION' AND old_value IS NULL");
+        }
     } catch (Throwable $e) {
         // Ignore audit failures; keep migrations silent.
     }

@@ -140,7 +140,7 @@ $db->prepare("INSERT INTO kiosk_tokens (user_id, token, description, created_by,
 $audit = $db->prepare("INSERT INTO employee_audit (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent, created_at)
                        VALUES (?, ?, 'status', ?, ?, 1, '192.168.1.24', 'Mozilla/5.0 (Windows NT 10.0) Chrome/130', NOW() - INTERVAL ? MINUTE)");
 foreach ([[1, 'OUT', 'IN', 95], [2, 'OUT', 'IN', 80], [4, 'OUT', 'IN', 75], [8, 'IN', 'OUT', 40], [5, 'IN', 'PAUZE', 12], [3, 'IN', 'VAKANTIE', 5]] as $a) {
-    $audit->execute([$a[0], 'STATUS_CHANGE', $a[1], $a[2], $a[3]]);
+    $audit->execute([sprintf('E%03d', $a[0]), 'STATUS_CHANGE', $a[1], $a[2], $a[3]]);  // employee_id, not the row number
 }
 $sess = $db->prepare("INSERT INTO user_sessions (user_id, session_id, ip_address, user_agent, browser, device, login_time, last_activity, is_active, page_url)
                       SELECT id, ?, ?, ?, ?, ?, NOW() - INTERVAL ? MINUTE, NOW() - INTERVAL ? SECOND, 1, ? FROM users WHERE username = ?");

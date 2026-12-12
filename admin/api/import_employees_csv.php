@@ -18,6 +18,7 @@ require_once __DIR__ . '/../../includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/birthday.php';
+require_once __DIR__ . '/../../includes/audit_helper.php';
 
 header('Content-Type: application/json');
 
@@ -113,7 +114,7 @@ try {
             }
             
             // Check if employee already exists (by naam)
-            $checkStmt = $db->prepare("SELECT id FROM employees WHERE naam = ? AND actief = 1");
+            $checkStmt = $db->prepare("SELECT id, employee_id FROM employees WHERE naam = ? AND actief = 1");
             $checkStmt->execute([$naam]);
             
             $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
@@ -132,6 +133,7 @@ try {
                     $naam
                 ]);
                 $savedId = (int)$existing['id'];
+                pd_audit($db, (string)$existing['employee_id'], 'UPDATE', 'csv-import', null, $naam . ' (bijgewerkt via CSV)');
                 
                 $imported++;
             } else {
@@ -149,6 +151,7 @@ try {
                     $afdeling, $locatie, $bhv, $foto_url, $notities, $status
                 ]);
                 $savedId = (int)$db->lastInsertId();
+                pd_audit($db, $employee_id, 'INSERT', 'csv-import', null, $naam . ' (' . $afdeling . ', ' . $locatie . ')');
                 
                 $imported++;
             }

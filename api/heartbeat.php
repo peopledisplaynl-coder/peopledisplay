@@ -28,61 +28,60 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 
+// 2.23.0: geen controle meer of de tabel bestaat bij elke ping (dat was elke minuut een extra vraag per
+// gebruiker); de tabel zit in de installatie. Ontbreekt hij toch (oude installatie), dan maken we hem
+// één keer aan en proberen we het opnieuw.
+require_once __DIR__ . '/../includes/session_tracker.php';
+
+function pd_heartbeat_create_table(PDO $db): void
+{
+    $db->exec("CREATE TABLE IF NOT EXISTS `user_sessions` (
+        `id` int(11) NOT NULL AUTO_INCREMENT,
+        `user_id` int(11) NOT NULL,
+        `session_id` varchar(255) NOT NULL,
+        `ip_address` varchar(45) DEFAULT NULL,
+        `user_agent` text DEFAULT NULL,
+        `browser` varchar(100) DEFAULT NULL,
+        `device` varchar(100) DEFAULT NULL,
+        `page_url` varchar(500) DEFAULT NULL,
+        `login_time` datetime NOT NULL DEFAULT current_timestamp(),
+        `last_activity` datetime NOT NULL DEFAULT current_timestamp(),
+        `is_active` tinyint(1) NOT NULL DEFAULT 1,
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uq_session_id` (`session_id`),
+        KEY `idx_user_id` (`user_id`),
+        KEY `idx_last_activity` (`last_activity`),
+        KEY `idx_is_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
 try {
-    // Check of user_sessions tabel bestaat
-    $tableCheck = $db->query("SHOW TABLES LIKE 'user_sessions'")->fetch();
-    if (!$tableCheck) {
-        // Tabel bestaat niet — maak aan
-        $db->exec("CREATE TABLE IF NOT EXISTS `user_sessions` (
-            `id` int(11) NOT NULL AUTO_INCREMENT,
-            `user_id` int(11) NOT NULL,
-            `session_id` varchar(128) NOT NULL,
-            `ip_address` varchar(45) DEFAULT NULL,
-            `user_agent` text DEFAULT NULL,
-            `browser` varchar(100) DEFAULT NULL,
-            `device` varchar(50) DEFAULT NULL,
-            `page_url` varchar(500) DEFAULT NULL,
-            `login_time` datetime DEFAULT current_timestamp(),
-            `last_activity` datetime DEFAULT current_timestamp(),
-            `is_active` tinyint(1) DEFAULT 1,
-            PRIMARY KEY (`id`),
-            UNIQUE KEY `session_id` (`session_id`),
-            KEY `user_id` (`user_id`),
-            KEY `last_activity` (`last_activity`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    }
-
     $session_id = session_id();
-    $user_id = $_SESSION['user_id'];
-    $page_url = $_SERVER['HTTP_REFERER'] ?? null;
+    $user_id = (int)$_SESSION['user_id'];
+    $page_url = isset($_SERVER['HTTP_REFERER']) ? mb_substr((string)$_SERVER['HTTP_REFERER'], 0, 500) : null;
+    $ua = mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown'), 0, 500);
+    $browser = SessionTracker::parseBrowser($ua);
+    $device = SessionTracker::parseDevice($ua);
+    // Alleen REMOTE_ADDR: X-Forwarded-For en Client-IP kan iedereen zelf meesturen
+    $ip = mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? 'Unknown'), 0, 45);
 
-    // Update bestaande sessie of maak nieuwe aan
-    $stmt = $db->prepare("
+    // Een sessie die is uitgelogd (door de gebruiker of door een beheerder) wordt niet opnieuw "actief":
+    // is_active blijft zoals het is, en de activiteitstijd wordt alleen voor een actieve sessie bijgewerkt.
+    $sql = "
         INSERT INTO user_sessions (user_id, session_id, ip_address, user_agent, browser, device, page_url, login_time, last_activity, is_active)
         VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), 1)
         ON DUPLICATE KEY UPDATE
-            last_activity = NOW(),
-            page_url = VALUES(page_url),
-            is_active = 1
-    ");
-
-    $ua = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
-
-    // Eenvoudige browser detectie
-    $browser = 'Unknown';
-    if (str_contains($ua, 'Edge') || str_contains($ua, 'Edg')) $browser = 'Edge';
-    elseif (str_contains($ua, 'Chrome')) $browser = 'Chrome';
-    elseif (str_contains($ua, 'Firefox')) $browser = 'Firefox';
-    elseif (str_contains($ua, 'Safari')) $browser = 'Safari';
-
-    // Eenvoudige device detectie
-    $device = 'Desktop';
-    if (preg_match('/mobile/i', $ua)) $device = 'Mobile';
-    elseif (preg_match('/tablet|ipad/i', $ua)) $device = 'Tablet';
-
-    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
-
-    $stmt->execute([$user_id, $session_id, $ip, $ua, $browser, $device, $page_url]);
+            last_activity = IF(is_active = 1, NOW(), last_activity),
+            page_url = IF(is_active = 1, VALUES(page_url), page_url)
+    ";
+    $params = [$user_id, $session_id, $ip, $ua, $browser, $device, $page_url];
+    try {
+        $db->prepare($sql)->execute($params);
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') throw $e;      // alleen "tabel bestaat niet" afvangen
+        pd_heartbeat_create_table($db);
+        $db->prepare($sql)->execute($params);
+    }
 
     echo json_encode([
         'success' => true,
@@ -90,6 +89,7 @@ try {
         'timestamp' => date('Y-m-d H:i:s')
     ]);
 
-} catch (Exception $e) {
-    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+} catch (Throwable $e) {
+    error_log('heartbeat.php: ' . $e->getMessage());
+    echo json_encode(['success' => false, 'error' => 'Er ging iets mis']);
 }

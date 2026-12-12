@@ -80,7 +80,7 @@ try {
     }
 
     $loc = pd_wifi_choose($matches, $employee['home_locatie'] ?? ($employee['locatie'] ?? null));
-    $checkin = $employee ? pd_wifi_checkin_location($employee, $loc['location_name']) : $loc['location_name'];
+    $checkin = $employee ? pd_wifi_checkin_location($employee, $loc['location_name'], $loc['id'] ?? null) : $loc['location_name'];
 
     echo json_encode([
         'success' => true,

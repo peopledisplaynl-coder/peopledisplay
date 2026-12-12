@@ -26,21 +26,28 @@
 require_once __DIR__ . '/../../includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/../../includes/db.php';
+require_once __DIR__ . '/../../includes/request_guard.php';
+require_once __DIR__ . '/../../includes/audit_helper.php';
 require_once __DIR__ . '/../auth_helper.php';
-
-// Moet admin zijn
-requireAdmin();
 
 // Headers
 header('Content-Type: application/json');
 
-// Alleen POST
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode([
-        'success' => false,
-        'error' => 'Only POST requests allowed'
-    ]);
+// Moet admin zijn, met het recht Gebruikers beheren (2.23.0: voorheen mocht elke beheerrol dit)
+requireAdmin();
+if (!hasAdminFeature('manage_users')) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Je hebt geen recht om gebruikers uit te loggen']);
     exit;
+}
+
+// Alleen POST, en alleen vanaf de eigen website (2.23.0)
+pd_require_post_same_origin();
+
+/** Hoe zwaar een rol weegt: je kunt alleen gebruikers uitloggen die niet boven je staan. */
+function pd_role_rank(string $role): int
+{
+    return ['superadmin' => 4, 'admin' => 3, 'user_manager' => 2, 'employee_manager' => 2][$role] ?? 1;
 }
 
 try {
@@ -49,21 +56,25 @@ try {
     $target_user_id = isset($input['user_id']) ? intval($input['user_id']) : 0;
     
     if ($target_user_id <= 0) {
-        throw new Exception('Invalid user ID');
+        throw new InvalidArgumentException('Ongeldige gebruiker');
     }
     
     // Voorkom dat admin zichzelf uitlogt
-    if ($target_user_id === $_SESSION['user_id']) {
-        throw new Exception('Cannot force logout yourself');
+    if ($target_user_id === (int)($_SESSION['user_id'] ?? 0)) {
+        throw new InvalidArgumentException('Je kunt jezelf niet uitloggen');
     }
     
     // Check of deze user bestaat
-    $stmt = $db->prepare("SELECT id, username, display_name FROM users WHERE id = ?");
+    $stmt = $db->prepare("SELECT id, username, display_name, role FROM users WHERE id = ?");
     $stmt->execute([$target_user_id]);
     $target_user = $stmt->fetch(PDO::FETCH_ASSOC);
     
     if (!$target_user) {
-        throw new Exception('User not found');
+        throw new InvalidArgumentException('Gebruiker niet gevonden');
+    }
+
+    if (pd_role_rank((string)$target_user['role']) > pd_role_rank((string)($_SESSION['role'] ?? ''))) {
+        throw new InvalidArgumentException('Je kunt geen gebruiker met een hogere rol uitloggen');
     }
     
     // Haal alle actieve sessies op van deze user
@@ -76,45 +87,8 @@ try {
     $stmt->execute([$target_user_id]);
     $sessions = $stmt->fetchAll(PDO::FETCH_COLUMN);
     
-    $sessions_destroyed = 0;
-    $session_path = '';
-    
-    // METHODE 1: Probeer session bestanden fysiek te verwijderen
-    if (!empty($sessions)) {
-        // Mogelijke session paths (afhankelijk van hosting)
-        $possible_paths = [
-            '/tmp/sessions',
-            '/var/lib/php/sessions',
-            sys_get_temp_dir(),
-            ini_get('session.save_path')
-        ];
-        
-        // Probeer elk path
-        foreach ($possible_paths as $path) {
-            if (empty($path) || !is_dir($path)) continue;
-            
-            $session_path = $path;
-            
-            // Probeer elk session bestand te verwijderen
-            foreach ($sessions as $session_id) {
-                $session_file = $path . '/sess_' . $session_id;
-                
-                if (file_exists($session_file)) {
-                    if (@unlink($session_file)) {
-                        $sessions_destroyed++;
-                        error_log("Deleted session file: $session_file");
-                    }
-                }
-            }
-            
-            // Als we sessies hebben vernietigd, stop
-            if ($sessions_destroyed > 0) {
-                break;
-            }
-        }
-    }
-    
-    // METHODE 2: Zet alle sessies op inactive in database (ALTIJD doen)
+    // METHODE 1: zet alle sessies op inactief in de database (ALTIJD doen). Sinds 2.23.0 maakt de
+    // heartbeat ze niet meer opnieuw actief; elke pagina en de controle-ping vangen dit op.
     $stmt = $db->prepare("
         UPDATE user_sessions 
         SET is_active = 0
@@ -123,39 +97,32 @@ try {
     ");
     $stmt->execute([$target_user_id]);
     $db_sessions_updated = $stmt->rowCount();
-    
-    // Log de actie in employee_audit
-    try {
-        $stmt = $db->prepare("
-            INSERT INTO employee_audit 
-            (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent)
-            VALUES (?, 'FORCE_LOGOUT', 'session_status', 'ACTIVE', 'INACTIVE', ?, ?, ?)
-        ");
-        $stmt->execute([
-            'USER_' . $target_user_id,
-            $_SESSION['user_id'],
-            $_SERVER['REMOTE_ADDR'] ?? 'unknown',
-            $_SERVER['HTTP_USER_AGENT'] ?? 'unknown'
-        ]);
-    } catch (Exception $e) {
-        // Audit log failure niet blocking
-        error_log("Audit log failed: " . $e->getMessage());
+
+    // METHODE 2: probeer ook de sessiebestanden te verwijderen (direct effect, ook zonder pagina-aanroep)
+    $sessions_destroyed = 0;
+    $paths = [];
+    $savePath = (string)ini_get('session.save_path');
+    if ($savePath !== '') {
+        $paths[] = preg_replace('/^\d+;(?:\d+;)?/', '', $savePath);   // "N;/pad" -> "/pad"
+    }
+    $paths = array_merge($paths, [sys_get_temp_dir() . '/sessions', '/tmp/sessions', '/var/lib/php/sessions', sys_get_temp_dir()]);
+    foreach ($sessions as $session_id) {
+        if (!preg_match('/^[A-Za-z0-9,-]{16,255}$/', (string)$session_id)) continue;
+        foreach (array_unique(array_filter($paths)) as $path) {
+            $file = rtrim($path, '/\\') . '/sess_' . $session_id;
+            if (is_file($file) && @unlink($file)) {
+                $sessions_destroyed++;
+                break;
+            }
+        }
     }
     
-    // Logging
-    error_log(sprintf(
-        "Force logout: Admin %d logged out user %d (%s) - %d sessions in DB, %d session files deleted",
-        $_SESSION['user_id'],
-        $target_user_id,
-        $target_user['username'],
-        $db_sessions_updated,
-        $sessions_destroyed
-    ));
+    // Audit log
+    pd_audit($db, 'USER_' . $target_user_id, 'FORCE_LOGOUT', 'sessie', 'actief', 'uitgelogd door beheerder (' . count($sessions) . ' sessie(s))');
     
-    // Success response
     echo json_encode([
         'success' => true,
-        'message' => 'User successfully logged out',
+        'message' => 'Gebruiker is uitgelogd',
         'user' => [
             'id' => $target_user['id'],
             'username' => $target_user['username'],
@@ -164,20 +131,16 @@ try {
         'sessions_found' => count($sessions),
         'sessions_destroyed' => $sessions_destroyed,
         'db_sessions_updated' => $db_sessions_updated,
-        'session_path' => $session_path,
-        'method_1_success' => ($sessions_destroyed > 0),
-        'method_2_success' => ($db_sessions_updated > 0),
-        'info' => [
-            'method_1' => 'Physical session files deleted (instant effect)',
-            'method_2' => 'Database sessions deactivated (logout checker will catch)',
-            'result' => ($sessions_destroyed > 0 ? 'User logged out immediately' : 'User will be logged out on next page load')
-        ]
+        'result' => $sessions_destroyed > 0
+            ? 'De gebruiker is direct uitgelogd'
+            : 'De gebruiker wordt uitgelogd bij de volgende pagina of binnen een minuut'
     ]);
     
-} catch (Exception $e) {
+} catch (InvalidArgumentException $e) {
     http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => $e->getMessage()
-    ]);
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+} catch (Throwable $e) {
+    error_log('force_logout_user.php: ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'Uitloggen is niet gelukt']);
 }

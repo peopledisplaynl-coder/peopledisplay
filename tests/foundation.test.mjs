@@ -834,3 +834,79 @@ test('wifi (2.22.0): the app has no test or mock code and builds popups without 
   assert.match(js, /PD_LINKED_EMPLOYEE_ID/, 'accounts linked in the admin must work too');
   assert.match(js, /AbortController/, 'a request must have a time limit');
 });
+
+// ── Audit log and online users (2.23.0) ─────────────────────────────────
+test('audit (2.23.0): PHP tests (tests/audit_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const r = spawnSync('php', ['tests/audit_test.php'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+});
+
+test('audit (2.23.0): every place that changes people, users, locations or departments writes to the audit log', () => {
+  const need = {
+    'admin/api/employees_api.php': /pd_audit_status_change\(/,
+    'api/update_employee_status.php': /pd_audit\(/,
+    'api/update_sub_status_until.php': /pd_audit_status_change\(/,
+    'admin/employees_manage.php': /pd_audit\(\$db, \$employee_id, 'INSERT'[\s\S]*pd_audit_diff\(/,
+    'admin/api/import_employees_csv.php': /pd_audit\(/,
+    'admin/users_manage.php': /pd_audit\(\$db, 'USER_' \. \(int\)\$db->lastInsertId\(\), 'INSERT'[\s\S]*'DELETE', 'gebruiker'/,
+    'admin/locations_manage.php': /'INSERT', 'locatie'[\s\S]*pd_audit_diff[\s\S]*'DELETE', 'locatie'/,
+    'admin/afdelingen_manage.php': /'INSERT', 'afdeling'[\s\S]*'UPDATE', 'naam'[\s\S]*'DELETE', 'afdeling'/,
+    'admin/api/force_logout_user.php': /'FORCE_LOGOUT'/,
+    'includes/security.php': /pd_audit\(\$db, 'USER_' \. \$userId, 'UPDATE', 'wachtwoord'/,
+  };
+  for (const [file, re] of Object.entries(need)) assert.match(read(file), re, `${file} must write to the audit log`);
+});
+
+test('audit (2.23.0): wifi check-in logs who did it, and the log is cleaned up', () => {
+  assert.doesNotMatch(read('api/update_employee_status.php'), /INSERT INTO employee_audit/, 'use pd_audit() so changed_by is the logged-in user');
+  const h = read('includes/audit_helper.php');
+  assert.match(h, /PD_AUDIT_KEEP_STATUS_DAYS', 90/);
+  assert.match(h, /PD_AUDIT_KEEP_OTHER_DAYS', 730/);
+  assert.match(read('cron/cron_auto_delete.php'), /pd_audit_purge\(/, 'the daily cron cleans up the audit log');
+  assert.match(read('includes/migrations.php'), /old_value = \?/, 'the migration row is logged once per version, not on every dashboard visit');
+});
+
+test('audit (2.23.0): the audit page shows names, source and can export', () => {
+  const t = read('admin/audit_log.php');
+  assert.match(t, /requireAdminFeature\('view_audit_log'\)/);
+  assert.match(t, /USER_\(\\d\+\)/, 'USER_<id> must be shown with the name of the user');
+  assert.match(t, /export'\] \?\? ''\) === 'csv'/, 'CSV export');
+  assert.match(t, /'=\+-@'/, 'CSV export must neutralise spreadsheet formulas');
+  assert.doesNotMatch(t, /Employee Audit Log/, 'Dutch title');
+});
+
+test('online users (2.23.0): IP address only from REMOTE_ADDR, output escaped, nobody logged out by looking at the list', () => {
+  for (const f of ['includes/session_tracker.php', 'api/heartbeat.php']) {
+    const t = read(f);
+    assert.doesNotMatch(t, /HTTP_X_FORWARDED_FOR|HTTP_CLIENT_IP/, `${f} must not trust IP headers the visitor can set`);
+    assert.match(t, /REMOTE_ADDR/);
+  }
+  const hb = read('api/heartbeat.php');
+  const dup = hb.slice(hb.indexOf('ON DUPLICATE KEY UPDATE'));
+  assert.doesNotMatch(dup.slice(0, 300), /(^|\n)\s*is_active\s*=\s*1/, 'the heartbeat must not make a logged-out session active again');
+  assert.doesNotMatch(hb, /getMessage\(\)\s*\]/, 'no error text in the heartbeat answer');
+  const tr = read('includes/session_tracker.php');
+  assert.doesNotMatch(tr.slice(tr.indexOf('function cleanupExpiredSessions')).slice(0, 700), /SET is_active = 0/, 'cleaning up must not log people out');
+  const page = read('admin/online_users.php');
+  assert.match(page, /requireAdminFeature\('manage_users'\)/);
+  assert.doesNotMatch(page, /onclick="forceLogout/, 'no onclick with text from the database');
+  assert.match(page, /escapeHtml\(session\.ip_address\)/);
+  assert.match(page, /escapeHtml\(session\.browser\)/);
+  assert.match(read('api/check_session_status.php') + read('includes/logout_checker.php'), /is_active/);
+});
+
+test('online users (2.23.0): forcing a logout needs POST from the same site, the right to manage users and a role not above your own', () => {
+  const t = read('admin/api/force_logout_user.php');
+  assert.match(t, /pd_require_post_same_origin\(\)/);
+  assert.match(t, /hasAdminFeature\('manage_users'\)/);
+  assert.match(t, /pd_role_rank\(/);
+  assert.match(read('admin/api/get_online_users.php'), /hasAdminFeature\('manage_users'\)/);
+  assert.match(read('admin/dashboard.php'), /if \(\$canManageUsers\): \?>\s*<a href="online_users\.php"/);
+});
+
+test('users (2.23.0): deleting a user is a POST from the same site, never a link', () => {
+  const t = read('admin/users_manage.php');
+  assert.doesNotMatch(t, /\$_GET\['action'\] === 'delete_user'/, 'delete_user must not work with a GET link');
+  assert.match(t, /\$_POST\['action'\] \?\? ''\) === 'delete_user'[\s\S]*pd_require_post_same_origin\(\)/);
+  assert.doesNotMatch(t, /\?action=delete_user&user_id=/);
+});

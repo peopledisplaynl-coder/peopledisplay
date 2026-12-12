@@ -130,6 +130,11 @@ eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_
 eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => ['ALL']]), 'Paviljoen'), 'Paviljoen', 'allowed, all locations (array)');
 eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => '["Paviljoen"]']), 'Paviljoen'), 'Paviljoen', 'allowed for that location');
 eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => '["Noord"]']), 'Paviljoen'), 'Hoofdgebouw', 'allowed for another location only');
+// The form under Medewerkers stores location ids, not names (2.23.0)
+eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => '[2,3]']), 'Paviljoen', 2), 'Paviljoen', 'allowed by location id');
+eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => '["2"]']), 'Paviljoen', 2), 'Paviljoen', 'allowed by location id as text');
+eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => '[3,4]']), 'Paviljoen', 2), 'Hoofdgebouw', 'ids of other locations only');
+eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => '[2]']), 'Paviljoen'), 'Hoofdgebouw', 'id list without a known id: own location');
 eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 0, 'visible_locations' => '["ALL"]']), 'Paviljoen'), 'Hoofdgebouw', 'visible locations without the switch right');
 eq(pd_wifi_checkin_location($emp(['allow_manual_location_change' => 1, 'visible_locations' => 'kapot']), 'Paviljoen'), 'Hoofdgebouw', 'broken json: own location');
 eq(pd_wifi_checkin_location($emp(['home_locatie' => '', 'locatie' => 'Noord']), 'Paviljoen'), 'Noord', 'no home location: current location counts as own');

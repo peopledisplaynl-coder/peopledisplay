@@ -27,6 +27,7 @@ require_once __DIR__ . '/../../includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/request_guard.php';
+require_once __DIR__ . '/../../includes/audit_helper.php';
 
 // Beveiliging: alleen voor ingelogde gebruikers (gewone inlog of kiosk-inlog)
 header('Content-Type: application/json');
@@ -108,6 +109,10 @@ try {
         
         // Normalize status to uppercase
         $status = strtoupper($status);
+
+        // 2.23.0: stand van vóór de wijziging, voor de audit log
+        $auditId = (string)$id;
+        $auditOld = pd_audit_employee_state($db, $auditId);
         
         // 🔧 Business rule: Als OUT → clear sub_status + reset naar thuislocatie
         if ($status === 'OUT') {
@@ -123,6 +128,9 @@ try {
                 WHERE employee_id = ? AND actief = 1
             ");
             $stmt->execute([$status, $id]);
+
+            $auditAfter = pd_audit_employee_state($db, $auditId);
+            if ($auditAfter) pd_audit_status_change($db, $auditId, $auditOld, $auditAfter);
             
             echo json_encode([
                 'success' => true,
@@ -183,6 +191,9 @@ try {
 
             $stmt->execute([$status, $subStatus, $id]);
         }
+
+        $auditAfter = pd_audit_employee_state($db, $auditId);
+        if ($auditAfter) pd_audit_status_change($db, $auditId, $auditOld, $auditAfter);
         
         echo json_encode([
             'success' => true,

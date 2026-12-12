@@ -23,6 +23,7 @@ require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/auth_helper.php';
 require_once __DIR__ . '/../includes/request_guard.php';
 require_once __DIR__ . '/../includes/wifi_helper.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 requireAdmin();
 requireAdminFeature('manage_locations');
@@ -114,7 +115,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $ips['ip_range_end'],
                 isset($_POST['auto_checkin_enabled']) ? 1 : 0
             ]);
-            $shared = pd_loc_shared_ip($db, $ips, (int)$db->lastInsertId());
+            $newLocId = (int)$db->lastInsertId();
+            $shared = pd_loc_shared_ip($db, $ips, $newLocId);
+            pd_audit($db, 'LOCATION_' . $newLocId, 'INSERT', 'locatie', null, trim($_POST['location_name']));
             
             $_SESSION['pd_flash'] = '✅ Locatie toegevoegd!' . ($shared ? ' ⚠️ Let op: hetzelfde IP-adres staat ook bij ' . implode(', ', $shared) . '. Een medewerker wordt dan op zijn eigen locatie ingecheckt als die erbij hoort, anders op de eerste.' : '');
             header('Location: locations_manage.php?t=' . time());
@@ -125,9 +128,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ips = pd_loc_ip_fields($_POST);
             if (trim((string)($_POST['location_name'] ?? '')) === '') throw new InvalidArgumentException('Vul een naam voor de locatie in.');
             // Haal oude naam op VOOR de update
-            $stmt_old = $db->prepare("SELECT location_name FROM locations WHERE id = ?");
+            $stmt_old = $db->prepare("SELECT * FROM locations WHERE id = ?");
             $stmt_old->execute([$_POST['id']]);
-            $oude_naam = $stmt_old->fetchColumn();
+            $oudeRij = $stmt_old->fetch(PDO::FETCH_ASSOC) ?: [];
+            $oude_naam = $oudeRij['location_name'] ?? false;
 
             // Update de locatie zelf
             $stmt = $db->prepare("
@@ -155,6 +159,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['id']
             ]);
             $shared = pd_loc_shared_ip($db, $ips, (int)$_POST['id']);
+            if ($oudeRij) {
+                pd_audit_diff($db, 'LOCATION_' . (int)$_POST['id'], $oudeRij, [
+                    'location_name' => trim($_POST['location_name']), 'location_code' => $_POST['location_code'] ?? null,
+                    'address' => $_POST['address'] ?? null, 'primary_ip' => $ips['primary_ip'], 'backup_ip' => $ips['backup_ip'],
+                    'ip_range_start' => $ips['ip_range_start'], 'ip_range_end' => $ips['ip_range_end'],
+                    'auto_checkin_enabled' => isset($_POST['auto_checkin_enabled']) ? 1 : 0,
+                ], ['location_name' => 'naam', 'location_code' => 'code', 'address' => 'adres', 'primary_ip' => 'primair IP',
+                    'backup_ip' => 'reserve IP', 'ip_range_start' => 'IP-bereik begin', 'ip_range_end' => 'IP-bereik eind',
+                    'auto_checkin_enabled' => 'wifi-inchecken']);
+            }
 
             // Cascade: medewerkers automatisch meenemen
             $nieuwe_naam = trim($_POST['location_name']);
@@ -176,8 +190,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
         } elseif ($action === 'delete') {
             // Soft delete
+            $delName = $db->prepare("SELECT location_name FROM locations WHERE id = ?");
+            $delName->execute([$_POST['id']]);
+            $delNameValue = $delName->fetchColumn();
             $stmt = $db->prepare("UPDATE locations SET active = 0 WHERE id = ?");
             $stmt->execute([$_POST['id']]);
+            pd_audit($db, 'LOCATION_' . (int)$_POST['id'], 'DELETE', 'locatie', $delNameValue === false ? null : $delNameValue, null);
             
             $_SESSION['pd_flash'] = '✅ Locatie verwijderd!';
             header('Location: locations_manage.php?t=' . time());

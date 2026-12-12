@@ -639,14 +639,24 @@ Via **Online Gebruikers** zie je wie er nu is ingelogd, op welk apparaat, met we
 
 - **Online** = actief in de laatste minuut, **Idle** = langer dan 1 minuut niets gedaan, **Away** = langer dan 5 minuten.
 - Met **Uitloggen** beëindig je een sessie op afstand, bijvoorbeeld bij een kwijtgeraakte tablet. De gebruiker ziet binnen enkele seconden een melding en komt op het inlogscherm. Daarna kan hij gewoon opnieuw inloggen.
+- Deze pagina is er voor beheerders met het recht **Gebruikers beheren**. Je kunt alleen gebruikers uitloggen die niet boven je staan (een admin kan geen SuperAdmin uitloggen) en jezelf niet.
+- Het IP-adres is het adres zoals PeopleDisplay het ziet. Wie een kwartier niets doet, verdwijnt uit de lijst maar blijft ingelogd; het openen van de lijst logt niemand uit.
+- Sessies die langer dan 30 dagen geleden voor het laatst actief waren worden automatisch verwijderd.
 
 # Audit log
 
-Het **Audit Log** houdt bij wie wat heeft gewijzigd: toegevoegde, gewijzigde en verwijderde medewerkers en statuswijzigingen, met tijdstip, oude en nieuwe waarde, wie het deed en vanaf welk IP-adres.
+Het **Audit Log** houdt bij wie wat heeft gewijzigd, met tijdstip, oude en nieuwe waarde, wie het deed en vanaf welk IP-adres en apparaat. Het log bevat:
+
+- medewerkers die zijn toegevoegd, bewerkt (per veld), verwijderd of hersteld, en CSV-importen;
+- **statuswijzigingen** (IN, UIT, subknoppen en locatie), ook die via wifi-inchecken en de badge-scanner. Bij wifi staat de ingelogde gebruiker bij **Door**;
+- gebruikers die zijn aangemaakt, gewijzigd (rol, actief, rechten, 2FA), verwijderd, wachtwoordwijzigingen (nooit het wachtwoord zelf) en uitgelogd door een beheerder;
+- locaties en afdelingen die zijn toegevoegd, gewijzigd (ook IP-gegevens) of verwijderd.
 
 ![Het audit log, gefilterd op statuswijzigingen](../images/audit-log.png)
 
-Filter op actie (toegevoegd, gewijzigd, status, verwijderd), periode en naam of medewerkernummer. De regels **MIGRATION** zijn de automatische databasecontroles bij het openen van het dashboard.
+Filter op actie, periode en naam, medewerkernummer of gebruikersnaam. De tellers bovenaan volgen de gekozen periode en zoekopdracht. Met **Exporteer (CSV)** download je de gefilterde regels (maximaal 20.000) voor Excel. De regels **MIGRATION** zijn de automatische databasecontroles; er komt er één per versie.
+
+**Bewaartermijn:** statuswijzigingen worden 90 dagen bewaard, alle andere regels 2 jaar. Daarna worden ze automatisch verwijderd (door de dagelijkse taak *Automatisch verwijderen* en af en toe bij het gebruik van het beheer).
 
 # Licentie
 

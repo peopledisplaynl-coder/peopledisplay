@@ -2,6 +2,18 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.23.0 — 2026-12-12
+
+- Opgelost (beveiliging): bij Online gebruikers kon iemand die kan inloggen eigen tekst als IP-adres laten tonen, omdat het adres uit headers kwam die de bezoeker zelf instelt en niet werd veiliggesteld. Het IP-adres is nu altijd het adres zoals de server het ziet, alles op de pagina wordt veilig getoond en de knop Uitloggen gebruikt geen tekst uit de database meer
+- Opgelost: uitloggen forceren werkte maar half. De controle-ping maakte een uitgelogde sessie na een minuut weer actief, en elke beheerrol mocht iedereen uitloggen. Nu blijft een uitgelogde sessie uitgelogd, het vraagt het recht Gebruikers beheren, een POST vanaf de eigen website en een rol die niet boven die van jezelf staat. De sessiebestanden worden ook op het adres van de eigen sessiemap gezocht
+- Opgelost: wie een kwartier niets deed werd uitgelogd zodra een beheerder de lijst Online gebruikers opende. De lijst logt niemand meer uit; wie stil is verdwijnt alleen uit de lijst. De controle bij elke pagina kijkt nu naar de eigen sessie, niet naar een willekeurige sessie van dezelfde gebruiker
+- Verbeterd: browser en apparaat worden beter herkend (Edge en Opera werden Chrome genoemd, een iPad Mobile, een Android-tablet Desktop), de controle-ping geeft geen databasetekst meer terug en controleert niet meer elke minuut of de tabel bestaat. Oude sessies worden na 30 dagen verwijderd. De pagina Online gebruikers is alleen voor beheerders met het recht Gebruikers beheren
+- Nieuw: de audit log legt veel meer vast. Naast verwijderen en herstellen van medewerkers ook toevoegen en bewerken (per veld), CSV-import, gewone statuswijzigingen (IN, UIT, subknoppen en locatie), gebruikers (aanmaken, wijzigen, rol, rechten, 2FA, wachtwoordwijziging zonder het wachtwoord, verwijderen, uitloggen door een beheerder) en locaties en afdelingen (toevoegen, wijzigen met oude en nieuwe waarde, verwijderen)
+- Verbeterd: bij wifi-inchecken en wifi-uitchecken staat bij Door nu de ingelogde gebruiker in plaats van Systeem. Gebruikers, locaties en afdelingen worden met hun naam getoond, de tellers bovenaan volgen de gekozen periode en zoekopdracht, je ziet IP-adres en apparaat bij elke regel, je kunt zoeken op gebruikersnaam en de regels exporteren naar CSV. De pagina heet nu Audit log
+- Verbeterd: de audit log ruimt zichzelf op. Statuswijzigingen worden 90 dagen bewaard, alle andere regels 2 jaar (dagelijkse taak Automatisch verwijderen, en af en toe bij gebruik van het beheer). De regel MIGRATION kwam bij elk bezoek aan het dashboard en komt nu één keer per versie
+- Opgelost (beveiliging): een gebruiker verwijderen ging via een gewone link (GET) die van buitenaf aan te roepen was, en je kon je eigen account verwijderen. Nu alleen een POST vanaf de eigen website, en niet voor jezelf
+- Opgelost: wifi-inchecken op een andere locatie voor medewerkers met toestemming om van locatie te wisselen werkte alleen als Alle was gekozen; het formulier bewaart de nummers van de locaties en die werden niet herkend
+
 ## v2.22.0 — 2026-12-12
 
 - Verbeterd: het wifi-inchecken is opnieuw opgebouwd. De server stelt zelf vast op welk IP-adres de telefoon zit; de telefoon geeft niets meer door en er wordt niets meer naar een externe dienst (ipify) gestuurd. Hierdoor kan niemand zich meer voordoen als aanwezig op een locatie, en de locatiecontrole is niet meer openbaar

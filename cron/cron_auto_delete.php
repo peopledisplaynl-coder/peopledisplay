@@ -41,7 +41,12 @@ try {
         // tabel ontbreekt: niets te wissen
     }
     
+    // 2.23.0: ook de audit log (statuswijzigingen 90 dagen, rest 2 jaar) en oude inlogsessies (30 dagen)
+    require_once __DIR__ . '/../includes/audit_helper.php';
+    $purged = pd_audit_purge($db);
+
     echo date('Y-m-d H:i:s') . " - GDPR Auto delete: $deleted visitor records verwijderd (7 dagen na het bezoek), $mailLog e-maillogregels\n";
+    echo date('Y-m-d H:i:s') . " - Opgeruimd: {$purged['status']} statuswijzigingen, {$purged['other']} overige auditregels, {$purged['sessions']} oude sessies\n";
     
     // Log voor compliance (alleen aantallen, geen persoonsgegevens)
     $logDir = __DIR__ . '/../logs';

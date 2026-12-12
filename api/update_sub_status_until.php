@@ -23,6 +23,7 @@ pd_session_start();
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 // Check authentication
 if (!isset($_SESSION['user_id'])) {
@@ -63,6 +64,9 @@ if (!isset($label_map[$button_number])) {
 $sub_status_label = $label_map[$button_number];
 
 try {
+    // 2.23.0: stand van vóór de wijziging, voor de audit log
+    $auditOld = pd_audit_employee_state($db, (string)$employee_id);
+
     // Update employee met sub_status EN sub_status_until
     $stmt = $db->prepare("
         UPDATE employees 
@@ -89,6 +93,8 @@ try {
     error_log("✅ Sub-status until set: $employee_id → $sub_status_label until $until (rows: $rows_affected)");
     
     if ($rows_affected > 0) {
+        $auditAfter = pd_audit_employee_state($db, (string)$employee_id);
+        if ($auditAfter) pd_audit_status_change($db, (string)$employee_id, $auditOld, $auditAfter);
         echo json_encode([
             'success' => true,
             'employee_id' => $employee_id,

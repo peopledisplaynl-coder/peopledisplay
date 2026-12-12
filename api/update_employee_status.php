@@ -24,6 +24,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/request_guard.php';
 require_once __DIR__ . '/../includes/wifi_helper.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 // Beveiliging: alleen voor ingelogde gebruikers (gewone inlog of kiosk-inlog)
 if (!requireAuth()) {
@@ -80,7 +81,7 @@ try {
             echo json_encode(['success' => false, 'code' => 'not_on_location', 'error' => 'Je bent niet verbonden met het netwerk van een locatie.']);
             exit;
         }
-        $newLocatie = pd_wifi_checkin_location($emp, $loc['location_name']);
+        $newLocatie = pd_wifi_checkin_location($emp, $loc['location_name'], $loc['id'] ?? null);
         $upd = $db->prepare("UPDATE employees SET status = 'IN', sub_status = NULL, sub_status_until = NULL, locatie = ?, tijdstip = NOW()
                              WHERE employee_id = ? AND actief = 1");
         $upd->execute([$newLocatie, $employee_id]);
@@ -97,19 +98,12 @@ try {
         $upd->execute([$employee_id]);
     }
 
-    // Audit log
-    try {
-        $auditStmt = $db->prepare("INSERT INTO employee_audit (employee_id, action, field_changed, old_value, new_value, changed_by, ip_address, user_agent) VALUES (?, 'STATUS_CHANGE', 'status', ?, ?, NULL, ?, ?)");
-        $auditStmt->execute([
-            $employee_id,
-            $oldStatus,
-            $status . ' (WiFi auto' . ($status === 'IN' ? ', ' . $newLocatie : '') . ')',
-            $_SERVER['REMOTE_ADDR'] ?? null,
-            substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null,
-        ]);
-    } catch (Throwable $ae) {
-        error_log('Audit log failed: ' . $ae->getMessage());
-    }
+    // Audit log (2.23.0): door wie (de ingelogde gebruiker), en ook een gewiste subknop of een andere locatie
+    pd_audit($db, $employee_id, 'STATUS_CHANGE', 'status', $oldStatus,
+        $status . ' (wifi automatisch' . ($status === 'IN' ? ', ' . $newLocatie : '') . ')');
+    pd_audit_status_change($db, $employee_id,
+        ['sub_status' => $emp['sub_status'] ?? null, 'locatie' => $emp['locatie']],
+        ['sub_status' => null, 'locatie' => $newLocatie]);
 
     echo json_encode([
         'success' => true,

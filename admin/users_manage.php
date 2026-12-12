@@ -37,6 +37,8 @@ require_once __DIR__ . '/../includes/infoscreen_rights.php';
 requireAdmin();
 requireAdminFeature('manage_users');
 require_once __DIR__ . '/../includes/security.php';
+require_once __DIR__ . '/../includes/request_guard.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 require_once __DIR__ . '/../includes/twofa.php';
 require_once __DIR__ . '/../includes/infoscreen.php';
 pd_infoscreen_ensure_schema($db); // users.screen_mode (Infoscherm, 2.4.0)
@@ -382,6 +384,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
     
     try {
+        // 2.23.0: stand van vóór de wijziging, voor de audit log
+        $auditBefore = $db->prepare("SELECT display_name, email, role, active, linked_employee_id, features, twofa_required, must_change_password FROM users WHERE id = ?");
+        $auditBefore->execute([$userId]);
+        $auditOld = $auditBefore->fetch(PDO::FETCH_ASSOC) ?: [];
         
         // NO TRANSACTION - Direct update
         
@@ -466,6 +472,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
         
         
+        // Audit log (2.23.0): wie veranderde wat aan deze gebruiker (nooit de wachtwoordwaarde zelf)
+        if ($auditOld) {
+            $auditAfter = $db->prepare("SELECT display_name, email, role, active, linked_employee_id, features, twofa_required, must_change_password FROM users WHERE id = ?");
+            $auditAfter->execute([$userId]);
+            $auditNew = $auditAfter->fetch(PDO::FETCH_ASSOC) ?: [];
+            $featuresChanged = (string)($auditNew['features'] ?? '') !== (string)($auditOld['features'] ?? '');
+            pd_audit_diff($db, 'USER_' . $userId, $auditOld, $auditNew, [
+                'display_name' => 'naam', 'email' => 'e-mailadres', 'role' => 'rol', 'active' => 'actief',
+                'linked_employee_id' => 'gekoppelde medewerker', 'twofa_required' => '2FA verplicht',
+                'must_change_password' => 'wachtwoord moet gewijzigd worden',
+            ]);
+            if ($featuresChanged) pd_audit($db, 'USER_' . $userId, 'UPDATE', 'rechten en instellingen', null, 'gewijzigd');
+            if ($newPasswordInput !== '') pd_audit($db, 'USER_' . $userId, 'UPDATE', 'wachtwoord', null, 'gewijzigd');
+        }
+
         echo json_encode([
             'success' => true, 
             'message' => 'Gebruiker succesvol bijgewerkt',
@@ -518,6 +539,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             VALUES (?, ?, ?, ?, ?, 1, '{}', ?)
         ");
         $stmt->execute([$username, $passwordHash, $displayName, $email, $role, $mustChangePassword]);
+        pd_audit($db, 'USER_' . (int)$db->lastInsertId(), 'INSERT', 'gebruiker', null, $username . ' (rol: ' . $role . ')');
         
         echo json_encode(['success' => true, 'message' => "Gebruiker '$username' succesvol aangemaakt"]);
     } catch (PDOException $e) {
@@ -552,6 +574,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $db->prepare("UPDATE users SET twofa_grace_until = NOW() + INTERVAL " . (int)PD_2FA_GRACE_DAYS . " DAY WHERE id = ?")->execute([$userId]);
         }
         error_log('2FA reset voor gebruiker ' . $targetUser['username'] . ' door ' . ($_SESSION['username'] ?? '?'));
+        pd_audit($db, 'USER_' . $userId, 'UPDATE', '2FA', 'ingesteld', 'gereset');
         $resetMessage = ((int)$targetUser['twofa_required'] === 1)
             ? '2FA is gereset voor ' . $targetUser['username'] . '. Omdat 2FA voor deze gebruiker verplicht is, wordt bij de volgende inlog gevraagd het opnieuw in te stellen (' . (int)PD_2FA_GRACE_DAYS . ' dagen uitstel).'
             : '2FA is gereset voor ' . $targetUser['username'] . '. Bij de volgende inlog is alleen het wachtwoord nodig.';
@@ -595,6 +618,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
         $stmt = $db->prepare($sql);
         $stmt->execute($roles);
+        pd_audit($db, 'USERS', 'UPDATE', '2FA verplicht (hele groep)', null, ($value ? 'aan' : 'uit') . ' voor rollen: ' . implode(', ', $roles) . ' (' . $stmt->rowCount() . ' gebruikers)');
         echo json_encode([
             'success' => true,
             'count'   => $stmt->rowCount(),
@@ -632,6 +656,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                   AND NOT EXISTS (SELECT 1 FROM kiosk_tokens kt WHERE kt.user_id = u.id)";
         $stmt = $db->prepare($sql);
         $stmt->execute(array_merge([$value], $roles));
+        pd_audit($db, 'USERS', 'UPDATE', 'wachtwoord wijzigen verplicht (hele groep)', null, ($value ? 'aan' : 'uit') . ' voor rollen: ' . implode(', ', $roles) . ' (' . $stmt->rowCount() . ' gebruikers)');
         echo json_encode([
             'success' => true,
             'count'   => $stmt->rowCount(),
@@ -647,13 +672,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // Delete user
-if (isset($_GET['action']) && $_GET['action'] === 'delete_user' && isset($_GET['user_id'])) {
+// 2.23.0: alleen via POST vanaf de eigen website (voorheen een GET-link, die van buitenaf aan te roepen was)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_user' && isset($_POST['user_id'])) {
     header('Content-Type: application/json');
+    pd_require_post_same_origin();
     
-    $userId = intval($_GET['user_id']);
+    $userId = intval($_POST['user_id']);
     
+    if ($userId === (int)($_SESSION['user_id'] ?? 0)) {
+        echo json_encode(['success' => false, 'error' => 'Je kunt je eigen account niet verwijderen']);
+        exit;
+    }
+
     // Check permissions
-    $targetUser = $db->query("SELECT role FROM users WHERE id = $userId")->fetch();
+    $targetStmt = $db->prepare("SELECT username, role FROM users WHERE id = ?");
+    $targetStmt->execute([$userId]);
+    $targetUser = $targetStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$targetUser) {
+        echo json_encode(['success' => false, 'error' => 'Gebruiker niet gevonden']);
+        exit;
+    }
     if (!$isSuperAdmin && $targetUser['role'] === 'superadmin') {
         echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan andere SuperAdmins verwijderen']);
         exit;
@@ -661,9 +699,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete_user' && isset($_GET['
     
     try {
         $db->prepare("DELETE FROM users WHERE id = ?")->execute([$userId]);
+        pd_audit($db, 'USER_' . $userId, 'DELETE', 'gebruiker', $targetUser['username'] . ' (rol: ' . $targetUser['role'] . ')', null);
         echo json_encode(['success' => true, 'message' => 'Gebruiker verwijderd']);
     } catch (PDOException $e) {
-        echo json_encode(['success' => false, 'error' => 'Fout bij verwijderen: ' . $e->getMessage()]);
+        error_log('delete_user: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Verwijderen is niet gelukt']);
     }
     exit;
 }
@@ -2880,7 +2920,11 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             }
             
             try {
-                const response = await fetch(`?action=delete_user&user_id=${userId}`);
+                const response = await fetch('?', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ action: 'delete_user', user_id: String(userId) })
+                });
                 const data = await response.json();
                 
                 if (data.success) {

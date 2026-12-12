@@ -8,35 +8,27 @@
  */
 /**
  * ============================================================
- * EMPLOYEE AUDIT LOG - SIMPLE VERSION (NO JOIN)
+ * AUDIT LOG
  * ============================================================
  * Locatie: /admin/audit_log.php
- * Versie: 2.1 - Zonder JOIN (fallback)
+ * Wie heeft wat gewijzigd: medewerkers, statuswijzigingen, gebruikers, locaties en afdelingen.
+ * 2.23.0: meer gebeurtenissen, namen bij gebruikers/locaties/afdelingen, tellers volgen de filters,
+ *         bron (IP en apparaat) zichtbaar, export naar CSV, opruiming (zie includes/audit_helper.php).
  * ============================================================
  */
 
 require_once __DIR__ . '/../includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
+require_once __DIR__ . '/../includes/session_tracker.php';
 require_once __DIR__ . '/auth_helper.php';
 
 requireAdmin();
 requireAdminFeature('view_audit_log');
 
-// Check login
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ../login.php');
-    exit;
-}
-
-// Check admin role
-$stmt = $db->prepare("SELECT role FROM users WHERE id = ?");
-$stmt->execute([$_SESSION['user_id']]);
-$user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-if (!in_array($user['role'], ['admin', 'superadmin'])) {
-    die('Access denied.');
-}
+// Af en toe oude regels opruimen
+pd_audit_purge_sometimes($db);
 
 // Detecteer welke tijdstempel kolom bestaat
 $timeCol = 'created_at'; // standaard
@@ -55,96 +47,121 @@ $page = max(1, intval($_GET['page'] ?? 1));
 $per_page = 50;
 $offset = ($page - 1) * $per_page;
 
-// Build WHERE
+// Build WHERE: eerst alles behalve de actie (voor de tellers), daarna met de actie
 $where_clauses = [];
 $params = [];
 
-if ($action_filter !== 'all') {
-    $where_clauses[] = "action = ?";
-    $params[] = $action_filter;
-}
-
 if (!empty($employee_filter)) {
-    // Search in both employee_id AND employee names (via subquery)
+    // Zoek in het ID, in medewerkersnamen en in gebruikersnamen (USER_<id>)
     $where_clauses[] = "(employee_id LIKE ? OR employee_id IN (
         SELECT employee_id FROM employees 
         WHERE naam LIKE ? OR voornaam LIKE ? OR achternaam LIKE ?
+    ) OR employee_id IN (
+        SELECT CONCAT('USER_', id) FROM users WHERE username LIKE ? OR display_name LIKE ?
     ))";
-    $params[] = "%{$employee_filter}%";
-    $params[] = "%{$employee_filter}%";
-    $params[] = "%{$employee_filter}%";
-    $params[] = "%{$employee_filter}%";
+    for ($k = 0; $k < 6; $k++) $params[] = "%{$employee_filter}%";
 }
 
-if ($period_filter === 'custom' && !empty($date_from) && !empty($date_to)) {
+if ($period_filter === 'custom' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_from) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_to)) {
     $where_clauses[] = "$timeCol >= ? AND $timeCol <= ?";
     $params[] = $date_from . ' 00:00:00';
     $params[] = $date_to . ' 23:59:59';
-} elseif ($period_filter !== 'all') {
+} elseif ($period_filter !== 'all' && $period_filter !== 'custom') {
     $intervals = ['24h' => '24 HOUR', '7d' => '7 DAY', '30d' => '30 DAY'];
     if (isset($intervals[$period_filter])) {
         $where_clauses[] = "$timeCol >= DATE_SUB(NOW(), INTERVAL {$intervals[$period_filter]})";
     }
 }
 
+// Tellers bovenaan: dezelfde zoekopdracht en periode, maar alle acties
+$counts_where_sql = !empty($where_clauses) ? 'WHERE ' . implode(' AND ', $where_clauses) : '';
+$action_counts = ['INSERT' => 0, 'UPDATE' => 0, 'DELETE' => 0, 'STATUS_CHANGE' => 0];
+$stmt = $db->prepare("SELECT action, COUNT(*) as count FROM employee_audit $counts_where_sql GROUP BY action");
+$stmt->execute($params);
+while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    $action_counts[$row['action']] = (int)$row['count'];
+}
+
+if ($action_filter !== 'all') {
+    $where_clauses[] = "action = ?";
+    $params[] = $action_filter;
+}
 $where_sql = !empty($where_clauses) ? 'WHERE ' . implode(' AND ', $where_clauses) : '';
+
+// Export naar CSV (zelfde filters, maximaal 20.000 regels)
+if (($_GET['export'] ?? '') === 'csv') {
+    $stmt = $db->prepare("SELECT * FROM employee_audit $where_sql ORDER BY $timeCol DESC LIMIT 20000");
+    $stmt->execute($params);
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="audit-log-' . date('Y-m-d') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF"); // BOM, zodat Excel de tekens goed leest
+    fputcsv($out, ['Tijdstip', 'ID', 'Naam', 'Actie', 'Veld', 'Oud', 'Nieuw', 'Door', 'IP-adres', 'Apparaat'], ';');
+    $csvCache = [];
+    while ($r = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        // Voorkom dat Excel een cel als formule uitvoert
+        $safe = static function ($v) { $v = (string)$v; return ($v !== '' && strpos('=+-@', $v[0]) !== false) ? "'" . $v : $v; };
+        fputcsv($out, [
+            $r[$timeCol], $r['employee_id'], empty($r['employee_id']) ? '' : $safe(pd_audit_entity_label($r['employee_id'], $db, $csvCache)), $r['action'],
+            $safe($r['field_changed'] ?? ''), $safe($r['old_value'] ?? ''), $safe($r['new_value'] ?? ''),
+            $safe(pd_audit_user_label($db, $r['changed_by'])), $r['ip_address'] ?? '',
+            SessionTracker::parseBrowser($r['user_agent'] ?? '') . ' / ' . SessionTracker::parseDevice($r['user_agent'] ?? ''),
+        ], ';');
+    }
+    fclose($out);
+    exit;
+}
 
 // Get count
 $count_sql = "SELECT COUNT(*) FROM employee_audit $where_sql";
 $stmt = $db->prepare($count_sql);
 $stmt->execute($params);
-$total_records = $stmt->fetchColumn();
-$total_pages = ceil($total_records / $per_page);
+$total_records = (int)$stmt->fetchColumn();
+$total_pages = (int)ceil($total_records / $per_page);
 
 // Get records
-$sql = "SELECT * FROM employee_audit $where_sql ORDER BY $timeCol DESC LIMIT ? OFFSET ?";
+$sql = "SELECT * FROM employee_audit $where_sql ORDER BY $timeCol DESC, id DESC LIMIT ? OFFSET ?";
 $params[] = $per_page;
 $params[] = $offset;
 $stmt = $db->prepare($sql);
 $stmt->execute($params);
 $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Get action counts
-$action_counts = ['INSERT' => 0, 'UPDATE' => 0, 'DELETE' => 0, 'STATUS_CHANGE' => 0];
-$stmt = $db->query("SELECT action, COUNT(*) as count FROM employee_audit GROUP BY action");
-while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    $action_counts[$row['action']] = $row['count'];
-}
-
-// Helper function to get employee name from cache
+// Naam bij een regel: een medewerker (employee_id), een gebruiker (USER_<id>), een locatie (LOCATION_<id>),
+// een afdeling (DEPARTMENT_<id>) of een hele groep gebruikers (USERS)
 $employee_cache = [];
-function getEmployeeName($employee_id, $db, &$cache) {
-    if (empty($employee_id)) return '-';
-    
-    if (!isset($cache[$employee_id])) {
-        $stmt = $db->prepare("SELECT naam, voornaam, achternaam FROM employees WHERE employee_id = ? LIMIT 1");
-        $stmt->execute([$employee_id]);
-        $emp = $stmt->fetch(PDO::FETCH_ASSOC);
-        
-        if ($emp) {
-            $cache[$employee_id] = $emp['naam'] ?: ($emp['voornaam'] . ' ' . $emp['achternaam']);
+function pd_audit_entity_label($id, $db, &$cache) {
+    if (empty($id)) return '-';
+    if (isset($cache[$id])) return $cache[$id];
+    $label = (string)$id;
+    try {
+        if ($id === 'USERS') {
+            $label = 'Gebruikers (groep)';
+        } elseif (preg_match('/^USER_(\d+)$/', $id, $m)) {
+            $st = $db->prepare("SELECT display_name, username FROM users WHERE id = ? LIMIT 1");
+            $st->execute([(int)$m[1]]);
+            $u = $st->fetch(PDO::FETCH_ASSOC);
+            $label = '👤 ' . ($u ? ($u['display_name'] ?: $u['username']) : 'verwijderde gebruiker #' . $m[1]);
+        } elseif (preg_match('/^LOCATION_(\d+)$/', $id, $m)) {
+            $st = $db->prepare("SELECT location_name FROM locations WHERE id = ? LIMIT 1");
+            $st->execute([(int)$m[1]]);
+            $n = $st->fetchColumn();
+            $label = '📍 ' . ($n !== false ? $n : 'locatie #' . $m[1]);
+        } elseif (preg_match('/^DEPARTMENT_(\d+)$/', $id, $m)) {
+            $st = $db->prepare("SELECT afdeling_name FROM afdelingen WHERE id = ? LIMIT 1");
+            $st->execute([(int)$m[1]]);
+            $n = $st->fetchColumn();
+            $label = '🏢 ' . ($n !== false ? $n : 'afdeling #' . $m[1]);
         } else {
-            $cache[$employee_id] = $employee_id; // Fallback to ID
+            $st = $db->prepare("SELECT naam, voornaam, achternaam FROM employees WHERE employee_id = ? LIMIT 1");
+            $st->execute([$id]);
+            $emp = $st->fetch(PDO::FETCH_ASSOC);
+            if ($emp) $label = $emp['naam'] ?: trim($emp['voornaam'] . ' ' . $emp['achternaam']);
         }
+    } catch (Throwable $e) {
+        // laat het ID zelf zien
     }
-    
-    return $cache[$employee_id];
-}
-
-// Helper to get user name
-function getUserName($user_id, $db) {
-    if (empty($user_id)) return 'Systeem';
-    
-    static $user_cache = [];
-    
-    if (!isset($user_cache[$user_id])) {
-        $stmt = $db->prepare("SELECT display_name, username FROM users WHERE id = ? LIMIT 1");
-        $stmt->execute([$user_id]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        $user_cache[$user_id] = $user ? ($user['display_name'] ?: $user['username']) : 'Onbekend';
-    }
-    
-    return $user_cache[$user_id];
+    return $cache[$id] = $label;
 }
 ?>
 <!DOCTYPE html>
@@ -152,7 +169,7 @@ function getUserName($user_id, $db) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📋 Employee Audit Log</title>
+    <title>📋 Audit log</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: #f5f7fa; color: #2d3748; }
@@ -186,6 +203,10 @@ function getUserName($user_id, $db) {
         .action-UPDATE { background: #bee3f8; color: #2c5282; }
         .action-DELETE { background: #fed7d7; color: #742a2a; }
         .action-STATUS_CHANGE { background: #feebc8; color: #7c2d12; }
+        .action-FORCE_LOGOUT { background: #e9d8fd; color: #44337a; }
+        .action-MIGRATION { background: #e2e8f0; color: #4a5568; }
+        .source { color: #a0aec0; font-size: 11px; margin-top: 2px; }
+        .retention { color: #718096; font-size: 12px; margin-top: 15px; text-align: center; }
         .timestamp { color: #718096; font-size: 13px; }
         .employee-id { font-family: 'Courier New', monospace; background: #f7fafc; padding: 2px 6px; border-radius: 3px; font-size: 11px; }
         .pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 20px; padding: 15px; background: white; border-radius: 8px; }
@@ -197,8 +218,8 @@ function getUserName($user_id, $db) {
 <body>
 
 <div class="header">
-    <h1>📋 Employee Audit Log</h1>
-    <p class="subtitle">Overzicht van alle employee wijzigingen</p>
+    <h1>📋 Audit log</h1>
+    <p class="subtitle">Wie heeft wat gewijzigd: medewerkers, statuswijzigingen, gebruikers, locaties en afdelingen</p>
 </div>
 
 <div class="container">
@@ -239,6 +260,8 @@ function getUserName($user_id, $db) {
                         <option value="UPDATE" <?= $action_filter === 'UPDATE' ? 'selected' : '' ?>>Gewijzigd</option>
                         <option value="STATUS_CHANGE" <?= $action_filter === 'STATUS_CHANGE' ? 'selected' : '' ?>>Status</option>
                         <option value="DELETE" <?= $action_filter === 'DELETE' ? 'selected' : '' ?>>Verwijderd</option>
+                        <option value="FORCE_LOGOUT" <?= $action_filter === 'FORCE_LOGOUT' ? 'selected' : '' ?>>Uitgelogd door beheerder</option>
+                        <option value="MIGRATION" <?= $action_filter === 'MIGRATION' ? 'selected' : '' ?>>Database-update</option>
                     </select>
                 </div>
                 <div class="filter-group">
@@ -253,7 +276,7 @@ function getUserName($user_id, $db) {
                 </div>
                 <div class="filter-group">
                     <label>Zoeken</label>
-                    <input type="text" name="employee" placeholder="Naam of Employee ID..." value="<?= htmlspecialchars($employee_filter) ?>">
+                    <input type="text" name="employee" placeholder="Naam, medewerker-ID of gebruiker..." value="<?= htmlspecialchars($employee_filter) ?>">
                 </div>
                 <div class="filter-group" id="date-from" style="<?= $period_filter === 'custom' ? '' : 'display:none' ?>">
                     <label>Van</label>
@@ -266,6 +289,7 @@ function getUserName($user_id, $db) {
             </div>
             <button type="submit" class="btn btn-primary">🔍 Toepassen</button>
             <a href="audit_log.php" class="btn btn-secondary">Reset</a>
+            <a href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['export' => 'csv', 'page' => null]))) ?>" class="btn btn-secondary" style="margin-left:10px;">⬇️ Exporteer (CSV)</a>
         </form>
     </div>
     
@@ -275,7 +299,7 @@ function getUserName($user_id, $db) {
                 <thead>
                     <tr>
                         <th>Tijdstip</th>
-                        <th>Employee ID</th>
+                        <th>ID</th>
                         <th>Naam</th>
                         <th>Actie</th>
                         <th>Veld</th>
@@ -286,17 +310,19 @@ function getUserName($user_id, $db) {
                 <tbody>
                     <?php foreach ($records as $r): ?>
                         <tr>
-                            <td class="timestamp"><?= date('Y-m-d H:i:s', strtotime($r[$timeCol])) ?></td>
-                            <td><span class="employee-id"><?= htmlspecialchars($r['employee_id']) ?></span></td>
-                            <td><?= htmlspecialchars(getEmployeeName($r['employee_id'], $db, $employee_cache)) ?></td>
-                            <td><span class="action-badge action-<?= $r['action'] ?>"><?= $r['action'] ?></span></td>
+                            <td class="timestamp"><?= date('Y-m-d H:i:s', strtotime($r[$timeCol])) ?>
+                                <div class="source"><?= htmlspecialchars(trim(($r['ip_address'] ?? '') . ' · ' . SessionTracker::parseBrowser($r['user_agent'] ?? '') . ' / ' . SessionTracker::parseDevice($r['user_agent'] ?? ''), ' ·')) ?></div>
+                            </td>
+                            <td><span class="employee-id"><?= htmlspecialchars((string)$r['employee_id']) ?></span></td>
+                            <td><?= htmlspecialchars(pd_audit_entity_label($r['employee_id'], $db, $employee_cache)) ?></td>
+                            <td><span class="action-badge action-<?= htmlspecialchars(preg_replace('/[^A-Z_]/', '', (string)$r['action'])) ?>"><?= htmlspecialchars((string)$r['action']) ?></span></td>
                             <td><?= htmlspecialchars($r['field_changed'] ?? '-') ?></td>
                             <td style="font-size: 13px;">
                                 <span style="color: #e53e3e;"><?= htmlspecialchars($r['old_value'] ?? '-') ?></span> 
                                 → 
                                 <span style="color: #38a169;"><?= htmlspecialchars($r['new_value'] ?? '-') ?></span>
                             </td>
-                            <td><?= htmlspecialchars(getUserName($r['changed_by'], $db)) ?></td>
+                            <td><?= htmlspecialchars(pd_audit_user_label($db, $r['changed_by'])) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -312,6 +338,7 @@ function getUserName($user_id, $db) {
                    class="pagination-btn <?= $page >= $total_pages ? 'disabled' : '' ?>">Volgende →</a>
             </div>
         <?php endif; ?>
+        <p class="retention">Statuswijzigingen worden <?= (int)PD_AUDIT_KEEP_STATUS_DAYS ?> dagen bewaard, alle andere wijzigingen <?= (int)round(PD_AUDIT_KEEP_OTHER_DAYS / 365) ?> jaar. Daarna worden ze automatisch verwijderd.</p>
     <?php else: ?>
         <div class="audit-table">
             <div class="no-records">

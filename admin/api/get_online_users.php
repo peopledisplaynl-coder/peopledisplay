@@ -17,15 +17,20 @@ require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/session_tracker.php';
 require_once __DIR__ . '/../auth_helper.php';
 
-// Require admin access
-requireAdmin();
-
 header('Content-Type: application/json');
+
+// Require admin access, with the right to manage users (2.23.0)
+requireAdmin();
+if (!hasAdminFeature('manage_users')) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Geen toegang']);
+    exit;
+}
 
 try {
     $tracker = new SessionTracker($db);
     
-    // Cleanup expired sessions first
+    // Oude regels opruimen (sinds 2.23.0 wordt niemand meer uitgelogd door deze pagina)
     $tracker->cleanupExpiredSessions();
     
     // Get all active sessions
@@ -55,10 +60,11 @@ try {
         'timestamp' => date('Y-m-d H:i:s')
     ]);
     
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log('get_online_users.php: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error' => $e->getMessage()
+        'error' => 'Gegevens laden is niet gelukt'
     ]);
 }

@@ -44,15 +44,26 @@ if (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['user_id'])) {
     if (isset($db)) {
         try {
             // Check of deze sessie nog actief is in database
-            $stmt = $db->prepare("
-                SELECT is_active
-                FROM user_sessions 
-                WHERE user_id = ? 
-                AND is_active = 1
-                LIMIT 1
-            ");
-            $stmt->execute([$_SESSION['user_id']]);
-            $active_session = $stmt->fetch(PDO::FETCH_ASSOC);
+            // 2.23.0: eerst DEZE sessie. Heeft ze een regel, dan beslist die (zo blijft een geforceerd
+            // uitgelogde sessie uitgelogd, ook als dezelfde gebruiker elders weer is ingelogd).
+            // Zonder regel (bijv. al lang opgeruimd) geldt als vanouds: heeft de gebruiker ergens een actieve sessie?
+            $thisSessionId = !empty($_COOKIE[session_name()]) ? $_COOKIE[session_name()] : session_id();
+            $own = $db->prepare("SELECT is_active FROM user_sessions WHERE session_id = ? AND user_id = ? LIMIT 1");
+            $own->execute([$thisSessionId, $_SESSION['user_id']]);
+            $ownRow = $own->fetch(PDO::FETCH_ASSOC);
+            if ($ownRow) {
+                $active_session = ((int)$ownRow['is_active'] === 1) ? $ownRow : false;
+            } else {
+                $stmt = $db->prepare("
+                    SELECT is_active
+                    FROM user_sessions
+                    WHERE user_id = ?
+                    AND is_active = 1
+                    LIMIT 1
+                ");
+                $stmt->execute([$_SESSION['user_id']]);
+                $active_session = $stmt->fetch(PDO::FETCH_ASSOC);
+            }
             
             // Geen actieve sessie gevonden → force logout of timeout
             if (!$active_session) {

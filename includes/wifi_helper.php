@@ -212,10 +212,11 @@ function pd_wifi_choose(array $matches, ?string $homeLocatie): ?array
 /**
  * Op welke locatie wordt de medewerker ingecheckt als de telefoon op het WiFi van $wifiLocation zit?
  * Op de eigen (thuis)locatie altijd. Op een andere locatie alleen als de beheerder dat voor deze
- * medewerker heeft toegestaan (handmatig van locatie wisselen, alle locaties of die ene); anders
+ * medewerker heeft toegestaan (handmatig van locatie wisselen, alle locaties of die ene; de lijst bevat
+ * locatie-id's of namen); anders
  * wordt hij op zijn eigen locatie ingecheckt.
  */
-function pd_wifi_checkin_location(array $employee, string $wifiLocation): string
+function pd_wifi_checkin_location(array $employee, string $wifiLocation, $wifiLocationId = null): string
 {
     $home = trim((string)($employee['home_locatie'] ?? ''));
     $current = trim((string)($employee['locatie'] ?? ''));
@@ -225,8 +226,13 @@ function pd_wifi_checkin_location(array $employee, string $wifiLocation): string
     if ((int)($employee['allow_manual_location_change'] ?? 0) === 1) {
         $vis = $employee['visible_locations'] ?? null;
         if (is_string($vis)) $vis = json_decode($vis, true);
-        if (is_array($vis) && (in_array('ALL', $vis, true) || in_array($wifiLocation, $vis, true))) {
-            return $wifiLocation;
+        if (is_array($vis)) {
+            if (in_array('ALL', $vis, true)) return $wifiLocation;
+            // Het formulier bij Medewerkers bewaart de id's van de locaties (2.23.0: id's en namen werken allebei)
+            foreach ($vis as $v) {
+                if ((string)$v === $wifiLocation) return $wifiLocation;
+                if ($wifiLocationId !== null && (string)$v === (string)$wifiLocationId) return $wifiLocation;
+            }
         }
     }
     return $own;
