@@ -183,7 +183,6 @@ test('no temporary helper scripts, debug scripts or files from the obsolete list
 test('every API script checks the login, except the few that are public on purpose', () => {
   const PUBLIC_ON_PURPOSE = [
     'api/app-version.php',               // only the version number
-    'api/check_location_by_ip.php',      // location name for the WiFi check-in
     'api/get_employees_by_location.php', // visitor form: names only, no e-mail addresses
     'admin/api/changelog.php',           // public version history
     'api/infoscreen_push.php',           // infoscreen Berichten-API: own key per connection (checked below)
@@ -785,4 +784,53 @@ test('visitors (2.21.1): mail buttons, multi-day notice, own organisation in the
   assert.match(read('visitor_checkin.php'), /Bezoek over meerdere dagen/);
   assert.match(read('visitor_checkout.php'), /Bezoek over meerdere dagen/);
   assert.match(read('visitor_register.php'), /elke dag opnieuw/);
+});
+
+// ── WiFi check-in (2.22.0) ──────────────────────────────────────────────
+test('wifi (2.22.0): PHP tests (tests/wifi_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const r = spawnSync('php', ['tests/wifi_test.php'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+});
+
+test('wifi (2.22.0): the server decides the IP address and the location, not the phone', () => {
+  const check = read('api/check_location_by_ip.php');
+  assert.match(check, /requireAuth\(/, 'check_location_by_ip.php must require a login');
+  assert.match(check, /pd_wifi_client_ip\(\)/, 'the IP address must come from the server');
+  assert.doesNotMatch(check, /\$_(GET|POST|REQUEST)\[\s*['"]ip['"]\s*\]/, 'the IP address must not be taken from the request');
+  const js = read('wifi-auto-checkin.js');
+  assert.doesNotMatch(js, /ipify/i, 'no public IP lookup through a third party');
+  assert.doesNotMatch(js, /check_location_by_ip\.php\?ip=/, 'the phone must not send an IP address');
+});
+
+test('wifi (2.22.0): check-in and check-out are validated on the server', () => {
+  const t = read('api/update_employee_status.php');
+  assert.match(t, /pd_require_post_same_origin\(\)/);
+  assert.match(t, /requireAuth\(/);
+  assert.match(t, /not_on_location/, 'checking in must require a matching location');
+  assert.match(t, /pd_wifi_find_locations\(/, 'the location must be found on the server');
+  assert.match(t, /sub_status\s*=\s*NULL/, 'a check-in/check-out must clear the sub status like the normal buttons');
+  assert.match(t, /COALESCE\(home_locatie/, 'checking out returns to the home location');
+  assert.doesNotMatch(t, /json_encode\([^;]*getMessage\(\)/, 'no database text in the answer');
+});
+
+test('wifi (2.22.0): get_employee.php only reads', () => {
+  const t = read('api/get_employee.php');
+  assert.doesNotMatch(t, /\bUPDATE\s+employees\b/i, 'get_employee.php must not write to the database');
+  assert.doesNotMatch(t, /resetExpiredSubStatuses/);
+});
+
+test('wifi (2.22.0): locations are validated on the server', () => {
+  const t = read('admin/locations_manage.php');
+  assert.match(t, /pd_require_post_same_origin\(\)/);
+  assert.match(t, /pd_loc_ip_fields\(/);
+  assert.doesNotMatch(t, /test_ip/, 'the old test button is gone, the page shows your IP address instead');
+});
+
+test('wifi (2.22.0): the app has no test or mock code and builds popups without HTML strings', () => {
+  const js = read('wifi-auto-checkin.js');
+  assert.doesNotMatch(js, /mockEmployee/);
+  assert.doesNotMatch(js, /\bTEST\b|testCheckIn|testGrace/);
+  assert.doesNotMatch(js, /innerHTML/, 'names must go in with textContent');
+  assert.match(js, /PD_LINKED_EMPLOYEE_ID/, 'accounts linked in the admin must work too');
+  assert.match(js, /AbortController/, 'a request must have a time limit');
 });

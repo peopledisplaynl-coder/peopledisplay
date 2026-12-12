@@ -1,12 +1,25 @@
 {
-    "version": "2.21.1",
+    "version": "2.22.0",
     "critical": false,
-    "message": "Bezoekers: e-mails met een duidelijke knop in plaats van een lange link, een duidelijke melding bij bezoeken over meerdere dagen en eigen organisatiegegevens in de privacyverklaring.",
+    "message": "Wifi-inchecken verbeterd: de server bepaalt het IP-adres (veiliger), automatisch uitchecken werkt ook op iPhone, gekoppelde accounts werken mee en bij Locaties zie je je eigen IP-adres.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-12",
     "changelog": [
+        {
+            "version": "2.22.0",
+            "date": "2026-12-12",
+            "changes": [
+                "Verbeterd: het wifi-inchecken is opnieuw opgebouwd. De server stelt zelf vast op welk IP-adres de telefoon zit; de telefoon geeft niets meer door en er wordt niets meer naar een externe dienst (ipify) gestuurd. Hierdoor kan niemand zich meer voordoen als aanwezig op een locatie, en de locatiecontrole is niet meer openbaar",
+                "Opgelost: automatisch uitchecken werkte niet op een iPhone en ook niet als de telefoon op een ander wifi-netwerk zat. De app kijkt nu bij de server of de telefoon nog op de locatie is, telt 2 minuten af en checkt dan uit. Is er geen internet of kan de server het niet beoordelen, dan gebeurt er niets, dus een haperende verbinding checkt niemand meer uit",
+                "Opgelost: uitchecken via wifi werkte anders dan de gewone UIT-knop. Nu wordt de subknop gewist (bijvoorbeeld thuiswerken) en gaat de medewerker terug naar zijn eigen locatie. Wie een subknop actief heeft, wordt niet automatisch uitgecheckt. Ongeldige invoer wordt geweigerd en er verschijnt geen databasetekst meer",
+                "Opgelost: accounts die in het beheer aan een medewerker zijn gekoppeld kregen nooit wifi-inchecken; alleen de koppeling op de telefoon zelf werd gebruikt. Nu werken beide. Met Ik blijf ingecheckt wordt er een uur niet uitgecheckt (voorheen herstartte de aftelling na 30 seconden), en één mislukte controle schakelt de functie niet meer uit",
+                "Nieuw: een medewerker wordt ingecheckt op zijn eigen locatie. Alleen als bij de medewerker Locatie wisselen is toegestaan voor die locatie (of Alle), wordt hij ingecheckt op de locatie waar hij is. Passen meerdere locaties bij hetzelfde IP-adres, dan beslist de volgorde van de locaties in plaats van toeval",
+                "Nieuw: bij Locaties staat bovenaan Uw IP-adres nu, met de locatie waar het bij hoort, en onder de invulvelden de koppeling Gebruik mijn huidige IP. Naast IPv4-adressen kun je ook netwerken (82.123.45.0/24) en IPv6 invullen. Het formulier controleert dit op de server (geldig adres, begin kleiner dan eind) en waarschuwt als twee locaties hetzelfde IP-adres hebben. De knop Test IP Match is vervangen",
+                "Verbeterd: de app maakt de naam in de inchecken-vraag veilig op, de testfuncties en voorbeeldgegevens zijn uit de productiecode verwijderd, en get_employee.php schrijft niet meer naar de database bij elke aanroep"
+            ]
+        },
         {
             "version": "2.21.1",
             "date": "2026-12-12",

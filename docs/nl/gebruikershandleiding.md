@@ -292,6 +292,12 @@ Na een update van PeopleDisplay ververst de app zichzelf binnen enkele minuten.
 
 Als de beheerder dit voor een locatie heeft ingesteld, stelt de geïnstalleerde app voor om je automatisch in te checken zodra je telefoon verbonden is met het netwerk van die locatie. Je kunt altijd ook gewoon zelf op IN of UIT tikken.
 
+- **Alleen terwijl de app open staat.** Een webapp kan niet werken als de telefoon vergrendeld is of de app gesloten is. Zodra je de app weer opent, kijkt hij direct opnieuw.
+- **Inchecken** — kies **Ja, check in**. Kies je **Niet nu**, dan vraagt de app het over 30 minuten opnieuw; met **Vandaag niet meer** niet meer tot morgen.
+- **Uitchecken** — ben je ingecheckt en raakt je telefoon het netwerk van de locatie kwijt, dan telt de app 2 minuten af. Kom je terug, dan stopt de aftelling. Met **Ik blijf ingecheckt** wordt er een uur niet uitgecheckt. Is er geen verbinding met PeopleDisplay (geen internet), dan gebeurt er niets.
+- **Je wordt niet automatisch uitgecheckt** als er een extra knop actief is (bijvoorbeeld thuiswerken) of als je telefoon de laatste uren niet op een locatie was.
+- **Op welke locatie?** Je wordt ingecheckt op je eigen locatie, tenzij de beheerder je heeft toegestaan van locatie te wisselen.
+
 # Veelgestelde vragen
 
 **Ik zie mijn naam niet op het scherm.**

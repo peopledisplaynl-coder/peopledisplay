@@ -164,7 +164,16 @@ Under **Locaties** you manage your sites.
 
 - **Nieuwe Locatie Toevoegen** — name, short code and address.
 - **Bewerken** — change a location. A new name is automatically applied to all staff at that location.
-- **IP configuration and Auto Check-in** — enter the location's external IP address (and optionally a backup IP or IP range) and switch on **Auto Check-in**. Staff who installed PeopleDisplay as an app on their phone are then offered an automatic check-in as soon as they are on that location's network. **Test IP Match** shows which IP address you have right now.
+- **IP configuration and Auto Check-in** — enter the location's external IP address (and optionally a backup IP or IP range) and switch on **Auto Check-in**. Staff who installed PeopleDisplay as an app on their phone are then offered an automatic check-in as soon as they are on that location's network. At the top of the page, **Uw IP-adres nu** (your IP address now) shows the address as PeopleDisplay sees it, and which location it belongs to. If you are on the location's network, click **Gebruik mijn huidige IP** (use my current IP) under the field.
+
+## Setting up Wi-Fi check-in
+
+- **What you can enter** — an IPv4 address (`82.123.45.1`), a network (`82.123.45.0/24`), an IPv6 network (`2001:db8:1:2::/64`) or a range with a start and an end. PeopleDisplay checks this when you save and refuses anything that is not valid.
+- **The server decides the IP address** — the phone reports nothing itself and nothing is sent to an outside service, so nobody can pretend to be on a location.
+- **IPv6** — if the network also has IPv6 (many fibre and mobile connections), enter the IPv6 network too (the page suggests the `/64` network). If nothing is entered for a kind of address, the app does nothing, so nobody is ever checked out by mistake.
+- **Does the location's IP address change?** Then use a network or range, and check the address again when it has changed.
+- **Several locations with the same IP** — allowed, but PeopleDisplay warns you. With an equal address a person is checked in at their own location if it is one of them, otherwise at the first one in the order.
+- **At which location is someone checked in?** At their own location. Only if **Locatie wisselen** (switch location) is allowed for the person and the location is in their list (or **Alle**), they are checked in at the location they are at now.
 
 ## Location order
 

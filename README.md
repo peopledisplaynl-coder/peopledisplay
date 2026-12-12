@@ -37,7 +37,7 @@ Volledige feature vergelijking: [peopledisplay.nl/prijzen](https://peopledisplay
 - **Token-based kiosk check-in** — unattended devices with secure auto-login *(Business+)*
 - **Role-based access control** — superadmin, admin, user roles
 - **Presentation mode** — auto-start Google Slides after idle period
-- **WiFi auto check-in** — detect location by IP range
+- **WiFi auto check-in** — location detected by the server from the IP address (IPv4/IPv6, networks, ranges)
 - **Audit logging** — full history of all status changes
 - **PWA support** — installable as app on mobile/tablet
 - **Mobile responsive** — works on any screen size

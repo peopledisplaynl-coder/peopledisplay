@@ -10,7 +10,7 @@
  * Get single employee by ID
  * /api/get_employee.php?id=EMP123
  * 
- * VERSIE: 2.0 - Met sub-status expiry check
+ * VERSIE: 2.1 - Verlopen sub-status wordt getoond als leeg, zonder te schrijven
  */
 
 header('Content-Type: application/json');
@@ -35,38 +35,9 @@ if (empty($employee_id)) {
     exit;
 }
 
-/**
- * Reset verlopen sub-statussen
- */
-function resetExpiredSubStatuses($db) {
-    try {
-        $query = "
-            UPDATE employees 
-            SET 
-                sub_status = NULL,
-                sub_status_type = NULL,
-                sub_status_until = NULL,
-                tijdstip = NOW(),
-                updated_at = NOW()
-            WHERE 
-                sub_status_until IS NOT NULL
-                AND sub_status_until < NOW()
-                AND actief = 1
-        ";
-        
-        $stmt = $db->prepare($query);
-        $stmt->execute();
-        
-        return $stmt->rowCount();
-        
-    } catch (PDOException $e) {
-        error_log("Error resetting expired statuses: " . $e->getMessage());
-        return 0;
-    }
-}
-
-// ✅ RESET EXPIRED STATUSES VOOR WE DATA OPHALEN
-resetExpiredSubStatuses($db);
+// 2.22.0: deze aanroep schrijft niets meer. De app roept hem elke paar tientallen seconden aan en
+// elke aanroep gaf een UPDATE voor alle medewerkers. Verlopen subknoppen worden bij de gewone
+// medewerkerslijst opgeruimd (admin/api/employees_api.php); hier tonen we ze alleen als verlopen.
 
 try {
     $stmt = $db->prepare("
@@ -79,8 +50,8 @@ try {
             foto_url,
             bhv,
             status,
-            sub_status,
-            sub_status_until
+            CASE WHEN sub_status_until IS NOT NULL AND sub_status_until < NOW() THEN NULL ELSE sub_status END AS sub_status,
+            CASE WHEN sub_status_until IS NOT NULL AND sub_status_until < NOW() THEN NULL ELSE sub_status_until END AS sub_status_until
         FROM employees
         WHERE employee_id = ? AND actief = 1
         LIMIT 1
@@ -102,9 +73,10 @@ try {
     }
     
 } catch (Exception $e) {
+    error_log('get_employee.php: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error' => $e->getMessage()
+        'error' => 'Er ging iets mis. Probeer het later opnieuw.'
     ]);
 }

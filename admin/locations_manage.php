@@ -21,6 +21,8 @@ pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/license_check.php';
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/../includes/request_guard.php';
+require_once __DIR__ . '/../includes/wifi_helper.php';
 
 requireAdmin();
 requireAdminFeature('manage_locations');
@@ -33,8 +35,53 @@ if (!empty($_SESSION['pd_flash'])) {
 $error      = '';
 $limitAlert = null;
 
+/**
+ * Controleert de IP-velden van een locatie (2.22.0) en geeft ze genormaliseerd terug (null = leeg).
+ * Primair en reserve: een IP-adres of netwerk (IPv4 of IPv6, bijv. 82.1.2.0/24). Bereik: begin en eind, beide of geen.
+ * @throws InvalidArgumentException met een melding voor de beheerder
+ */
+function pd_loc_ip_fields(array $post): array
+{
+    $out = [];
+    foreach (['primary_ip' => 'Primary IP', 'backup_ip' => 'Backup IP'] as $f => $label) {
+        $v = trim((string)($post[$f] ?? ''));
+        if ($v === '') { $out[$f] = null; continue; }
+        $n = pd_wifi_normalize_network($v);
+        if ($n === null) throw new InvalidArgumentException("$label klopt niet: '" . mb_substr($v, 0, 50) . "'. Gebruik een IP-adres (82.123.45.1) of een netwerk (82.123.45.0/24, 2001:db8:1:2::/64).");
+        $out[$f] = $n;
+    }
+    $start = trim((string)($post['ip_range_start'] ?? ''));
+    $end = trim((string)($post['ip_range_end'] ?? ''));
+    if ($start === '' && $end === '') {
+        $out['ip_range_start'] = $out['ip_range_end'] = null;
+    } else {
+        $s = pd_wifi_normalize_ip($start);
+        $e = pd_wifi_normalize_ip($end);
+        if ($s === '' || $e === '') throw new InvalidArgumentException('Vul bij een IP-bereik zowel een geldig begin als een geldig eind in (gewone IP-adressen, geen netwerk).');
+        if (pd_wifi_family($s) !== pd_wifi_family($e)) throw new InvalidArgumentException('Begin en eind van het IP-bereik moeten allebei IPv4 of allebei IPv6 zijn.');
+        if (strcmp(inet_pton($s), inet_pton($e)) > 0) throw new InvalidArgumentException('Het begin van het IP-bereik moet kleiner zijn dan het eind.');
+        $out['ip_range_start'] = $s;
+        $out['ip_range_end'] = $e;
+    }
+    return $out;
+}
+
+/** Zelfde adres bij een andere actieve locatie? Geeft de namen terug (voor een waarschuwing). */
+function pd_loc_shared_ip(PDO $db, array $ips, int $exceptId): array
+{
+    $names = [];
+    foreach (['primary_ip', 'backup_ip'] as $f) {
+        if (empty($ips[$f])) continue;
+        $st = $db->prepare("SELECT location_name FROM locations WHERE active = 1 AND id <> ? AND (primary_ip = ? OR backup_ip = ?)");
+        $st->execute([$exceptId, $ips[$f], $ips[$f]]);
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $n) $names[$n] = true;
+    }
+    return array_keys($names);
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    pd_require_post_same_origin();
     $action = $_POST['action'] ?? '';
     
     try {
@@ -45,6 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $limitAlert = getLimitExceededMessage('locations', $limits['max_locations']);
             } else {
             // Create new location
+            $ips = pd_loc_ip_fields($_POST);
+            if (trim((string)($_POST['location_name'] ?? '')) === '') throw new InvalidArgumentException('Vul een naam voor de locatie in.');
             $stmt = $db->prepare("
                 INSERT INTO locations (
                     location_name, location_code, address, 
@@ -56,22 +105,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ");
             
             $stmt->execute([
-                $_POST['location_name'],
+                trim($_POST['location_name']),
                 $_POST['location_code'] ?? null,
                 $_POST['address'] ?? null,
-                $_POST['primary_ip'] ?? null,
-                $_POST['backup_ip'] ?? null,
-                $_POST['ip_range_start'] ?? null,
-                $_POST['ip_range_end'] ?? null,
+                $ips['primary_ip'],
+                $ips['backup_ip'],
+                $ips['ip_range_start'],
+                $ips['ip_range_end'],
                 isset($_POST['auto_checkin_enabled']) ? 1 : 0
             ]);
+            $shared = pd_loc_shared_ip($db, $ips, (int)$db->lastInsertId());
             
-            $_SESSION['pd_flash'] = '✅ Locatie toegevoegd!';
+            $_SESSION['pd_flash'] = '✅ Locatie toegevoegd!' . ($shared ? ' ⚠️ Let op: hetzelfde IP-adres staat ook bij ' . implode(', ', $shared) . '. Een medewerker wordt dan op zijn eigen locatie ingecheckt als die erbij hoort, anders op de eerste.' : '');
             header('Location: locations_manage.php?t=' . time());
             exit;
             } // end canAddLocation else
 
         } elseif ($action === 'update') {
+            $ips = pd_loc_ip_fields($_POST);
+            if (trim((string)($_POST['location_name'] ?? '')) === '') throw new InvalidArgumentException('Vul een naam voor de locatie in.');
             // Haal oude naam op VOOR de update
             $stmt_old = $db->prepare("SELECT location_name FROM locations WHERE id = ?");
             $stmt_old->execute([$_POST['id']]);
@@ -92,19 +144,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ");
             
             $stmt->execute([
-                $_POST['location_name'],
+                trim($_POST['location_name']),
                 $_POST['location_code'] ?? null,
                 $_POST['address'] ?? null,
-                $_POST['primary_ip'] ?? null,
-                $_POST['backup_ip'] ?? null,
-                $_POST['ip_range_start'] ?? null,
-                $_POST['ip_range_end'] ?? null,
+                $ips['primary_ip'],
+                $ips['backup_ip'],
+                $ips['ip_range_start'],
+                $ips['ip_range_end'],
                 isset($_POST['auto_checkin_enabled']) ? 1 : 0,
                 $_POST['id']
             ]);
+            $shared = pd_loc_shared_ip($db, $ips, (int)$_POST['id']);
 
             // Cascade: medewerkers automatisch meenemen
-            $nieuwe_naam = $_POST['location_name'];
+            $nieuwe_naam = trim($_POST['location_name']);
             $stmt2 = $db->prepare("UPDATE employees SET locatie = ? WHERE locatie = ?");
             $stmt2->execute([$nieuwe_naam, $oude_naam]);
             $bijgewerkt = $stmt2->rowCount();
@@ -116,6 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $extra = $bijgewerkt > 0 ? " ($bijgewerkt medewerker(s) automatisch bijgewerkt)" : "";
+            $extra .= $shared ? ' ⚠️ Let op: hetzelfde IP-adres staat ook bij ' . implode(', ', $shared) . '. Een medewerker wordt dan op zijn eigen locatie ingecheckt als die erbij hoort, anders op de eerste.' : '';
             $_SESSION['pd_flash'] = "✅ Locatie bijgewerkt!$extra";
             header('Location: locations_manage.php?t=' . time());
             exit;
@@ -129,28 +183,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: locations_manage.php?t=' . time());
             exit;
             
-        } elseif ($action === 'test_ip') {
-            // Test current IP
-            $currentIP = $_SERVER['REMOTE_ADDR'];
-            $stmt = $db->prepare("
-                SELECT location_name
-                FROM locations
-                WHERE active = 1
-                  AND (primary_ip = ? OR backup_ip = ?)
-                LIMIT 1
-            ");
-            $stmt->execute([$currentIP, $currentIP]);
-            $match = $stmt->fetch();
-            
-            if ($match) {
-                $message = "✅ Huidig IP ($currentIP) matched met: " . $match['location_name'];
-            } else {
-                $message = "⚠️ Huidig IP ($currentIP) niet geconfigureerd";
-            }
         }
         
+    } catch (InvalidArgumentException $e) {
+        $error = '❌ ' . $e->getMessage();
     } catch (Exception $e) {
-        $error = '❌ Fout: ' . $e->getMessage();
+        error_log('locations_manage.php: ' . $e->getMessage());
+        $error = '❌ Er ging iets mis bij het opslaan. Probeer het opnieuw.';
     }
 }
 
@@ -161,6 +200,14 @@ $stmt = $db->query("
     ORDER BY sort_order ASC, location_name ASC
 ");
 $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Welk IP-adres ziet PeopleDisplay nu, en bij welke locatie hoort dat? (2.22.0)
+$myIp = pd_wifi_client_ip();
+$myFamily = $myIp !== '' ? pd_wifi_family($myIp) : 0;
+$mySuggest = pd_wifi_suggest_network($myIp);
+$wifiRows = $db->query("SELECT id, location_name, location_code, primary_ip, backup_ip, ip_range_start, ip_range_end, sort_order, auto_checkin_enabled
+                        FROM locations WHERE active = 1 ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC);
+$myMatches = $myIp !== '' ? pd_wifi_find_locations($wifiRows, $myIp) : [];
 
 ?>
 <!DOCTYPE html>
@@ -472,13 +519,14 @@ $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
         <div class="info-box">
             <h3>💡 WiFi Auto Check-in</h3>
-            <p>Configureer het externe IP-adres van elke locatie voor automatische check-in via WiFi detectie.</p>
+            <p>PeopleDisplay herkent een locatie aan het <strong>externe IP-adres</strong> van het netwerk waarop de telefoon zit. De server stelt dat adres zelf vast; de telefoon kan het niet opgeven.</p>
             <ul style="margin-top: 10px;">
-                <li><strong>Primary IP:</strong> Hoofd extern IP adres van de locatie</li>
-                <li><strong>Backup IP:</strong> Alternatief IP (optioneel)</li>
-                <li><strong>IP Range:</strong> Voor DHCP pools (optioneel)</li>
-                <li><strong>Auto Check-in:</strong> Schakel in om PWA app automatisch check-in te laten voorstellen</li>
+                <li><strong>Primary IP:</strong> het externe IP-adres van de locatie, of een netwerk (bijv. 82.123.45.0/24 of een IPv6-netwerk als 2001:db8:1:2::/64)</li>
+                <li><strong>Backup IP:</strong> een tweede adres of netwerk (optioneel), bijvoorbeeld voor een reservelijn of IPv6</li>
+                <li><strong>IP Range:</strong> begin en eind van een reeks adressen (optioneel)</li>
+                <li><strong>Auto Check-in:</strong> schakel in om de app automatisch een check-in te laten voorstellen</li>
             </ul>
+            <p style="margin-top: 10px;">Staat u nu op het netwerk van de locatie? Gebruik dan <em>Gebruik mijn huidige IP</em> bij het veld, zodat u niets hoeft over te typen. Heeft de locatie een IPv6-verbinding, vul dan ook het IPv6-netwerk in (zie hieronder wat PeopleDisplay nu van u ziet).</p>
         </div>
         
         <!-- ADD FORM -->
@@ -515,25 +563,27 @@ $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <div class="inline-form-grid">
                             <div class="form-field">
                                 <label>Primary IP Adres</label>
-                                <input type="text" name="primary_ip" placeholder="82.123.45.1" pattern="^(\d{1,3}\.){3}\d{1,3}$">
-                                <small>Extern IP adres van locatie WiFi</small>
+                                <input type="text" name="primary_ip" placeholder="82.123.45.1">
+                                <small>Extern IP-adres of netwerk van de locatie</small>
+                                <?php if ($mySuggest): ?><br><a href="#" class="fill-ip" data-ip="<?= htmlspecialchars($mySuggest) ?>">Gebruik mijn huidige IP (<?= htmlspecialchars($myIp) ?>)</a><?php endif; ?>
                             </div>
                             
                             <div class="form-field">
                                 <label>Backup IP Adres</label>
-                                <input type="text" name="backup_ip" placeholder="82.123.45.2" pattern="^(\d{1,3}\.){3}\d{1,3}$">
-                                <small>Alternatief IP (optioneel)</small>
+                                <input type="text" name="backup_ip" placeholder="82.123.45.2">
+                                <small>Tweede IP-adres of netwerk (optioneel)</small>
+                                <?php if ($myFamily === 6 && $myIp !== ''): ?><br><a href="#" class="fill-ip" data-ip="<?= htmlspecialchars($mySuggest) ?>">Gebruik mijn IPv6-netwerk (<?= htmlspecialchars($myIp) ?>)</a><?php endif; ?>
                             </div>
                             
                             <div class="form-field">
                                 <label>IP Range Start</label>
-                                <input type="text" name="ip_range_start" placeholder="82.123.45.1" pattern="^(\d{1,3}\.){3}\d{1,3}$">
+                                <input type="text" name="ip_range_start" placeholder="82.123.45.1">
                                 <small>Voor DHCP pools (optioneel)</small>
                             </div>
                             
                             <div class="form-field">
                                 <label>IP Range Eind</label>
-                                <input type="text" name="ip_range_end" placeholder="82.123.45.10" pattern="^(\d{1,3}\.){3}\d{1,3}$">
+                                <input type="text" name="ip_range_end" placeholder="82.123.45.10">
                                 <small>Eind van IP range (optioneel)</small>
                             </div>
                         </div>
@@ -552,16 +602,34 @@ $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </div>
         </div>
         
-        <!-- TEST BUTTON -->
-        <div class="card" style="padding: 15px; display: flex; justify-content: space-between; align-items: center;">
+        <!-- HUIDIG IP -->
+        <div class="card" style="padding: 15px;">
             <div>
-                <strong>🔍 Test Huidig IP:</strong>
-                <span class="ip-display"><?= htmlspecialchars($_SERVER['REMOTE_ADDR']) ?></span>
+                <strong>🔍 Uw IP-adres nu (zoals PeopleDisplay het ziet):</strong>
+                <span class="ip-display"><?= $myIp !== '' ? htmlspecialchars($myIp) : 'onbekend' ?></span>
+                <?php if ($myFamily): ?><small style="color:#666;">(IPv<?= $myFamily ?>)</small><?php endif; ?>
             </div>
-            <form method="POST" style="margin: 0;">
-                <input type="hidden" name="action" value="test_ip">
-                <button type="submit" class="btn-test">Test IP Match</button>
-            </form>
+            <div style="margin-top: 8px;">
+                <?php if ($myMatches): $m = $myMatches[0]; ?>
+                    <?php if ((int)$m['auto_checkin_enabled'] === 1): ?>
+                        ✅ Dit adres hoort bij <strong><?= htmlspecialchars($m['location_name']) ?></strong>.
+                        <?php if (count($myMatches) > 1): ?>
+                            <span style="color:#b26a00;">⚠️ Het past ook bij: <?= htmlspecialchars(implode(', ', array_map(fn($x) => $x['location_name'], array_slice($myMatches, 1)))) ?>.</span>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        ⚠️ Dit adres hoort bij <strong><?= htmlspecialchars($m['location_name']) ?></strong>, maar Auto Check-in staat daar uit.
+                    <?php endif; ?>
+                <?php elseif ($myIp === ''): ?>
+                    ⚠️ PeopleDisplay kan uw IP-adres niet vaststellen.
+                <?php else: ?>
+                    ⚠️ Dit adres hoort bij geen enkele locatie.
+                    <?php if ($myFamily === 6 && !pd_wifi_family_configured($wifiRows, 6)): ?>
+                        U komt nu via <strong>IPv6</strong> binnen en er is nog geen IPv6-netwerk ingesteld. Zolang dat zo is, kan de app niet beoordelen of een telefoon op een locatie zit en doet hij niets.
+                    <?php else: ?>
+                        Staat u op het netwerk van een locatie, vul dit adres dan bij die locatie in.
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
         </div>
         
         <!-- LOCATIONS LIST -->
@@ -652,25 +720,27 @@ $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 
                                                 <div class="form-field">
                                                     <label style="color: #333; font-weight: 600;">Primary IP Adres</label>
-                                                    <input type="text" name="primary_ip" value="<?= htmlspecialchars($loc['primary_ip'] ?? '') ?>" pattern="^(\d{1,3}\.){3}\d{1,3}$" placeholder="82.123.45.1" style="background: white; border: 2px solid #ddd;">
-                                                    <small style="color: #666;">Extern IP van locatie WiFi</small>
+                                                    <input type="text" name="primary_ip" value="<?= htmlspecialchars($loc['primary_ip'] ?? '') ?>" placeholder="82.123.45.1" style="background: white; border: 2px solid #ddd;">
+                                                    <small style="color: #666;">Extern IP-adres of netwerk van de locatie</small>
+                                                    <?php if ($mySuggest): ?><br><a href="#" class="fill-ip" data-ip="<?= htmlspecialchars($mySuggest) ?>">Gebruik mijn huidige IP (<?= htmlspecialchars($myIp) ?>)</a><?php endif; ?>
                                                 </div>
                                                 
                                                 <div class="form-field">
                                                     <label style="color: #333; font-weight: 600;">Backup IP Adres</label>
-                                                    <input type="text" name="backup_ip" value="<?= htmlspecialchars($loc['backup_ip'] ?? '') ?>" pattern="^(\d{1,3}\.){3}\d{1,3}$" placeholder="82.123.45.2" style="background: white; border: 2px solid #ddd;">
-                                                    <small style="color: #666;">Alternatief IP (optioneel)</small>
+                                                    <input type="text" name="backup_ip" value="<?= htmlspecialchars($loc['backup_ip'] ?? '') ?>" placeholder="82.123.45.2" style="background: white; border: 2px solid #ddd;">
+                                                    <small style="color: #666;">Tweede IP-adres of netwerk (optioneel)</small>
+                                                    <?php if ($myFamily === 6 && $myIp !== ''): ?><br><a href="#" class="fill-ip" data-ip="<?= htmlspecialchars($mySuggest) ?>">Gebruik mijn IPv6-netwerk (<?= htmlspecialchars($myIp) ?>)</a><?php endif; ?>
                                                 </div>
                                                 
                                                 <div class="form-field">
                                                     <label style="color: #333; font-weight: 600;">IP Range Start</label>
-                                                    <input type="text" name="ip_range_start" value="<?= htmlspecialchars($loc['ip_range_start'] ?? '') ?>" pattern="^(\d{1,3}\.){3}\d{1,3}$" placeholder="82.123.45.1" style="background: white; border: 2px solid #ddd;">
+                                                    <input type="text" name="ip_range_start" value="<?= htmlspecialchars($loc['ip_range_start'] ?? '') ?>" placeholder="82.123.45.1" style="background: white; border: 2px solid #ddd;">
                                                     <small style="color: #666;">Voor DHCP pools (optioneel)</small>
                                                 </div>
                                                 
                                                 <div class="form-field">
                                                     <label style="color: #333; font-weight: 600;">IP Range Eind</label>
-                                                    <input type="text" name="ip_range_end" value="<?= htmlspecialchars($loc['ip_range_end'] ?? '') ?>" pattern="^(\d{1,3}\.){3}\d{1,3}$" placeholder="82.123.45.10" style="background: white; border: 2px solid #ddd;">
+                                                    <input type="text" name="ip_range_end" value="<?= htmlspecialchars($loc['ip_range_end'] ?? '') ?>" placeholder="82.123.45.10" style="background: white; border: 2px solid #ddd;">
                                                     <small style="color: #666;">Eind van range (optioneel)</small>
                                                 </div>
                                             </div>
@@ -696,6 +766,15 @@ $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
     
     <script>
+        // "Gebruik mijn huidige IP": vult het veld ernaast in
+        document.addEventListener('click', function (e) {
+            const a = e.target.closest && e.target.closest('a.fill-ip');
+            if (!a) return;
+            e.preventDefault();
+            const field = a.closest('.form-field');
+            const input = field && field.querySelector('input[type="text"]');
+            if (input) { input.value = a.dataset.ip; input.focus(); }
+        });
         function toggleAddForm() {
             const form = document.getElementById('inlineAddForm');
             const btn = document.getElementById('toggleBtn');

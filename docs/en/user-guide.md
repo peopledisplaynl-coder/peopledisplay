@@ -294,6 +294,12 @@ After a PeopleDisplay update the app refreshes itself within a few minutes.
 
 If your administrator set this up for a location, the installed app offers to check you in automatically as soon as your phone is connected to that location's network. You can always simply tap IN or OUT yourself as well.
 
+- **Only while the app is open.** A web app cannot work while the phone is locked or the app is closed. As soon as you open the app again, it checks straight away.
+- **Checking in** — choose **Ja, check in** (yes, check in). If you choose **Niet nu** (not now), the app asks again in 30 minutes; **Vandaag niet meer** (not again today) stops it until tomorrow.
+- **Checking out** — if you are checked in and your phone loses the location's network, the app counts down 2 minutes. If you come back, the countdown stops. **Ik blijf ingecheckt** (I stay checked in) prevents a check-out for an hour. If there is no connection to PeopleDisplay (no internet), nothing happens.
+- **You are not checked out automatically** if an extra button is active (for example working from home) or if your phone was not at a location in the last hours.
+- **At which location?** You are checked in at your own location, unless the administrator allowed you to switch location.
+
 # Frequently asked questions
 
 **I can't find my name on the screen.**

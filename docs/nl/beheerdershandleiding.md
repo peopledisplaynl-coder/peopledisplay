@@ -162,7 +162,16 @@ Via **Locaties** beheer je de vestigingen.
 
 - **Nieuwe Locatie Toevoegen** — naam, korte code en adres.
 - **Bewerken** — wijzig een locatie. Een nieuwe naam wordt automatisch bij alle medewerkers van die locatie doorgevoerd.
-- **IP-configuratie en Auto Check-in** — vul het externe IP-adres van de locatie in (en eventueel een reserve-IP of IP-bereik) en zet **Auto Check-in** aan. Medewerkers die PeopleDisplay als app op hun telefoon hebben, krijgen dan voorgesteld om automatisch in te checken zodra ze op het netwerk van die locatie zijn. Met **Test IP Match** controleer je welk IP-adres je nu hebt.
+- **IP-configuratie en Auto Check-in** — vul het externe IP-adres van de locatie in (en eventueel een reserve-IP, een netwerk of een IP-bereik) en zet **Auto Check-in** aan. Medewerkers die PeopleDisplay als app op hun telefoon hebben, krijgen dan voorgesteld om automatisch in te checken zodra ze op het netwerk van die locatie zijn. Bovenaan de pagina staat **Uw IP-adres nu**: dat is het adres zoals PeopleDisplay het ziet, met de locatie waar het bij hoort. Staat u op het netwerk van de locatie, klik dan onder het invulveld op **Gebruik mijn huidige IP**.
+
+## Wifi-inchecken instellen
+
+- **Wat u kunt invullen** — een IPv4-adres (`82.123.45.1`), een netwerk (`82.123.45.0/24`), een IPv6-netwerk (`2001:db8:1:2::/64`) of een bereik met begin en eind. PeopleDisplay controleert dit bij het opslaan en weigert iets wat niet klopt.
+- **De server bepaalt het IP-adres** — de telefoon geeft zelf niets door en er wordt niets naar een externe dienst gestuurd. Een medewerker kan dus niet "doen alsof" hij op een locatie is.
+- **IPv6** — heeft het netwerk ook IPv6 (veel glasvezel- en mobiele verbindingen), vul dan ook het IPv6-netwerk in (de pagina stelt het `/64`-netwerk voor). Is er voor een soort adres niets ingevuld, dan doet de app niets: er wordt dan nooit iemand uitgecheckt.
+- **Wisselt het IP-adres van de locatie?** Gebruik dan een netwerk of bereik, of controleer het adres opnieuw als het veranderd is.
+- **Meerdere locaties met hetzelfde IP** — dat mag, maar PeopleDisplay waarschuwt u. Bij een gelijk adres wordt een medewerker op zijn eigen locatie ingecheckt als die erbij hoort, anders op de eerste locatie in de volgorde.
+- **Op welke locatie wordt iemand ingecheckt?** Op zijn eigen locatie. Alleen als bij de medewerker **Locatie wisselen** is toegestaan en de locatie in zijn lijst staat (of **Alle**), wordt hij ingecheckt op de locatie waar hij nu is.
 
 ## Volgorde van locaties
 

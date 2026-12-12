@@ -111,7 +111,7 @@ All return JSON and check the session/role themselves.
 | `heartbeat.php`, `check_session.php`, `check_session_status.php` | session liveness |
 | `get_all_employees.php`, `get_employee.php`, `get_employees_by_location.php` | employee data for screens |
 | `get_all_locations.php`, `get_sorted_filters.php` | filters |
-| `update_employee_status.php`, `check_location_by_ip.php` | WiFi auto check-in by IP range |
+| `update_employee_status.php`, `check_location_by_ip.php` | WiFi auto check-in (2.22.0): the server reads the IP address (`REMOTE_ADDR`, never from the request), matches it with `locations` (IPv4/IPv6, CIDR, range; `includes/wifi_helper.php`), and returns where the employee may check in. Both need a login; checking in needs a location match, checking out works like the normal OUT button |
 | `update_sub_status_until.php`, `get_button_config_until.php` | sub-status with end date |
 | `process_scan.php` | badge scans |
 | `generate_badges.php` | badge PDF (POST, same origin, `manage_badges`; thin endpoint on top of `includes/badge_pdf.php`) |
