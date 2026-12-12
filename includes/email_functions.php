@@ -56,6 +56,10 @@ $EMAIL_ERRORS = [];
 function sendEmail($to, $subject, $message, $options = []) {
     global $EMAIL_CONFIG, $EMAIL_LOG, $EMAIL_ERRORS;
     
+    // Een onderwerp is één regel: regeleinden zouden extra mailkoppen kunnen invoegen
+    $subject = trim(preg_replace('/[\r\n]+/', ' ', (string)$subject));
+    $to = trim((string)$to);
+
     // Validate inputs
     if (empty($to) || empty($subject) || empty($message)) {
         logEmailError("Missing required fields: to, subject, or message");
@@ -132,8 +136,20 @@ function sendEmailMail($to, $subject, $message, $options = []) {
     // MIME Version
     $headers[] = "MIME-Version: 1.0";
     
-    // Content-Type
-    if ($is_html) {
+    // Content-Type. HTML met een tekstversie ('text') gaat als multipart/alternative mee:
+    // mailprogramma's zonder HTML tonen dan gewoon de tekst met de link.
+    $altText = ($is_html && isset($options['text']) && $options['text'] !== '') ? (string)$options['text'] : null;
+    if ($altText !== null) {
+        $boundary = 'pd_' . bin2hex(random_bytes(12));
+        $headers[] = "Content-Type: multipart/alternative; boundary=\"{$boundary}\"";
+        $message = "--{$boundary}\r\n"
+            . "Content-Type: text/plain; charset={$charset}\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($altText)) . "\r\n"
+            . "--{$boundary}\r\n"
+            . "Content-Type: text/html; charset={$charset}\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($message)) . "\r\n"
+            . "--{$boundary}--";
+    } elseif ($is_html) {
         $headers[] = "Content-Type: text/html; charset={$charset}";
     } else {
         $headers[] = "Content-Type: text/plain; charset={$charset}";
@@ -146,7 +162,11 @@ function sendEmailMail($to, $subject, $message, $options = []) {
     $additional_params = "-f{$from_email}";
     
     // Send email
-    $sent = @mail($to, $subject, $message, $headers_string, $additional_params);
+    // Onderwerp met é, ï, ë enz. moet als MIME-woord (RFC 2047) mee, anders komt het vervormd aan
+    $mailSubject = preg_match('/[^\x20-\x7E]/', $subject)
+        ? mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n")
+        : $subject;
+    $sent = @mail($to, $mailSubject, $message, $headers_string, $additional_params);
     
     // Log result
     if ($sent) {
@@ -271,6 +291,9 @@ function sendEmailSMTP($to, $subject, $message, $options = []) {
         $mail->isHTML($is_html);
         $mail->Subject = $subject;
         $mail->Body = $message;
+        if ($is_html && isset($options['text']) && $options['text'] !== '') {
+            $mail->AltBody = (string)$options['text']; // tekstversie voor mailprogramma's zonder HTML
+        }
         
         // Send
         $mail->send();
@@ -434,18 +457,17 @@ function logEmailToDatabase($to, $subject, $message, $method, $status, $error = 
     try {
         if (isset($GLOBALS['db'])) {
             $db = $GLOBALS['db'];
+            // De tabel email_log (install.sql) heeft to_email, subject en status. De tekst van het
+            // bericht en de fout bewaren we bewust niet: er staan links en persoonsgegevens in.
             $stmt = $db->prepare("
-                INSERT INTO email_log 
-                (to_email, subject, message, method, status, error, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, NOW())
+                INSERT INTO email_log
+                (to_email, subject, status, created_at)
+                VALUES (?, ?, ?, NOW())
             ");
             $stmt->execute([
-                $to,
-                $subject,
-                substr($message, 0, 1000),  // Truncate long messages
-                $method,
-                $status,
-                $error
+                substr((string)$to, 0, 255),
+                substr((string)$subject, 0, 500),
+                substr((string)$status, 0, 50)
             ]);
         }
     } catch (Exception $e) {

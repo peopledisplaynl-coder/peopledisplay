@@ -145,7 +145,7 @@ If visitor registration is enabled, two blocks appear above the cards:
 
 ![Expected visitors and visitors inside](../images/bezoekers-blok.png)
 
-- **Verwachte Bezoekers** (expected visitors) — who registered for today but has not arrived yet. Tap **Check In** when the visitor arrives.
+- **Verwachte Bezoekers** (expected visitors) — who registered for today but has not arrived yet. Tap **Check In** when the visitor arrives; the contact person is then notified. A visitor on a multi-day visit appears here again every day.
 - **Bezoekers Binnen** (visitors inside) — who is in the building now. Tap **Check Out** when the visitor leaves.
 
 ## Registering a visitor
@@ -159,7 +159,7 @@ Visitors register themselves with the registration form (your administrator can 
 3. Choose the visit date and expected time, or tick **multi-day visit**.
 4. Click **Registreren** (register).
 
-The contact person receives an email that the visitor has registered.
+The contact person receives an email that the visitor has registered, and the visitor receives a confirmation with a clear **Inchecken** (check in) button. It only works on the day of the visit. For a visit over several days, the email and the form say that the visitor checks in and out **again every day**, with the same button. After checking in the visitor receives an email with the **Uitchecken** (check out) button. If the visitor sees the message that the confirmation email could not be sent, the registration has been saved: the visitor can then be checked in at the check-in screen.
 
 # Emergency overview (BHV)
 

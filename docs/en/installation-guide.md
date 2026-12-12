@@ -116,8 +116,8 @@ Some tasks must run at fixed times: resetting extra statuses whose end date has 
 |---|---|---|
 | `cron/cron_reset_expired_sub_status.php` | every 5 minutes | Resets extra statuses whose end date has passed |
 | `cron/daily_reset_cron.php` | daily at 23:00 | Sets all staff to OUT |
-| `cron/cron_auto_checkout.php` | daily at 23:55 | Checks out visitors (except multi-day visits) |
-| `cron/cron_auto_delete.php` | daily at 02:00 | Deletes visitor data after 7 days (GDPR) |
+| `cron/cron_auto_checkout.php` | daily at 23:55 | Checks out visitors at the end of the day (multi-day visitors check in again the next day) |
+| `cron/cron_auto_delete.php` | daily at 02:00 | Deletes visitor data 7 days after the visit (GDPR) |
 | `cron/cleanup_tokens_cron.php` | daily at 02:00 | Removes expired "stay logged in" tokens |
 | `cron/cron_infoscreen.php` | every 15 minutes | Fetches news, weather and agenda for the infoscreen (only needed when you use the infoscreen; with cron-job.org: `cron_endpoint.php?action=infoscreen_refresh&key=YOUR-KEY`) |
 

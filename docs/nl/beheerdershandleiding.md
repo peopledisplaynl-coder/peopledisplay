@@ -184,15 +184,32 @@ Via **Bezoekers** zie je wie er vandaag is aangemeld, binnen is of al is vertrok
 
 ![Bezoekers beheren](../images/bezoekers-beheer.png)
 
-Filter op datum, status en locatie. Met de knop in de kolom **Acties** check je een bezoeker in (✓) of uit (→).
+Filter op datum, status en locatie. Een meerdaags bezoek staat op elke dag van de periode in de lijst. Met de knoppen in de kolom **Acties** check je een bezoeker in (✓) of uit (→), of annuleer je een bezoek dat niet doorgaat (✕, de status wordt **Geannuleerd**).
+
+Staat er boven de lijst een oranje melding, dan staan er bezoekers nog op **BINNEN** van een eerdere dag. Klik op **Bekijk**, check ze uit en controleer of de taak *cron_auto_checkout* draait (zie [Automatische taken](#automatische-taken)).
+
+### Hoe een bezoek verloopt
+
+1. De bezoeker meldt zich aan via het formulier en krijgt een e-mail met de knop **Inchecken**. De contactpersoon krijgt een melding.
+2. **Alleen op de dag van het bezoek** werkt de link: de bezoeker bevestigt de privacyverklaring en is ingecheckt. Je kunt hem ook zelf inchecken met de knop **Check In** op het aanmeldscherm (Verwachte Bezoekers) of hier in het beheer. De contactpersoon krijgt een melding.
+3. Na het inchecken krijgt de bezoeker een e-mail met de knop **Uitchecken**. Die vraagt eerst om een bevestiging ("Ja, ik vertrek"), zodat een mailprogramma dat de link vooraf opent niemand uitcheckt.
+4. Elke avond (23:55) checkt de cronjob iedereen die nog binnen is uit.
+5. Bij een **meerdaags bezoek** checkt de bezoeker elke dag opnieuw in en uit, met dezelfde knop uit de bevestigingsmail (dat staat duidelijk in de e-mail, op het formulier en op de pagina's na het in- en uitchecken); na het uitchecken staat hij de volgende dag weer bij de verwachte bezoekers, tot en met de einddatum.
+6. Bezoekersgegevens worden **7 dagen na het bezoek** (bij een meerdaags bezoek: na de laatste dag) automatisch gewist.
 
 ## Het registratieformulier
 
-Met **Registratieformulier** open je het formulier waarmee bezoekers zich zelf aanmelden (`/visitor_register.php`). Zet de link op je website of hang een QR-code met die link bij de ingang. Het formulier staat beschreven in de Gebruikershandleiding.
+Met **Registratieformulier** open je het formulier waarmee bezoekers zich zelf aanmelden (`/visitor_register.php`). Zet de link op je website of hang een QR-code met die link bij de ingang. Het formulier staat beschreven in de Gebruikershandleiding. Het controleert de invoer (geldig e-mailadres, datum niet in het verleden, locatie en contactpersoon uit de lijst) en beperkt misbruik: een verborgen veld voor robots, maximaal 5 aanmeldingen per e-mailadres per 24 uur en maximaal 200 per uur voor de hele installatie.
 
 ## E-mails voor bezoekers
 
-Bij een aanmelding en bij het inchecken krijgt de contactpersoon een e-mail. Via **Bezoeker Emails** stel je een **fallback-adres** in (bijvoorbeeld de receptie) dat de melding krijgt als de contactpersoon geen e-mailadres heeft.
+Bij een aanmelding en bij het inchecken krijgt de contactpersoon een e-mail. Via **Bezoeker Emails** stel je een **fallback-adres** in (bijvoorbeeld de receptie) dat de melding krijgt als de contactpersoon geen e-mailadres heeft. In die melding staat voor wie de bezoeker is.
+
+De e-mails aan bezoekers zijn opgemaakt met een duidelijke groene knop (**Inchecken** of **Uitchecken**) in plaats van een lange link. Onder de knop staat de link nog een keer, voor als de knop niet werkt, en wie geen opgemaakte e-mail kan tonen ziet dezelfde tekst met de link. De e-mail is ondertekend met de naam van je organisatie (zie hieronder).
+
+### Privacyverklaring: gegevens van je organisatie
+
+Bezoekers lezen de privacyverklaring (`/privacy.php`) voordat ze inchecken. De gegevens van **jouw organisatie** daarin vul je zelf in bij **Bezoeker Emails**: de **naam van de organisatie**, een **adres** (optioneel), een **e-mailadres voor privacyvragen** en een **telefoonnummer** (optioneel). De organisatie staat in de verklaring als de partij die verantwoordelijk is voor de verwerking; PeopleDisplay is alleen de software. Vul minimaal de naam en een e-mailadres of telefoonnummer in. Zolang dat ontbreekt zien bezoekers geen contactgegevens en zie jij als beheerder een melding op de privacyverklaring en bij Bezoekers. Laat de tekst zo nodig controleren door je functionaris gegevensbescherming of een jurist.
 
 ![E-mailinstellingen voor bezoekers](../images/bezoeker-emails.png)
 

@@ -143,7 +143,7 @@ Als bezoekersregistratie aan staat, zie je boven de kaarten twee blokken:
 
 ![Verwachte bezoekers en bezoekers binnen](../images/bezoekers-blok.png)
 
-- **Verwachte Bezoekers** — wie zich vandaag heeft aangemeld maar nog niet binnen is. Tik op **Check In** als de bezoeker arriveert.
+- **Verwachte Bezoekers** — wie zich vandaag heeft aangemeld maar nog niet binnen is. Tik op **Check In** als de bezoeker arriveert; de contactpersoon krijgt dan een melding. Een bezoeker met een bezoek over meerdere dagen staat hier elke dag opnieuw.
 - **Bezoekers Binnen** — wie nu in het gebouw is. Tik op **Check Out** als de bezoeker vertrekt.
 
 ## Een bezoeker aanmelden
@@ -157,7 +157,7 @@ Bezoekers melden zich zelf aan via het registratieformulier (de beheerder kan de
 3. Kies de bezoekdatum en verwachte tijd, of vink **bezoek over meerdere dagen** aan.
 4. Klik op **Registreren**.
 
-De contactpersoon krijgt een e-mail dat de bezoeker is aangemeld.
+De contactpersoon krijgt een e-mail dat de bezoeker is aangemeld, en de bezoeker een bevestiging met een duidelijke knop **Inchecken**. Die werkt alleen op de dag van het bezoek. Bij een bezoek over meerdere dagen staat in de e-mail en op het formulier dat de bezoeker **elke dag opnieuw** in- en uitcheckt, met dezelfde knop. Na het inchecken krijgt de bezoeker een e-mail met de knop **Uitchecken**. Ziet de bezoeker de melding dat de bevestigingsmail niet verstuurd kon worden, dan is de aanmelding wel opgeslagen: de bezoeker kan zich dan bij het aanmeldscherm laten inchecken.
 
 # BHV-overzicht
 

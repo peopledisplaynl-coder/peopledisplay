@@ -24,6 +24,7 @@
 // Load dependencies
 require_once __DIR__ . '/email_functions.php';
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/visitor_helper.php';
 
 /**
  * Generate secure token
@@ -32,195 +33,201 @@ function generateSecureToken($length = 32) {
     return bin2hex(random_bytes($length));
 }
 
-/**
- * ═══════════════════════════════════════════════════════════
- * SEND REGISTRATION EMAIL TO VISITOR
- * ═══════════════════════════════════════════════════════════
- * 
- * Sent when visitor registers via visitor_register.php
- * Contains check-in link
- */
-function sendRegistrationEmail($db, $visitorId) {
-    // Fetch visitor data
+/** Haalt een bezoeker op, of null. */
+function pd_email_visitor($db, $visitorId) {
     $stmt = $db->prepare("SELECT * FROM visitors WHERE id = ?");
     $stmt->execute([$visitorId]);
     $visitor = $stmt->fetch(PDO::FETCH_ASSOC);
-    
     if (!$visitor) {
         logEmailError("Visitor not found: ID {$visitorId}");
-        return false;
+        return null;
     }
-    
-    // Build check-in URL
-    $checkinUrl = 'https://' . $_SERVER['HTTP_HOST'] . '/visitor_checkin.php?token=' . $visitor['checkin_token'];
-    
-    // Format date
-    if ($visitor['is_multi_day']) {
-        $dateText = date('d-m-Y', strtotime($visitor['start_date'])) . ' t/m ' . date('d-m-Y', strtotime($visitor['end_date']));
-    } else {
-        $dateText = date('d-m-Y', strtotime($visitor['bezoek_datum']));
-    }
-    
-    // Email content
-    $subject = 'Bevestiging bezoekersregistratie - PeopleDisplay';
-    $message = "Beste {$visitor['voornaam']},
+    return $visitor;
+}
 
-U bent succesvol geregistreerd als bezoeker bij PeopleDisplay.
+/** Zet een vlag (bijv. registration_email_sent) als de mail is verstuurd. */
+function pd_email_mark($db, $visitorId, $column, $sent) {
+    if (!$sent || !in_array($column, ['registration_email_sent', 'checkin_email_sent', 'checkout_email_sent'], true)) return;
+    try {
+        $db->prepare("UPDATE visitors SET {$column} = 1 WHERE id = ?")->execute([$visitorId]);
+    } catch (Exception $e) { /* vlag is alleen informatief */ }
+}
 
-Gegevens:
-━━━━━━━━━━━━━━━━
-Naam: {$visitor['voornaam']} {$visitor['achternaam']}
-Bedrijf: {$visitor['bedrijf']}
-Locatie: {$visitor['locatie']}
-Datum: {$dateText}
-Tijd: {$visitor['tijd']}
-Contactpersoon: {$visitor['contactpersoon']}
-
-Bij aankomst:
-━━━━━━━━━━━━━━━━
-Klik op deze link om in te checken:
-{$checkinUrl}
-
-U wordt gevraagd akkoord te gaan met onze privacyverklaring.
-
-Met vriendelijke groet,
-PeopleDisplay
-
----
-Deze link is 30 dagen geldig.
-";
-
-    // Send via centralized system
-    return sendEmail($visitor['email'], $subject, $message);
+/** Verstuurt een bezoekersmail als HTML met tekstversie. */
+function pd_email_send_visitor($to, $subject, array $m): bool
+{
+    [$html, $text] = pd_email_render($m);
+    return sendEmail($to, $subject, $html, ['html' => true, 'text' => $text]);
 }
 
 /**
  * ═══════════════════════════════════════════════════════════
- * SEND CHECKOUT EMAIL WITH LINK
+ * SEND REGISTRATION EMAIL TO VISITOR
  * ═══════════════════════════════════════════════════════════
- * 
- * Sent when visitor checks in
- * Contains check-out link
+ *
+ * Sent when visitor registers via visitor_register.php
+ * Contains a check-in button. Returns true when the mail was sent.
+ */
+function sendRegistrationEmail($db, $visitorId) {
+    $visitor = pd_email_visitor($db, $visitorId);
+    if (!$visitor) return false;
+
+    $checkinUrl = pd_visitor_base_url() . '/visitor_checkin.php?token=' . $visitor['checkin_token'];
+    $dateText = pd_visitor_date_text($visitor);
+    $timeText = pd_visitor_time_text($visitor['tijd']);
+    $multi = !empty($visitor['is_multi_day']);
+    [, $lastDay] = pd_visitor_days($visitor);
+    $lastText = $lastDay ? date('d-m-Y', strtotime($lastDay)) : $dateText;
+
+    $rows = ['Naam' => trim("{$visitor['voornaam']} {$visitor['achternaam']}")];
+    if (trim((string)$visitor['bedrijf']) !== '') $rows['Bedrijf'] = $visitor['bedrijf'];
+    $rows['Locatie'] = $visitor['locatie'];
+    $rows[$multi ? 'Periode' : 'Datum'] = $dateText;
+    if ($timeText !== '') $rows['Verwachte tijd'] = $timeText;
+    $rows['Contactpersoon'] = $visitor['contactpersoon'];
+
+    $m = [
+        'sender'   => pd_visitor_sender_name($db),
+        'greeting' => "Beste {$visitor['voornaam']},",
+        'intro'    => "U bent geregistreerd als bezoeker bij {$visitor['locatie']}.",
+        'rows'     => $rows,
+        'heading'  => 'Bij aankomst',
+        'button'   => [
+            'label' => 'Inchecken',
+            'url'   => $checkinUrl,
+            'hint'  => 'Klik op de knop als u aankomt. U wordt gevraagd akkoord te gaan met de privacyverklaring.',
+        ],
+    ];
+    if ($multi) {
+        $m['notice'] = [
+            'title' => 'Uw bezoek duurt meerdere dagen',
+            'text'  => "U bent verwacht van {$dateText}. U moet elke dag opnieuw inchecken en uitchecken.\n"
+                     . "Gebruik elke dag opnieuw de knop 'Inchecken' in deze e-mail: dezelfde knop blijft werken tot en met {$lastText}. "
+                     . "Bewaar deze e-mail dus tot het einde van uw bezoek.\n"
+                     . "Na elke check-in krijgt u een nieuwe e-mail met de knop om weer uit te checken.",
+        ];
+    } else {
+        $m['after'] = 'Inchecken kan alleen op de dag van uw bezoek.';
+    }
+
+    $sent = pd_email_send_visitor($visitor['email'], 'Bevestiging bezoekersregistratie - ' . $visitor['locatie'], $m);
+    pd_email_mark($db, $visitorId, 'registration_email_sent', $sent);
+    return $sent;
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════
+ * SEND CHECKOUT EMAIL WITH BUTTON
+ * ═══════════════════════════════════════════════════════════
+ *
+ * Sent when visitor checks in. Contains the check-out button (the page asks for a confirmation).
  */
 function sendCheckoutEmail($db, $visitorId) {
-    // Fetch visitor data
-    $stmt = $db->prepare("SELECT * FROM visitors WHERE id = ?");
-    $stmt->execute([$visitorId]);
-    $visitor = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    if (!$visitor) {
-        logEmailError("Visitor not found: ID {$visitorId}");
-        return false;
+    $visitor = pd_email_visitor($db, $visitorId);
+    if (!$visitor) return false;
+
+    $base = pd_visitor_base_url();
+    $checkoutUrl = $base . '/visitor_checkout.php?token=' . $visitor['checkout_token'];
+    $multi = !empty($visitor['is_multi_day']);
+    [, $lastDay] = pd_visitor_days($visitor);
+
+    $m = [
+        'sender'   => pd_visitor_sender_name($db),
+        'greeting' => "Beste {$visitor['voornaam']},",
+        'intro'    => "Bedankt voor het inchecken bij {$visitor['locatie']}.",
+        'heading'  => 'Wanneer u vertrekt',
+        'button'   => [
+            'label' => 'Uitchecken',
+            'url'   => $checkoutUrl,
+            'hint'  => 'Klik op de knop en bevestig dat u vertrekt. Zo houden wij een actueel overzicht van wie er in het gebouw is.',
+        ],
+    ];
+    if ($multi && $lastDay && $lastDay > date('Y-m-d')) {
+        $m['notice'] = [
+            'title' => 'Komt u morgen weer?',
+            'text'  => 'Uw bezoek duurt tot en met ' . date('d-m-Y', strtotime($lastDay)) . '. Check de volgende dag opnieuw in met de knop '
+                     . "'Inchecken' in uw bevestigingsmail, of met de link hieronder. U krijgt dan weer een nieuwe e-mail om uit te checken.",
+            'link'  => ['Inchecken voor de volgende dag', $base . '/visitor_checkin.php?token=' . $visitor['checkin_token']],
+        ];
     }
-    
-    // Build checkout URL
-    $checkoutUrl = 'https://' . $_SERVER['HTTP_HOST'] . '/visitor_checkout.php?token=' . $visitor['checkout_token'];
-    
-    // Email content
-    $subject = 'Check-out link - PeopleDisplay';
-    $message = "Beste {$visitor['voornaam']},
 
-Bedankt voor het inchecken bij {$visitor['locatie']}.
-
-Wanneer u vertrekt:
-━━━━━━━━━━━━━━━━
-Klik op deze link om uit te checken:
-{$checkoutUrl}
-
-Dit helpt ons om een actueel overzicht te houden van aanwezige bezoekers.
-
-Met vriendelijke groet,
-PeopleDisplay
-
----
-Deze link is 30 dagen geldig.
-";
-
-    // Send via centralized system
-    return sendEmail($visitor['email'], $subject, $message);
+    $sent = pd_email_send_visitor($visitor['email'], 'Uitchecken - ' . $visitor['locatie'], $m);
+    pd_email_mark($db, $visitorId, 'checkout_email_sent', $sent);
+    return $sent;
 }
 
 /**
  * ═══════════════════════════════════════════════════════════
  * NOTIFY EMPLOYEE ABOUT VISITOR
  * ═══════════════════════════════════════════════════════════
- * 
+ *
+ * Goes to the contact person. Without an e-mail address for that person, the fallback address
+ * from Bezoeker Emails (config.visitor_notification_fallback_email) receives it.
+ *
  * @param object $db         Database connection
  * @param int    $visitorId  Visitor ID
  * @param string $type       'registration' or 'checkin'
- * @return bool              Success
+ * @return bool              True when a mail was sent
  */
 function sendEmployeeNotification($db, $visitorId, $type) {
-    global $EMAIL_CONFIG;
-    
-    // Fetch visitor data
-    $stmt = $db->prepare("SELECT * FROM visitors WHERE id = ?");
-    $stmt->execute([$visitorId]);
-    $visitor = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    if (!$visitor) {
-        logEmailError("Visitor not found for notification: ID {$visitorId}");
+    if (!in_array($type, ['registration', 'checkin'], true)) {
+        logEmailError("Unknown notification type: {$type}");
         return false;
     }
-    
-    // Find employee email
-    // Try exact match first
+    $visitor = pd_email_visitor($db, $visitorId);
+    if (!$visitor) return false;
+
+    // The contact person is chosen from a list with "Voornaam Achternaam"; naam is the older field
     $stmt = $db->prepare("
-        SELECT naam, email FROM employees 
-        WHERE naam = ? 
-        AND locatie = ? 
-        AND email IS NOT NULL 
-        AND email != ''
-        AND actief = 1
+        SELECT CONCAT(TRIM(Voornaam), ' ', TRIM(Achternaam)) AS naam, email FROM employees
+        WHERE locatie = ?
+          AND (naam = ? OR CONCAT(TRIM(Voornaam), ' ', TRIM(Achternaam)) = ?)
+          AND email IS NOT NULL AND email != ''
+          AND actief = 1
         LIMIT 1
     ");
-    $stmt->execute([
-        $visitor['contactpersoon'],
-        $visitor['locatie']
-    ]);
+    $stmt->execute([$visitor['locatie'], $visitor['contactpersoon'], $visitor['contactpersoon']]);
     $employee = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    // If not found, try LIKE search
-    if (!$employee) {
-        $stmt = $db->prepare("
-            SELECT naam, email FROM employees 
-            WHERE naam LIKE ? 
-            AND locatie = ? 
-            AND email IS NOT NULL 
-            AND email != ''
-            AND actief = 1
-            LIMIT 1
-        ");
-        $stmt->execute([
-            '%' . $visitor['contactpersoon'] . '%',
-            $visitor['locatie']
-        ]);
-        $employee = $stmt->fetch(PDO::FETCH_ASSOC);
-    }
-    
-    if (!$employee || empty($employee['email'])) {
-        logEmail("No email found for employee: {$visitor['contactpersoon']} at {$visitor['locatie']}");
-        return false;  // Not an error, just no email available
-    }
-    
-    // Format date
-    if ($visitor['is_multi_day']) {
-        $dateText = date('d-m-Y', strtotime($visitor['start_date'])) . ' t/m ' . date('d-m-Y', strtotime($visitor['end_date']));
-    } else {
-        $dateText = date('d-m-Y', strtotime($visitor['bezoek_datum']));
-    }
-    
-    // Build email based on type
-    if ($type === 'registration') {
-        // Visitor registered - notify contact person
-        $subject = "Bezoeker aangemeld - {$visitor['voornaam']} {$visitor['achternaam']} op {$dateText}";
-        $message = "Beste {$employee['naam']},
 
-Er is een bezoeker voor u aangemeld:
+    $recipient = $employee['email'] ?? '';
+    $recipientName = $employee['naam'] ?? $visitor['contactpersoon'];
+    $viaFallback = false;
+
+    if ($recipient === '') {
+        try {
+            $fb = $db->query("SELECT visitor_notification_fallback_email FROM config WHERE id = 1")->fetchColumn();
+        } catch (Exception $e) {
+            $fb = '';
+        }
+        if (is_string($fb) && filter_var($fb, FILTER_VALIDATE_EMAIL)) {
+            $recipient = $fb;
+            $viaFallback = true;
+        }
+    }
+    if ($recipient === '') {
+        logEmail("No email found for employee: {$visitor['contactpersoon']} at {$visitor['locatie']} (and no fallback address)");
+        return false;
+    }
+
+    $dateText = pd_visitor_date_text($visitor);
+    $timeText = pd_visitor_time_text($visitor['tijd']);
+    $greeting = $viaFallback ? 'Beste collega' : "Beste {$recipientName}";
+    $forWhom = $viaFallback ? "Er is een bezoeker voor {$visitor['contactpersoon']} (geen e-mailadres bekend)" : 'Er is een bezoeker voor u';
+    $name = "{$visitor['voornaam']} {$visitor['achternaam']}";
+    $sig = pd_visitor_sender_name($db);
+    $multiNote = !empty($visitor['is_multi_day'])
+        ? "Dit is een bezoek over meerdere dagen: de bezoeker checkt elke dag opnieuw in en u krijgt elke dag een melding.\n\n"
+        : '';
+
+    if ($type === 'registration') {
+        $subject = "Bezoeker aangemeld - {$name} op {$dateText}";
+        $message = "{$greeting},
+
+{$forWhom} aangemeld:
 
 Bezoeker Gegevens:
 ━━━━━━━━━━━━━━━━
-Naam: {$visitor['voornaam']} {$visitor['achternaam']}
+Naam: {$name}
 Bedrijf: {$visitor['bedrijf']}
 Email: {$visitor['email']}
 Telefoon: {$visitor['telefoon']}
@@ -228,26 +235,23 @@ Telefoon: {$visitor['telefoon']}
 Bezoek Details:
 ━━━━━━━━━━━━━━━━
 Datum: {$dateText}
-Tijd: {$visitor['tijd']}
-Locatie: {$visitor['locatie']}
+" . ($timeText !== '' ? "Verwachte tijd: {$timeText}\n" : '') . "Locatie: {$visitor['locatie']}
 
-De bezoeker zal zich bij aankomst inchecken via email link.
+De bezoeker zal zich bij aankomst inchecken via de knop in de e-mail.
 U ontvangt dan een notificatie.
 
-Met vriendelijke groet,
-PeopleDisplay
+{$multiNote}Met vriendelijke groet,
+{$sig}
 ";
-        
-    } elseif ($type === 'checkin') {
-        // Visitor checked in - notify contact person
-        $subject = "Bezoeker gearriveerd - {$visitor['voornaam']} {$visitor['achternaam']}";
-        $message = "Beste {$employee['naam']},
+    } else {
+        $subject = "Bezoeker gearriveerd - {$name}";
+        $message = "{$greeting},
 
-Uw bezoeker is gearriveerd en heeft ingecheckt:
+" . ($viaFallback ? "De bezoeker van {$visitor['contactpersoon']} is gearriveerd" : 'Uw bezoeker is gearriveerd') . " en heeft ingecheckt:
 
 Bezoeker:
 ━━━━━━━━━━━━━━━━
-Naam: {$visitor['voornaam']} {$visitor['achternaam']}
+Naam: {$name}
 Bedrijf: {$visitor['bedrijf']}
 Email: {$visitor['email']}
 
@@ -257,16 +261,11 @@ Tijd: " . date('H:i') . "
 Locatie: {$visitor['locatie']}
 
 Met vriendelijke groet,
-PeopleDisplay
+{$sig}
 ";
-        
-    } else {
-        logEmailError("Unknown notification type: {$type}");
-        return false;
     }
-    
-    // Send via centralized system
-    return sendEmail($employee['email'], $subject, $message);
+
+    return sendEmail($recipient, $subject, $message);
 }
 
 /**
@@ -284,10 +283,5 @@ function getVisitorFullName($visitor) {
  * ═══════════════════════════════════════════════════════════
  */
 function getVisitorDateRange($visitor) {
-    if ($visitor['is_multi_day']) {
-        return date('d-m-Y', strtotime($visitor['start_date'])) . ' t/m ' . 
-               date('d-m-Y', strtotime($visitor['end_date']));
-    } else {
-        return date('d-m-Y', strtotime($visitor['bezoek_datum']));
-    }
+    return pd_visitor_date_text($visitor);
 }

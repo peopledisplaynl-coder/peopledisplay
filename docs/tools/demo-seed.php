@@ -368,7 +368,9 @@ $db->prepare("UPDATE config SET
         button3_ask_until = 1, button2_ask_until = 1,
         license_key = 'PDIS-TUNL-DEMO-0000', license_tier = 'unlimited', license_domain = ?,
         license_activated_at = NOW(), license_status = 'active',
-        eula_accepted = 1, eula_accepted_at = NOW(), current_version = ?
+        eula_accepted = 1, eula_accepted_at = NOW(), current_version = ?,
+        privacy_org_name = 'Stichting Voorbeeldschool', privacy_org_address = 'Schoolstraat 1\n1234 AB Voorbeeldstad',
+        privacy_contact_email = 'privacy@voorbeeldschool.nl', privacy_contact_phone = '013 123 45 67'
     WHERE id = 1")
    ->execute([json_encode($features['visibleFields']), json_encode($allLocations), getenv('PD_DEMO_DOMAIN') ?: 'localhost', trim(json_decode(file_get_contents($root . '/version.json'), true)['version'])]);
 

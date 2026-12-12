@@ -18,6 +18,7 @@ pd_session_start();
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/visitor_helper.php';
 
 // Beveiliging: alleen voor ingelogde gebruikers (gewone inlog of kiosk-inlog)
 header('Content-Type: application/json');
@@ -47,12 +48,8 @@ try {
             created_at
         FROM visitors
         WHERE status = 'BINNEN'
-        AND (
-            (is_multi_day = 0 AND DATE(bezoek_datum) = CURDATE())
-            OR
-            (is_multi_day = 1 AND CURDATE() BETWEEN DATE(start_date) AND DATE(end_date))
-        )
-        ORDER BY tijd ASC
+        AND " . PD_VISITOR_TODAY_SQL . "
+        ORDER BY checked_in_at ASC, tijd ASC
     ");
     
     $stmt->execute();
@@ -65,13 +62,11 @@ try {
             'naam' => $v['voornaam'] . ' ' . $v['achternaam'],
             'bedrijf' => $v['bedrijf'] ?: '-',
             'locatie' => $v['locatie'],
-            'tijd' => date('H:i', strtotime($v['tijd'])),
+            'tijd' => pd_visitor_time_text($v['tijd']),
             'status' => $v['status'],
             'checked_in_at' => $v['checked_in_at'], // shown as check-in time on the screen
             'is_multi_day' => (bool)$v['is_multi_day'],
-            'date_display' => $v['is_multi_day'] 
-                ? date('d-m', strtotime($v['start_date'])) . ' t/m ' . date('d-m', strtotime($v['end_date']))
-                : date('d-m-Y', strtotime($v['bezoek_datum']))
+            'date_display' => pd_visitor_date_text($v)
         ];
     }, $visitors);
     
@@ -82,8 +77,10 @@ try {
     ]);
     
 } catch (Exception $e) {
+    error_log('get_visitors_inside.php: ' . $e->getMessage());
+    http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error' => $e->getMessage()
+        'error' => 'Bezoekers konden niet worden geladen'
     ]);
 }

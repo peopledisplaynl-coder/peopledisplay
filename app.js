@@ -3169,14 +3169,13 @@ if (subOriginal) {  // Gebruik origineel (BUTTON1/BUTTON2/BUTTON3)
         const locatie = (visitor.locatie || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         
         // Format time (HH:MM)
+        // De server stuurt "2026-12-11 14:30:00" (servertijd). Niet via new Date() lezen: Safari op
+        // iPad/iPhone kan dat formaat niet lezen en toont dan "Invalid Date".
         let tijd = '--:--';
-        if (visitor.checked_in_at) {
-          try {
-            const date = new Date(visitor.checked_in_at);
-            tijd = date.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-          } catch (e) {
-            tijd = visitor.checked_in_at.substring(11, 16);
-          }
+        if (visitor.checked_in_at && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(visitor.checked_in_at)) {
+          tijd = String(visitor.checked_in_at).substring(11, 16);
+        } else if (visitor.tijd) {
+          tijd = String(visitor.tijd).substring(0, 5);
         }
         
         tile.innerHTML = `

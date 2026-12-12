@@ -1,12 +1,39 @@
 {
-    "version": "2.20.0",
+    "version": "2.21.1",
     "critical": false,
-    "message": "Nieuw: de badge generator is vernieuwd met echte voorvertoning, een eigen kleur, achterkant en keuze tussen 10 per A4 of 1 per pagina. Verschillende fouten opgelost.",
+    "message": "Bezoekers: e-mails met een duidelijke knop in plaats van een lange link, een duidelijke melding bij bezoeken over meerdere dagen en eigen organisatiegegevens in de privacyverklaring.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
-    "release_date": "2026-12-09",
+    "release_date": "2026-12-12",
     "changelog": [
+        {
+            "version": "2.21.1",
+            "date": "2026-12-12",
+            "changes": [
+                "Nieuw: de e-mails aan bezoekers hebben een duidelijke groene knop Inchecken of Uitchecken in plaats van een lange link. Onder de knop staat de link nog een keer en de mail heeft ook een tekstversie voor mailprogramma's zonder opmaak. De mail is ondertekend met de naam van de organisatie",
+                "Nieuw: bij een bezoek over meerdere dagen staat in de bevestigingsmail, op het aanmeldformulier en op de pagina's na het in- en uitchecken duidelijk dat de bezoeker elke dag opnieuw in- en uitcheckt met dezelfde knop. In de uitcheckmail staat een link om de volgende dag weer in te checken, en de contactpersoon leest dat het een meerdaags bezoek is",
+                "Nieuw: bij Bezoeker Emails vul je de gegevens van je eigen organisatie in voor de privacyverklaring: naam, adres, e-mailadres en telefoonnummer. De verklaring noemt die organisatie als verantwoordelijke en vermeldt dat PeopleDisplay alleen de software is. De voorbeeldgegevens (privacy@uwbedrijf.nl en een telefoonnummer) zijn verdwenen; zijn de gegevens niet ingevuld, dan ziet een bezoeker een neutrale tekst en zie jij als beheerder een melding bij de privacyverklaring en bij Bezoekers",
+                "Verbeterd: de privacyverklaring toonde als datum steeds de datum van vandaag en sprak van een versleutelde database. De datum is weggehaald en de tekst zegt nu wat klopt (een database die alleen met een wachtwoord toegankelijk is)"
+            ]
+        },
+        {
+            "version": "2.21.0",
+            "date": "2026-12-11",
+            "changes": [
+                "Opgelost: Bulk acties, Bezoekers Reset gaf een databasefout en checkte niemand uit. Alle bezoekers die nog binnen zijn worden nu op vertrokken gezet",
+                "Opgelost: het fallback-adres bij Bezoeker Emails werd nergens gebruikt. Heeft de contactpersoon geen e-mailadres, dan krijgt dat adres nu de melding, met de naam van de contactpersoon erin. De contactpersoon wordt voortaan gevonden op voornaam en achternaam zoals in de keuzelijst",
+                "Opgelost: inchecken en uitchecken via de e-maillink en de nachtelijke auto-checkout legden geen tijd vast, waardoor bij Bezoekers binnen een streepje stond. Nu worden de aankomst- en vertrektijd altijd bewaard en blijft de verwachte tijd staan",
+                "Opgelost: een bezoek over meerdere dagen werd bewaard met de dag van aanmelden als bezoekdatum. De bezoekdatum is nu de eerste dag, het beheer toont de periode en laat het bezoek op elke dag van de periode zien. De bezoeker checkt elke dag opnieuw in (met dezelfde link of op het aanmeldscherm) en staat de volgende dag weer bij de verwachte bezoekers; de nachtelijke cronjob checkt iedereen uit, ook meerdaagse bezoekers en wie van een eerdere dag nog binnen stond",
+                "Opgelost: bezoekersgegevens werden 7 dagen na de aanmelding gewist. Wie zich meer dan een week vooruit aanmeldde, was dus al weg op de dag van het bezoek. Nu wordt 7 dagen na het (laatste) bezoek gewist, ook de e-maillogregels. De privacyverklaring en de handleidingen zeggen dat nu ook",
+                "Verbeterd: de e-maillink om in te checken werkt alleen nog op de dag van het bezoek en maar één keer (geen dubbele mails meer bij twee keer klikken). De link om uit te checken vraagt eerst om een bevestiging, zodat een mailprogramma dat de link vooraf opent niemand uitcheckt, en geeft de juiste melding als je nog niet bent ingecheckt",
+                "Verbeterd: het aanmeldformulier voor bezoekers controleert de invoer (geldig e-mailadres en telefoonnummer, datum niet in het verleden, locatie en contactpersoon uit de lijst, maximale lengtes) en toont geen databasefouten meer. Het blijft gevuld na een fout, registreert niet dubbel bij vernieuwen en meldt het als de bevestigingsmail niet verstuurd kon worden. Tegen misbruik: een verborgen veld voor robots, maximaal 5 aanmeldingen per e-mailadres per 24 uur en 200 per uur in totaal",
+                "Verbeterd: e-mails aan bezoekers tonen de tijd zonder seconden, de links worden veilig opgebouwd (geldige hostnaam, http alleen voor lokaal testen), het onderwerp is één regel en wordt goed gecodeerd (namen met é of ï komen niet meer vervormd aan) en het e-maillogboek (email_log) werkt weer: er wordt alleen ontvanger, onderwerp en status in bewaard",
+                "Verbeterd: het aanmeldscherm toont de inchecktijd bij Bezoekers binnen ook op iPad en iPhone (daar stond Invalid Date), de contactpersoon krijgt een melding bij inchecken via het aanmeldscherm, en de twee bezoekers-API's accepteren alleen verzoeken van de eigen website, vragen om de licentie en de uitvoering en geven geen databasetekst meer terug",
+                "Verbeterd: bij Bezoekers beheren staat een CSRF-code op de knoppen, na een wijziging ga je terug naar de lijst (vernieuwen doet niets opnieuw), een bezoek annuleer je met de knop ✕, het filter op datum toont ook meerdaagse bezoeken, er is een melding als er bezoekers van een eerdere dag nog binnen staan en de tabel schuift op een telefoon. De pagina bestaat niet in de uitvoering Alleen infoscherm",
+                "Opgelost: de openbare lijst met contactpersonen op het bezoekersformulier schreef bij elke aanroep naar de database en liet medewerkers met de status Overleg weg. Nu wordt er niets geschreven en staan alle actieve medewerkers van de locatie in de lijst"
+            ]
+        },
         {
             "version": "2.20.0",
             "date": "2026-12-11",

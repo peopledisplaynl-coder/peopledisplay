@@ -114,8 +114,8 @@ Sommige taken moeten op vaste tijden draaien: extra statussen terugzetten als hu
 |---|---|---|
 | `cron/cron_reset_expired_sub_status.php` | elke 5 minuten | Zet extra statussen terug waarvan de einddatum voorbij is |
 | `cron/daily_reset_cron.php` | elke dag 23:00 | Zet alle medewerkers op UIT |
-| `cron/cron_auto_checkout.php` | elke dag 23:55 | Checkt bezoekers uit (behalve meerdaagse bezoeken) |
-| `cron/cron_auto_delete.php` | elke dag 02:00 | Verwijdert bezoekersgegevens na 7 dagen (AVG) |
+| `cron/cron_auto_checkout.php` | elke dag 23:55 | Checkt bezoekers aan het eind van de dag uit (meerdaagse bezoekers checken de volgende dag opnieuw in) |
+| `cron/cron_auto_delete.php` | elke dag 02:00 | Verwijdert bezoekersgegevens 7 dagen na het bezoek (AVG) |
 | `cron/cleanup_tokens_cron.php` | elke dag 02:00 | Ruimt verlopen "blijf ingelogd"-tokens op |
 | `cron/cron_infoscreen.php` | elke 15 minuten | Haalt nieuws, weer en agenda op voor het infoscherm (alleen nodig als je het infoscherm gebruikt; via cron-job.org: `cron_endpoint.php?action=infoscreen_refresh&key=JOUW-SLEUTEL`) |
 

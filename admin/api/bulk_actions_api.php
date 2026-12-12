@@ -163,7 +163,7 @@ function resetSubStatus($db, $subStatus, $userId, $username) {
 }
 
 /**
- * Reset all visitors (set status to OUT)
+ * Reset all visitors (BINNEN → VERTROKKEN)
  */
 function resetVisitors($db, $userId, $username) {
     try {
@@ -191,7 +191,8 @@ function resetVisitors($db, $userId, $username) {
         // Update visitors
         $stmt = $db->prepare("
             UPDATE visitors 
-            SET status = 'UIT'
+            SET status = 'VERTROKKEN',
+                checked_out_at = NOW()
             WHERE status = 'BINNEN'
         ");
         $stmt->execute();

@@ -9,14 +9,28 @@
 /**
  * BESTANDSNAAM: privacy.php
  * LOCATIE: /privacy.php (ROOT)
+ *
+ * De gegevens van de organisatie (naam, adres, e-mail, telefoon) vult de beheerder per installatie in bij
+ * Bezoeker Emails (admin/visitor_email_config.php). Zonder die gegevens toont deze pagina geen
+ * voorbeeldgegevens, maar een neutrale tekst (en voor beheerders een melding).
  */
+require_once __DIR__ . '/includes/session_boot.php';
+pd_session_start();
+require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/visitor_helper.php';
+
+$org = pd_visitor_org($db);
+$orgComplete = pd_visitor_org_complete($org);
+$orgName = $org['name'] !== '' ? $org['name'] : 'de organisatie die u bezoekt';
+$isAdmin = in_array($_SESSION['role'] ?? null, ['admin', 'superadmin'], true);
+$e = static function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
 ?>
 <!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacyverklaring - PeopleDisplay</title>
+    <title>Privacyverklaring<?= $org['name'] !== '' ? ' - ' . $e($org['name']) : '' ?></title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; line-height: 1.8; color: #333; }
@@ -34,6 +48,7 @@
         .contact-box { background: #f5f5f5; padding: 20px; border-radius: 6px; margin: 20px 0; }
         .back-link { display: inline-block; margin-bottom: 20px; color: #1976d2; text-decoration: none; font-weight: bold; }
         .back-link:hover { text-decoration: underline; }
+        .admin-warning { background: #fff3cd; border-left: 4px solid #ffb300; color: #5c4400; padding: 14px 18px; border-radius: 4px; margin: 0 0 20px; line-height: 1.6; }
     </style>
 </head>
 <body>
@@ -41,14 +56,18 @@
         <a href="javascript:history.back()" class="back-link">← Terug</a>
         
         <h1>🔒 Privacyverklaring Bezoekersregistratie</h1>
-        <p><em>Laatst bijgewerkt: <?= date('d-m-Y') ?></em></p>
+        <?php if ($org['name'] !== ''): ?><p><em><?= $e($org['name']) ?></em></p><?php endif; ?>
+        <?php if ($isAdmin && !$orgComplete): ?>
+            <div class="admin-warning"><strong>Alleen zichtbaar voor beheerders:</strong> de gegevens van uw organisatie zijn nog niet ingevuld, daarom ziet een bezoeker hieronder geen contactgegevens. Vul ze in bij <a href="admin/visitor_email_config.php">Bezoeker Emails</a> (organisatienaam en een e-mailadres of telefoonnummer).</div>
+        <?php endif; ?>
         
         <div class="summary">
-            <strong>Kort samengevat:</strong> Wij verzamelen alleen de noodzakelijke gegevens voor bezoekersregistratie. Uw gegevens worden na 7 dagen automatisch verwijderd en worden nooit met derden gedeeld.
+            <strong>Kort samengevat:</strong> Wij verzamelen alleen de noodzakelijke gegevens voor bezoekersregistratie. Uw gegevens worden 7 dagen na uw bezoek automatisch verwijderd en worden nooit met derden gedeeld.
         </div>
         
-        <h2>1. Wie zijn wij?</h2>
-        <p>PeopleDisplay maakt gebruik van een digitaal bezoekersregistratiesysteem (PeopleDisplay) voor het registreren van bezoekers op onze locatie(s). Wij zijn verantwoordelijk voor de verwerking van uw persoonsgegevens.</p>
+        <h2>1. Wie is verantwoordelijk?</h2>
+        <p><strong><?= $e($orgName) ?></strong><?= $org['address'] !== '' ? ' (' . $e($org['address']) . ')' : '' ?> registreert bezoekers op haar locatie(s) met een digitaal bezoekersregistratiesysteem. Wij zijn de verwerkingsverantwoordelijke voor de verwerking van uw persoonsgegevens.</p>
+        <p>Het systeem is het softwarepakket PeopleDisplay. PeopleDisplay is alleen de software: de organisatie hierboven bepaalt zelf welke gegevens worden verzameld, waarom en hoe lang, en is daarvoor verantwoordelijk.</p>
         
         <h2>2. Welke gegevens verzamelen wij?</h2>
         <p>Bij uw bezoek verzamelen wij de volgende gegevens:</p>
@@ -129,7 +148,7 @@
         <p>Wij nemen de bescherming van uw gegevens serieus en hebben passende technische en organisatorische maatregelen getroffen:</p>
         <ul>
             <li>Beveiligde SSL/HTTPS verbinding</li>
-            <li>Versleutelde database opslag</li>
+            <li>Een database die alleen met een wachtwoord toegankelijk is</li>
             <li>Toegangsbeperking tot geautoriseerd personeel</li>
             <li>Unieke, niet-raadbare check-in tokens</li>
             <li>Automatische verwijdering na 7 dagen</li>
@@ -147,7 +166,7 @@
         </ul>
         
         <h3>Hoe kunt u uw rechten uitoefenen?</h3>
-        <p>Neem contact op met onze beheerder via de contactgegevens hieronder. Wij reageren binnen 30 dagen op uw verzoek.</p>
+        <p>Neem contact op met ons via de contactgegevens hieronder. Wij reageren binnen 30 dagen op uw verzoek.</p>
         
         <h2>9. Cookies</h2>
         <p>Ons bezoekersregistratiesysteem maakt <strong>geen gebruik van tracking cookies</strong>. Wij gebruiken alleen technische sessiecookies die noodzakelijk zijn voor de werking van het systeem.</p>
@@ -156,11 +175,18 @@
         <p>Wij kunnen deze privacyverklaring van tijd tot tijd aanpassen. De laatste versie is altijd beschikbaar op deze pagina. Belangrijke wijzigingen communiceren wij actief.</p>
         
         <h2>11. Contact</h2>
+        <?php if ($orgComplete): ?>
         <div class="contact-box">
-            <p><strong>PeopleDisplay</strong></p>
-            <p>E-mail: privacy@uwbedrijf.nl</p>
-            <p>Telefoon: +31 (0)20 123 4567</p>
+            <p><strong><?= $e($org['name']) ?></strong></p>
+            <?php if ($org['address'] !== ''): ?><p><?= nl2br($e($org['address']), false) ?></p><?php endif; ?>
+            <?php if ($org['email'] !== ''): ?><p>E-mail: <a href="mailto:<?= $e($org['email']) ?>"><?= $e($org['email']) ?></a></p><?php endif; ?>
+            <?php if ($org['phone'] !== ''): ?><p>Telefoon: <?= $e($org['phone']) ?></p><?php endif; ?>
         </div>
+        <?php else: ?>
+        <div class="contact-box">
+            <p>Voor vragen over uw gegevens of om uw rechten uit te oefenen kunt u contact opnemen met uw contactpersoon bij de organisatie die u bezoekt.</p>
+        </div>
+        <?php endif; ?>
         
         <h2>12. Klacht indienen</h2>
         <p>Als u niet tevreden bent over de manier waarop wij met uw persoonsgegevens omgaan, heeft u het recht een klacht in te dienen bij de Autoriteit Persoonsgegevens:</p>

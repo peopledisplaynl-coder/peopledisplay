@@ -15,14 +15,18 @@
 require_once __DIR__ . '/includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/includes/db.php';
-require_once __DIR__ . '/includes/email_helper.php';
+require_once __DIR__ . '/includes/license_check.php';
+require_once __DIR__ . '/includes/email_helper.php'; // laadt ook includes/visitor_helper.php
 
-$token = $_GET['token'] ?? '';
+$token = (string)($_GET['token'] ?? '');
 $message = '';
 $error = '';
 $visitor = null;
+$multiNote = '';   // uitleg bij een bezoek over meerdere dagen
 
-if (empty($token)) {
+if (!pd_visitor_available($db)) {
+    $error = 'Bezoekersregistratie is op dit moment niet beschikbaar.';
+} elseif ($token === '' || !preg_match('/^[a-f0-9]{16,128}$/', $token)) {
     $error = 'Ongeldige check-in link';
 } else {
     // Find visitor by token
@@ -36,6 +40,17 @@ if (empty($token)) {
     
     if (!$visitor) {
         $error = 'Check-in link is ongeldig of verlopen';
+    } else {
+        // Alleen op de dag van het bezoek, en niet als je al binnen bent of al weg bent
+        [$canCheckin, $reason] = pd_visitor_checkin_state($visitor);
+        if (!$canCheckin) {
+            if (($visitor['status'] ?? '') === 'BINNEN') {
+                $message = $reason; // geen fout: de bezoeker is gewoon al binnen
+            } else {
+                $error = $reason;
+            }
+            $visitor = null;
+        }
     }
 }
 
@@ -46,24 +61,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $visitor) {
     if (!$privacyAccepted) {
         $error = 'U moet akkoord gaan met de privacyverklaring om in te checken';
     } else {
-        // Update visitor: check in!
+        // Check in. Alleen als de status nog klopt: twee keer klikken geeft dus geen twee keer mail.
+        // De verwachte tijd (tijd) blijft staan; het moment van inchecken komt in checked_in_at.
         $stmt = $db->prepare("
             UPDATE visitors 
             SET status = 'BINNEN',
+                checked_in_at = NOW(),
+                checked_out_at = NULL,
                 privacy_accepted = 1,
-                privacy_accepted_at = NOW(),
-                tijd = NOW()
+                privacy_accepted_at = NOW()
             WHERE id = ?
+              AND " . PD_VISITOR_CAN_CHECKIN_SQL . "
+              AND " . PD_VISITOR_TODAY_SQL . "
         ");
         $stmt->execute([$visitor['id']]);
-        
-        // Send checkout email
-        sendCheckoutEmail($db, $visitor['id']);
-        
-        // Notify employee
-        sendEmployeeNotification($db, $visitor['id'], 'checkin');
-        
-        $message = 'U bent succesvol ingecheckt! Een uitcheck-link is naar uw e-mail verzonden.';
+
+        if ($stmt->rowCount() > 0) {
+            sendCheckoutEmail($db, $visitor['id']);
+            sendEmployeeNotification($db, $visitor['id'], 'checkin');
+            $message = 'U bent succesvol ingecheckt! Een e-mail met de knop om uit te checken is naar u verzonden.';
+            if (!empty($visitor['is_multi_day'])) {
+                [, $lastDay] = pd_visitor_days($visitor);
+                $multiNote = ($lastDay && $lastDay > date('Y-m-d'))
+                    ? 'Uw bezoek duurt tot en met ' . date('d-m-Y', strtotime($lastDay)) . '. Check elke dag opnieuw in en uit: gebruik morgen weer de knop \'Inchecken\' in uw bevestigingsmail (of open deze link opnieuw).'
+                    : 'Dit is de laatste dag van uw bezoek. Vergeet niet uit te checken als u vertrekt.';
+            }
+        } else {
+            $message = 'U bent al ingecheckt.';
+        }
+        $visitor = null;
     }
 }
 ?>
@@ -97,17 +123,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $visitor) {
         .link { color: #667eea; text-decoration: none; font-weight: bold; }
         .link:hover { text-decoration: underline; }
         .warning { color: #e65100; font-size: 13px; margin-top: 10px; }
+        .multi-note { background: #fff3cd; border-left: 4px solid #ffb300; color: #5c4400; padding: 14px 16px; border-radius: 4px; margin: 20px 0; font-size: 14px; line-height: 1.55; text-align: left; }
     </style>
 </head>
 <body>
     <div class="container">
-        <?php if ($error): ?>
+        <?php if ($error && !$visitor): ?>
             <div class="error">❌ <?= htmlspecialchars($error) ?></div>
-            <p style="text-align: center;"><a href="/" class="link">← Terug naar homepage</a></p>
+            <p style="text-align: center;"><a href="./" class="link">← Terug naar homepage</a></p>
         <?php elseif ($message): ?>
             <div class="success">✅ <?= htmlspecialchars($message) ?></div>
+            <?php if ($multiNote !== ''): ?>
+                <div class="multi-note"><strong>Bezoek over meerdere dagen</strong><br><?= htmlspecialchars($multiNote) ?></div>
+            <?php endif; ?>
             <p style="text-align: center; margin-top: 20px;">U kunt deze pagina nu sluiten.</p>
         <?php elseif ($visitor): ?>
+            <?php if ($error): ?><div class="error">❌ <?= htmlspecialchars($error) ?></div><?php endif; ?>
             <h1>✓ Welkom bij <?= htmlspecialchars($visitor['locatie']) ?></h1>
             
             <div class="visitor-info">
@@ -126,20 +157,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $visitor) {
                 </div>
                 <div class="info-row">
                     <span class="info-label">Datum:</span>
-                    <span>
-                        <?php if ($visitor['is_multi_day']): ?>
-                            <?= date('d-m-Y', strtotime($visitor['start_date'])) ?> t/m <?= date('d-m-Y', strtotime($visitor['end_date'])) ?>
-                        <?php else: ?>
-                            <?= date('d-m-Y', strtotime($visitor['bezoek_datum'])) ?>
-                        <?php endif; ?>
-                    </span>
+                    <span><?= htmlspecialchars(pd_visitor_date_text($visitor)) ?></span>
                 </div>
             </div>
             
+            <?php if (!empty($visitor['is_multi_day'])): ?>
+                <div class="multi-note"><strong>Bezoek over meerdere dagen</strong><br>Uw bezoek duurt <?= htmlspecialchars(pd_visitor_date_text($visitor)) ?>. U checkt elke dag opnieuw in en uit, met dezelfde link.</div>
+            <?php endif; ?>
+
             <div class="privacy-box">
                 <h3>🔒 Privacyverklaring</h3>
-                <p>Uw persoonlijke gegevens worden uitsluitend gebruikt voor bezoekersregistratie en het informeren van uw gastheer. Alle gegevens worden na 7 dagen automatisch uit ons systeem verwijderd.</p>
-                <p><a href="/privacy.php" target="_blank" class="link">Lees onze volledige privacyverklaring →</a></p>
+                <p>Uw persoonlijke gegevens worden uitsluitend gebruikt voor bezoekersregistratie en het informeren van uw gastheer. Alle gegevens worden 7 dagen na uw bezoek automatisch uit ons systeem verwijderd.</p>
+                <p><a href="privacy.php" target="_blank" class="link">Lees onze volledige privacyverklaring →</a></p>
             </div>
             
             <form method="POST">

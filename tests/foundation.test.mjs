@@ -688,3 +688,101 @@ test('audit log (2.20.0): employee_audit has created_at, so no script inserts a 
     }
   }
 });
+
+test('visitors (2.21.0): PHP tests (tests/visitor_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const r = spawnSync('php', ['tests/visitor_test.php'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+});
+
+test('visitors (2.21.0): one set of rules, no invalid status, tidy API, safe public pages', () => {
+  const sql = read('install.sql');
+  assert.match(sql, /`status`\s+enum\('AANGEMELD','BINNEN','VERTROKKEN','GEANNULEERD'\)/);
+  const emailLog = sql.match(/CREATE TABLE IF NOT EXISTS `email_log` \(([\s\S]*?)\) ENGINE/)[1];
+
+  // Every status written to visitors is one the column knows (bulk "Bezoekers Reset" wrote 'UIT' until 2.21.0)
+  const files = ['api/visitor_checkin.php', 'api/visitor_checkout.php', 'visitor_checkin.php', 'visitor_checkout.php',
+    'admin/api/bulk_actions_api.php', 'cron/cron_auto_checkout.php', 'admin/visitors_manage.php'];
+  for (const f of files) {
+    for (const m of read(f).matchAll(/UPDATE visitors[\s\S]*?SET status = '([A-Z]+)'/g)) {
+      assert.ok(['AANGEMELD', 'BINNEN', 'VERTROKKEN', 'GEANNULEERD'].includes(m[1]), `${f} writes visitors.status = ${m[1]}`);
+    }
+  }
+
+  // Check-in and check-out record the time, and the public pages use the shared rules
+  assert.match(read('visitor_checkin.php'), /checked_in_at = NOW\(\)/);
+  assert.match(read('visitor_checkout.php'), /checked_out_at = NOW\(\)/);
+  assert.match(read('cron/cron_auto_checkout.php'), /checked_out_at = NOW\(\)/);
+  assert.match(read('visitor_checkin.php'), /pd_visitor_checkin_state\(/);
+  assert.match(read('visitor_register.php'), /pd_visitor_validate_registration\(/);
+  assert.match(read('visitor_register.php'), /pd_visitor_throttle\(/);
+
+  // Check-out through the link changes nothing on a plain GET (link scanners open mail links)
+  const out = read('visitor_checkout.php');
+  assert.match(out, /REQUEST_METHOD'\] === 'POST'/);
+  assert.match(out, /<form method="POST">/);
+
+  // The two screen APIs: same-site POST only, login, feature, no wildcard CORS, no database text in the answer
+  for (const f of ['api/visitor_checkin.php', 'api/visitor_checkout.php']) {
+    const t = read(f);
+    assert.match(t, /pd_require_post_same_origin\(\)/, f);
+    assert.match(t, /pd_visitor_available\(/, f);
+    assert.doesNotMatch(t, /Access-Control-Allow-Origin/, f);
+    const unexpected = t.slice(t.lastIndexOf('catch (Throwable'));   // anything but our own checks (InvalidArgumentException)
+    assert.doesNotMatch(unexpected, /'error'\s*=>\s*\$e->getMessage\(\)/, `${f} must not hand exception text to the browser`);
+  }
+
+  // Retention is counted from the visit, not from the registration
+  const del = read('cron/cron_auto_delete.php');
+  assert.match(del, /GREATEST\(DATE\(bezoek_datum\)/);
+  assert.doesNotMatch(del, /DELETE FROM visitors\s+WHERE created_at/);
+
+  // The fallback address from Bezoeker Emails is really used
+  assert.match(read('includes/email_helper.php'), /visitor_notification_fallback_email/);
+
+  // email_log: the INSERT only names columns the table has, and no message text is kept
+  const ins = read('includes/email_functions.php').match(/INSERT INTO email_log\s*\(([^)]*)\)/)[1];
+  for (const col of ins.split(',').map((c) => c.trim())) {
+    assert.ok(emailLog.includes('`' + col + '`'), `email_log has no column ${col}`);
+  }
+
+  // The admin page: CSRF code, no exception text, nothing hidden by the Alleen-infoscherm edition
+  const adm = read('admin/visitors_manage.php');
+  assert.match(adm, /pd_visitor_csrf_ok\(/);
+  assert.match(adm, /pd_infoscreen_only\(/);
+
+  // The public employee list no longer writes, and does not hide people in a meeting (OVERLEG)
+  const emp = read('api/get_employees_by_location.php');
+  assert.doesNotMatch(emp, /UPDATE employees/);
+  assert.doesNotMatch(emp, /status IN \('IN', 'OUT'\)/);
+
+  // app.js does not read "YYYY-MM-DD HH:MM:SS" with new Date() (Invalid Date on iPad/iPhone)
+  assert.doesNotMatch(read('app.js'), /new Date\(visitor\.checked_in_at\)/);
+
+  // Mail subjects are one line and MIME-encoded
+  const mail = read('includes/email_functions.php');
+  assert.match(mail, /mb_encode_mimeheader\(/);
+});
+
+test('visitors (2.21.1): mail buttons, multi-day notice, own organisation in the privacy statement', () => {
+  // The four privacy columns exist in both install scripts and in the migration, under the same names
+  const cols = ['privacy_org_name', 'privacy_org_address', 'privacy_contact_email', 'privacy_contact_phone'];
+  for (const f of ['install.sql', 'install/sql/install.sql', 'includes/migrations.php', 'admin/visitor_email_config.php']) {
+    for (const c of cols) assert.ok(read(f).includes(c), `${f} lacks ${c}`);
+  }
+  // privacy.php shows the organisation's own details and no example data
+  const priv = read('privacy.php');
+  assert.doesNotMatch(priv, /uwbedrijf|123 4567/);
+  assert.match(priv, /pd_visitor_org\(/);
+  assert.match(priv, /PeopleDisplay is alleen de software/);
+  // The mails to visitors have a button and a text version, and say what multi-day means
+  const mail = read('includes/email_helper.php');
+  assert.match(mail, /pd_email_send_visitor\(/);
+  assert.doesNotMatch(mail, /Klik op deze link/);
+  assert.match(mail, /Uw bezoek duurt meerdere dagen/);
+  assert.match(read('includes/email_functions.php'), /multipart\/alternative/);
+  assert.match(read('includes/email_functions.php'), /AltBody/);
+  // The pages after checking in and out explain the multi-day rule
+  assert.match(read('visitor_checkin.php'), /Bezoek over meerdere dagen/);
+  assert.match(read('visitor_checkout.php'), /Bezoek over meerdere dagen/);
+  assert.match(read('visitor_register.php'), /elke dag opnieuw/);
+});

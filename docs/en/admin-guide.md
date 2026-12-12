@@ -186,15 +186,32 @@ Under **Bezoekers** you see who registered today, who is inside and who has left
 
 ![Managing visitors](../images/bezoekers-beheer.png)
 
-Filter by date, status and location. The button in the **Acties** column checks a visitor in (✓) or out (→).
+Filter by date, status and location. A multi-day visit is listed on every day of its period. The buttons in the **Acties** column check a visitor in (✓) or out (→), or cancel a visit that is not going ahead (✕, the status becomes **Geannuleerd**).
+
+An orange notice above the list means some visitors are still **BINNEN** (inside) from an earlier day. Click **Bekijk** (view), check them out and make sure the *cron_auto_checkout* task is running (see [Scheduled tasks](#scheduled-tasks)).
+
+### How a visit works
+
+1. The visitor registers with the form and receives an email with an **Inchecken** (check in) button. The contact person is notified.
+2. The link only works **on the day of the visit**: the visitor accepts the privacy statement and is checked in. You can also check a visitor in yourself with the **Check In** button on the check-in screen (Verwachte Bezoekers) or here in the management page. The contact person is notified.
+3. After checking in the visitor receives an email with an **Uitchecken** (check out) button. It first asks for a confirmation ("Ja, ik vertrek"), so a mail program that opens the link in advance does not check anyone out.
+4. Every evening (23:55) the cron job checks out everyone who is still inside.
+5. With a **multi-day visit** the visitor checks in and out again every day with the same button from the confirmation email (this is stated clearly in the email, on the form and on the pages after checking in and out); after checking out they are back among the expected visitors the next day, up to and including the end date.
+6. Visitor data is deleted automatically **7 days after the visit** (for a multi-day visit: after the last day).
 
 ## The registration form
 
-**Registratieformulier** opens the form visitors use to register themselves (`/visitor_register.php`). Put the link on your website or a QR code with that link at the entrance. The form is described in the User Guide.
+**Registratieformulier** opens the form visitors use to register themselves (`/visitor_register.php`). Put the link on your website or a QR code with that link at the entrance. The form is described in the User Guide. It checks the input (valid email address, date not in the past, location and contact person from the list) and limits abuse: a hidden field for robots, at most 5 registrations per email address per 24 hours and at most 200 per hour for the whole installation.
 
 ## Visitor emails
 
-When a visitor registers and when they check in, the contact person receives an email. Under **Bezoeker Emails** you set a **fallback address** (for example reception) that receives the notification when the contact person has no email address.
+When a visitor registers and when they check in, the contact person receives an email. Under **Bezoeker Emails** you set a **fallback address** (for example reception) that receives the notification when the contact person has no email address. The message says who the visitor is for.
+
+The emails to visitors have a clear green button (**Inchecken** or **Uitchecken**) instead of a long link. The link is repeated below the button in case the button does not work, and a mail program that cannot show formatted mail displays the same text with the link. The email is signed with the name of your organisation (see below).
+
+### Privacy statement: your organisation's details
+
+Visitors read the privacy statement (`/privacy.php`) before checking in. You fill in **your organisation's** details there yourself under **Bezoeker Emails**: the **organisation name**, an **address** (optional), an **email address for privacy questions** and a **phone number** (optional). The statement names the organisation as the party responsible for the processing; PeopleDisplay is only the software. Fill in at least the name and an email address or phone number. As long as they are missing, visitors see no contact details and you, as administrator, see a notice on the privacy statement and on the Visitors page. Have the text checked by your data protection officer or a lawyer if needed.
 
 ![Email settings for visitors](../images/bezoeker-emails.png)
 

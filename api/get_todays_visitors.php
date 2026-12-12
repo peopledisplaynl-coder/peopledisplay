@@ -18,6 +18,7 @@ pd_session_start();
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/visitor_helper.php';
 
 // Beveiliging: alleen voor ingelogde gebruikers (gewone inlog of kiosk-inlog)
 header('Content-Type: application/json');
@@ -28,7 +29,8 @@ if (!requireAuth()) {
 }
 
 try {
-    // Get visitors for today OR multi-day visitors within their date range
+    // Verwacht vandaag: aangemeld en vandaag aan de beurt, of binnen. Bij een meerdaags bezoek staat
+    // iemand die gisteren is vertrokken vandaag weer als verwacht (hij checkt elke dag opnieuw in).
     $stmt = $db->prepare("
         SELECT 
             id,
@@ -44,17 +46,10 @@ try {
             end_date,
             created_at
         FROM visitors
-        WHERE (
-            (is_multi_day = 0 AND DATE(bezoek_datum) = CURDATE())
-            OR
-            (is_multi_day = 1 AND CURDATE() BETWEEN DATE(start_date) AND DATE(end_date))
-        )
-        AND status IN ('AANGEMELD', 'BINNEN')
+        WHERE " . PD_VISITOR_TODAY_SQL . "
+        AND (status = 'BINNEN' OR " . PD_VISITOR_CAN_CHECKIN_SQL . ")
         ORDER BY 
-            CASE status
-                WHEN 'BINNEN' THEN 1
-                WHEN 'AANGEMELD' THEN 2
-            END,
+            CASE WHEN status = 'BINNEN' THEN 1 ELSE 2 END,
             tijd ASC
     ");
     
@@ -68,12 +63,10 @@ try {
             'naam' => $v['voornaam'] . ' ' . $v['achternaam'],
             'bedrijf' => $v['bedrijf'] ?: '-',
             'locatie' => $v['locatie'],
-            'tijd' => date('H:i', strtotime($v['tijd'])),
-            'status' => $v['status'],
+            'tijd' => pd_visitor_time_text($v['tijd']),
+            'status' => $v['status'] === 'BINNEN' ? 'BINNEN' : 'AANGEMELD', // ook een meerdaagse bezoeker die gisteren vertrok
             'is_multi_day' => (bool)$v['is_multi_day'],
-            'date_display' => $v['is_multi_day'] 
-                ? date('d-m', strtotime($v['start_date'])) . ' t/m ' . date('d-m', strtotime($v['end_date']))
-                : date('d-m-Y', strtotime($v['bezoek_datum']))
+            'date_display' => pd_visitor_date_text($v)
         ];
     }, $visitors);
     
@@ -84,8 +77,10 @@ try {
     ]);
     
 } catch (Exception $e) {
+    error_log('get_todays_visitors.php: ' . $e->getMessage());
+    http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error' => $e->getMessage()
+        'error' => 'Bezoekers konden niet worden geladen'
     ]);
 }

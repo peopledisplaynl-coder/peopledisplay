@@ -26,41 +26,8 @@ if (empty($locatie)) {
     exit;
 }
 
-/**
- * Reset verlopen sub-statussen
- */
-function resetExpiredSubStatuses($db) {
-    try {
-        $query = "
-            UPDATE employees 
-            SET 
-                sub_status = NULL,
-                sub_status_type = NULL,
-                sub_status_until = NULL,
-                tijdstip = NOW(),
-                updated_at = NOW()
-            WHERE 
-                sub_status_until IS NOT NULL
-                AND sub_status_until < NOW()
-                AND actief = 1
-        ";
-        
-        $stmt = $db->prepare($query);
-        $stmt->execute();
-        
-        return $stmt->rowCount();
-        
-    } catch (PDOException $e) {
-        error_log("Error resetting expired statuses: " . $e->getMessage());
-        return 0;
-    }
-}
-
-// ✅ RESET EXPIRED STATUSES VOOR WE DATA OPHALEN
-$reset_count = resetExpiredSubStatuses($db);
-if ($reset_count > 0) {
-    error_log("🕐 Reset $reset_count expired sub-statuses (get_employees_by_location)");
-}
+// Dit is een openbaar eindpunt (bezoekersformulier): het geeft alleen namen terug en schrijft niets weg.
+// (Tot 2.20 zette elke aanroep ook verlopen sub-statussen terug; dat doen de andere API's en de cron al.)
 
 try {
     // Get employees for this location
@@ -72,7 +39,6 @@ try {
         FROM employees
         WHERE locatie = ?
         AND actief = 1
-        AND (status IN ('IN', 'OUT') OR status IS NULL)
         ORDER BY Voornaam, Achternaam
     ");
     

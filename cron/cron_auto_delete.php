@@ -9,7 +9,7 @@
 /**
  * BESTANDSNAAM: cron_auto_delete.php
  * LOCATIE: /cron/cron_auto_delete.php
- * BESCHRIJVING: GDPR - Delete visitor data na 7 dagen
+ * BESCHRIJVING: GDPR - Delete visitor data 7 dagen na het bezoek (na de laatste bezoekdag)
  * CRONJOB: Elke dag om 02:00
  * 
  * Cron instelling (cron-job.org of server crontab):
@@ -23,20 +23,32 @@ require_once __DIR__ . '/../includes/cron_key.php';
 pd_cron_require_key('cron_auto_delete');
 
 try {
-    // GDPR: Delete alle visitor records ouder dan 7 dagen
+    // GDPR: bezoekersgegevens verdwijnen 7 dagen na de (laatste) bezoekdag. Gerekend vanaf het bezoek,
+    // niet vanaf de aanmelding: wie zich twee weken vooruit aanmeldt moet de dag zelf nog bestaan.
     $stmt = $db->prepare("
         DELETE FROM visitors 
-        WHERE created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)
+        WHERE GREATEST(DATE(bezoek_datum), COALESCE(DATE(end_date), DATE(bezoek_datum))) < DATE_SUB(CURDATE(), INTERVAL 7 DAY)
     ");
     
     $stmt->execute();
     $deleted = $stmt->rowCount();
     
-    echo date('Y-m-d H:i:s') . " - GDPR Auto delete: $deleted visitor records verwijderd (ouder dan 7 dagen)\n";
+    // Het mailverkeer-logboek (naam en e-mailadres van de ontvanger in het onderwerp) gaat mee
+    $mailLog = 0;
+    try {
+        $mailLog = (int)$db->exec("DELETE FROM email_log WHERE created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)");
+    } catch (PDOException $e) {
+        // tabel ontbreekt: niets te wissen
+    }
     
-    // Log voor compliance
-    $logEntry = date('Y-m-d H:i:s') . " - GDPR deletion: $deleted records\n";
-    file_put_contents(__DIR__ . '/../logs/gdpr_deletions.log', $logEntry, FILE_APPEND);
+    echo date('Y-m-d H:i:s') . " - GDPR Auto delete: $deleted visitor records verwijderd (7 dagen na het bezoek), $mailLog e-maillogregels\n";
+    
+    // Log voor compliance (alleen aantallen, geen persoonsgegevens)
+    $logDir = __DIR__ . '/../logs';
+    if (is_dir($logDir) || @mkdir($logDir, 0755, true)) {
+        $logEntry = date('Y-m-d H:i:s') . " - GDPR deletion: $deleted records, $mailLog email log rows\n";
+        @file_put_contents($logDir . '/gdpr_deletions.log', $logEntry, FILE_APPEND);
+    }
     
 } catch (PDOException $e) {
     echo "ERROR: " . $e->getMessage() . "\n";

@@ -7,76 +7,70 @@
  * Commercieel gebruik boven Starter limieten vereist een licentie.
  */
 /**
- * ═══════════════════════════════════════════════════════════════════
  * BESTANDSNAAM: visitor_checkin.php
  * LOCATIE:      api/
- * UPLOAD NAAR:  /api/visitor_checkin.php
- * ═══════════════════════════════════════════════════════════════════
- * 
- * Visitor Check-in API
- * Handles visitor check-in from aanmeldscherm
- * Updates status: AANGEMELD → BINNEN
- * 
- * ═══════════════════════════════════════════════════════════════════
+ *
+ * Visitor check-in / check-out API (aanmeldscherm, knoppen bij Verwachte bezoekers).
+ *   checkin:  AANGEMELD (of, bij een meerdaags bezoek, een eerdere dag vertrokken) → BINNEN
+ *   checkout: BINNEN → VERTROKKEN
+ * Alleen POST vanaf deze website, ingelogd, met bezoekersregistratie in de licentie.
  */
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST');
-header('Access-Control-Allow-Headers: Content-Type');
 
 require_once __DIR__ . '/../includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/license_check.php';
+require_once __DIR__ . '/../includes/request_guard.php';
+require_once __DIR__ . '/../includes/email_helper.php'; // laadt ook visitor_helper.php
 
-// Check if user is logged in
+pd_require_post_same_origin();
+
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Niet ingelogd'
-    ]);
+    echo json_encode(['success' => false, 'error' => 'Niet ingelogd']);
     exit;
 }
-
-// Only accept POST
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Alleen POST toegestaan'
-    ]);
+if (!pd_visitor_available($db)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Bezoekersregistratie is niet beschikbaar']);
     exit;
 }
 
 try {
-    // Get JSON input
     $input = json_decode(file_get_contents('php://input'), true);
-    
-    if (!$input || !isset($input['visitor_id'])) {
-        throw new Exception('Visitor ID ontbreekt');
+    if (!is_array($input) || !isset($input['visitor_id'])) {
+        throw new InvalidArgumentException('Visitor ID ontbreekt');
     }
-    
+
     $visitor_id = (int)$input['visitor_id'];
     $action = $input['action'] ?? 'checkin';
-    
-    // Validate action
+
     if ($action === 'checkin') {
-        // Check in: AANGEMELD → BINNEN
         $stmt = $db->prepare("
-            UPDATE visitors 
+            UPDATE visitors
             SET status = 'BINNEN',
-                checked_in_at = NOW()
+                checked_in_at = NOW(),
+                checked_out_at = NULL
             WHERE id = ?
-              AND status = 'AANGEMELD'
+              AND " . PD_VISITOR_CAN_CHECKIN_SQL . "
+              AND " . PD_VISITOR_TODAY_SQL . "
         ");
-        
         $stmt->execute([$visitor_id]);
-        
+
         if ($stmt->rowCount() === 0) {
-            throw new Exception('Bezoeker niet gevonden of al ingecheckt');
+            throw new InvalidArgumentException('Bezoeker niet gevonden, al ingecheckt of niet verwacht vandaag');
         }
-        
+
+        // De contactpersoon krijgt een melding, zoals bij inchecken via de e-maillink.
+        // Een mislukte mail mag het inchecken niet tegenhouden.
+        try {
+            sendEmployeeNotification($db, $visitor_id, 'checkin');
+        } catch (Throwable $e) {
+            error_log('visitor_checkin.php notification: ' . $e->getMessage());
+        }
+
         echo json_encode([
             'success' => true,
             'message' => 'Bezoeker succesvol ingecheckt',
@@ -84,23 +78,21 @@ try {
             'status' => 'BINNEN',
             'timestamp' => date('Y-m-d H:i:s')
         ]);
-        
+
     } elseif ($action === 'checkout') {
-        // Check out: BINNEN → VERTROKKEN
         $stmt = $db->prepare("
-            UPDATE visitors 
+            UPDATE visitors
             SET status = 'VERTROKKEN',
                 checked_out_at = NOW()
             WHERE id = ?
               AND status = 'BINNEN'
         ");
-        
         $stmt->execute([$visitor_id]);
-        
+
         if ($stmt->rowCount() === 0) {
-            throw new Exception('Bezoeker niet gevonden of al uitgecheckt');
+            throw new InvalidArgumentException('Bezoeker niet gevonden of al uitgecheckt');
         }
-        
+
         echo json_encode([
             'success' => true,
             'message' => 'Bezoeker succesvol uitgecheckt',
@@ -108,16 +100,16 @@ try {
             'status' => 'VERTROKKEN',
             'timestamp' => date('Y-m-d H:i:s')
         ]);
-        
+
     } else {
-        throw new Exception('Ongeldige actie');
+        throw new InvalidArgumentException('Ongeldige actie');
     }
-    
-} catch (Exception $e) {
-    error_log('visitor_checkin.php error: ' . $e->getMessage());
+
+} catch (InvalidArgumentException $e) {
     http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => $e->getMessage()
-    ]);
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+} catch (Throwable $e) {
+    error_log('visitor_checkin.php error: ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'Er ging iets mis. Probeer het opnieuw.']);
 }
