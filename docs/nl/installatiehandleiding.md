@@ -195,4 +195,4 @@ Verwijder via FTP het bestand `install/.installed` en `admin/db_config.php`, en 
 Open in de browser de ontwikkelaarshulpmiddelen (F12), tabblad *Netwerk*, en klik op IN of UIT. Het antwoord van `employees_api.php` moet beginnen met `{"success":true`. Staan daar PHP-waarschuwingen voor, kijk dan in het PHP-foutlog.
 
 **Er komen geen e-mails aan.**
-Controleer de spammap en vraag je hosting of uitgaande e-mail via PHP is toegestaan.
+Controleer de spammap en vraag je hosting of uitgaande e-mail via PHP is toegestaan. Dit geldt ook voor *Wachtwoord vergeten?* op het inlogscherm: die knop staat er alleen als PeopleDisplay e-mail kan versturen en een Admin of SuperAdmin eerder op deze domeinnaam is ingelogd.

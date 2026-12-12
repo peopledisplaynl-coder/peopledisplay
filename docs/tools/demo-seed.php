@@ -374,4 +374,11 @@ $db->prepare("UPDATE config SET
     WHERE id = 1")
    ->execute([json_encode($features['visibleFields']), json_encode($allLocations), getenv('PD_DEMO_DOMAIN') ?: 'localhost', trim(json_decode(file_get_contents($root . '/version.json'), true)['version'])]);
 
+// ── Forgot password: the demo domain counts as used by an admin, so the login screen shows the link ──
+$db->exec("CREATE TABLE IF NOT EXISTS `pd_trusted_hosts` (
+    `host` varchar(255) NOT NULL, `first_seen` datetime NOT NULL DEFAULT current_timestamp(),
+    `last_seen` datetime NOT NULL DEFAULT current_timestamp(), PRIMARY KEY (`host`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$db->prepare("REPLACE INTO pd_trusted_hosts (host) VALUES (?)")->execute([getenv('PD_DEMO_DOMAIN') ?: 'localhost']);
+
 echo "✓ demo database $dbName ready — login admin / Demo2026! (also: receptie, bord)\n";

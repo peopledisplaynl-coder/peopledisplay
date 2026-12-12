@@ -197,4 +197,4 @@ Delete the file `install/.installed` and `admin/db_config.php` by FTP and empty 
 Open the browser's developer tools (F12), *Network* tab, and click IN or OUT. The response of `employees_api.php` should start with `{"success":true`. If PHP warnings come before it, look at the PHP error log.
 
 **Emails do not arrive.**
-Check the spam folder and ask your hosting provider whether outgoing email through PHP is allowed.
+Check the spam folder and ask your hosting provider whether outgoing email through PHP is allowed. This also applies to *Wachtwoord vergeten?* (Forgot password?) on the login screen: it only appears when PeopleDisplay can send email and an Admin or SuperAdmin has logged in on this domain name before.

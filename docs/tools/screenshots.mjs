@@ -113,6 +113,11 @@ shot('login', async () => {
   await open(p, 'login.php', 600);
   await save('login', p);
 });
+shot('wachtwoord-vergeten', async () => {
+  const p = await pageFor(null);
+  await open(p, 'forgot_password.php', 600);
+  await save('wachtwoord-vergeten', p);
+});
 shot('frontpage', async () => {
   const p = await pageFor('admin');
   await open(p, 'frontpage.php', 800);

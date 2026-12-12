@@ -2,6 +2,13 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.0 — 2026-12-12
+
+- Nieuw: Wachtwoord vergeten? op het inlogscherm. Je vult je gebruikersnaam of e-mailadres in en krijgt een e-mail met een link om zelf een nieuw wachtwoord te kiezen. De link werkt één keer en één uur lang. Na het wijzigen ben je op alle apparaten uitgelogd en krijg je een bevestigingsmail; staat tweestapsverificatie aan, dan wordt daar nog steeds om gevraagd. Het antwoord is altijd hetzelfde, ook als de gebruiker niet bestaat, en het aantal aanvragen per gebruiker en per adres is beperkt
+- Nieuw: de aanvraag en de wijziging staan in de audit log
+- Let op: de gebruiker heeft een e-mailadres nodig in zijn profiel, de e-mail van PeopleDisplay moet werken (geen testmodus) en de link werkt alleen op een domeinnaam waarmee een Admin of SuperAdmin eerder is ingelogd. Na een verhuizing naar een nieuw domein moet een beheerder dus eerst één keer inloggen, anders is de knop er niet
+- Verbeterd: de handleiding legt uit hoe wachtwoord vergeten werkt
+
 ## v2.23.2 — 2026-12-12
 
 - Opgelost (beveiliging): de rollen Medewerker Beheerder en Gebruiker Beheerder hebben geen tabblad Rechten, en geen ingestelde rechten werd behandeld als alles toegestaan. Zij konden daardoor via de URL alle beheerpagina's openen (Gebruikers, Locaties, Audit log, Kiosk tokens, Systeemconfiguratie en meer) en zichzelf of een ander tot Admin maken. Nu mag een Medewerker Beheerder alleen medewerkers beheren, badges maken en bulk acties gebruiken, en een Gebruiker Beheerder daarnaast ook gebruikers. Online gebruikers is alleen voor Admin en SuperAdmin

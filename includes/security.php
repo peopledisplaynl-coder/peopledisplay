@@ -437,6 +437,14 @@ function pd_complete_login(PDO $db, array $user, bool $remember, string $reason 
         error_log('Session tracking start failed: ' . $e->getMessage());
     }
 
+    // 2.24.0: een Admin of SuperAdmin die inlogt maakt deze domeinnaam 'vertrouwd' voor links in e-mails
+    try {
+        require_once __DIR__ . '/password_reset.php';
+        pd_trusted_host_learn($db);
+    } catch (Throwable $e) {
+        error_log('Trusted host learn failed: ' . $e->getMessage());
+    }
+
     // "Ingelogd blijven": token in de database + cookies (Secure/HttpOnly/SameSite)
     if ($remember) {
         try {

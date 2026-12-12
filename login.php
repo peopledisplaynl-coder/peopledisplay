@@ -19,6 +19,7 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/version.php';
 require_once __DIR__ . '/includes/security.php';
 require_once __DIR__ . '/includes/twofa.php';
+require_once __DIR__ . '/includes/password_reset.php';
 
 // DEBUG LOGGING — disable by setting PD_DEBUG_LOG=false in db_config.php or deleting debug_logger.php
 if (file_exists(__DIR__ . '/includes/debug_logger.php')) {
@@ -286,6 +287,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             transform: translateY(0);
         }
         
+        .forgot-link {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 14px;
+        }
+
+        .forgot-link a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .forgot-link a:hover {
+            text-decoration: underline;
+        }
+        
         .login-footer {
             text-align: center;
             margin-top: 24px;
@@ -367,6 +383,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Inloggen
             </button>
         </form>
+
+        <?php if (pd_reset_available($db)): ?>
+        <div class="forgot-link"><a href="forgot_password.php">Wachtwoord vergeten?</a></div>
+        <?php endif; ?>
         
         <div class="login-footer">
             PeopleDisplay v<?= htmlspecialchars(PD_CURRENT_VERSION) ?> © <?php echo date('Y'); ?>

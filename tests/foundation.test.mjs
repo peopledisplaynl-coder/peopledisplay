@@ -1015,3 +1015,51 @@ test('roles (2.23.2): you cannot create, change, delete or reset 2FA for a user 
     assert.match(read(f), /\['admin', 'superadmin'\], true\)/, `${f}: online users only for Admin and SuperAdmin`);
   }
 });
+
+// ── 2.24.0: wachtwoord vergeten ──────────────────────────────────────────────
+
+test('password reset (2.24.0): the files ship with the product and the login page links to them only when the feature can work', () => {
+  const golden = filesForProfile('golden');
+  for (const f of ['forgot_password.php', 'password_reset.php', 'includes/password_reset.php']) {
+    assert.ok(golden.includes(f), `${f} must be in the product`);
+  }
+  const login = read('login.php');
+  assert.match(login, /if \(pd_reset_available\(\$db\)\)[\s\S]{0,200}forgot_password\.php/, 'link only when pd_reset_available()');
+});
+
+test('password reset (2.24.0): the token is random, stored only as a hash, single use, expires, and the link host is not taken from the request', () => {
+  const lib = read('includes/password_reset.php');
+  assert.match(lib, /PD_RESET_TTL_MINUTES\s*=\s*60/);
+  assert.match(lib, /bin2hex\(random_bytes\(32\)\)/);
+  assert.match(lib, /hash\('sha256'/);
+  assert.match(lib, /used_at IS NULL AND expires_at > NOW\(\)/, 'claiming the link is one atomic UPDATE');
+  assert.match(lib, /PD_RESET_MAX_PER_USER_HOUR/);
+  assert.match(lib, /PD_RESET_MAX_PER_IP_HOUR/);
+  // The domain name in the mail may only come from a host an admin used before, never from pd_is_development()
+  const trusted = lib.slice(lib.indexOf('function pd_reset_host_trusted'), lib.indexOf('function pd_reset_load_mail'));
+  assert.doesNotMatch(trusted.replace(/\/\/.*$|^\s*\*.*$|\/\*\*?/gm, ''), /pd_is_development\(/);
+  assert.match(trusted, /pd_trusted_hosts/);
+  const learn = lib.slice(lib.indexOf('function pd_trusted_host_learn'), lib.indexOf('function pd_reset_host_trusted'));
+  assert.match(learn, /\['admin', 'superadmin'\]/, 'only admin sessions teach a domain name');
+  assert.match(read('admin/auth_helper.php'), /pd_trusted_host_learn/);
+  assert.match(read('includes/security.php'), /pd_trusted_host_learn/);
+});
+
+test('password reset (2.24.0): a reset ends all sessions and trusted devices, keeps 2FA, and the pages answer neutrally and check origin + CSRF', () => {
+  const lib = read('includes/password_reset.php');
+  const apply = lib.slice(lib.indexOf('function pd_reset_apply'), lib.indexOf('function pd_reset_purge'));
+  assert.match(apply, /pd_password_changed\(\$db, \$userId, true\)/);
+  assert.match(apply, /UPDATE user_sessions SET is_active = 0/);
+  assert.match(apply, /pd_audit\(/);
+  assert.doesNotMatch(apply, /UPDATE users SET[^;]*twofa/i, 'the reset does not switch 2FA off');
+  const forgot = read('forgot_password.php');
+  assert.match(forgot, /pd_reset_same_origin\(\)/);
+  assert.match(forgot, /pd_reset_csrf_ok\(\)/);
+  assert.match(forgot, /pd_reset_request\(/);
+  const page = read('password_reset.php');
+  assert.match(page, /pd_reset_same_origin\(\)/);
+  assert.match(page, /pd_reset_csrf_ok\(\)/);
+  assert.match(page, /pd_password_policy_error/);
+  assert.match(page, /header\('Location:/, 'the token is removed from the address bar');
+  assert.match(lib, /Referrer-Policy: no-referrer/);
+});

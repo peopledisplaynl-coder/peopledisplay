@@ -120,6 +120,23 @@ Klik op **Opslaan** om de wijzigingen te bewaren.
 - **Wachtwoordbeleid.** Een nieuw wachtwoord bestaat uit minimaal 10 tekens. Een zin van drie of vier woorden is sterk en makkelijk te onthouden.
 - **Te veel foute pogingen.** Na 5 foute pogingen met dezelfde gebruikersnaam vanaf hetzelfde adres kan er 15 minuten niet worden ingelogd; bij herhaling duurt het langer (maximaal 24 uur). Ook een goed wachtwoord werkt dan niet tot de wachttijd voorbij is. Andere gebruikers op hetzelfde adres kunnen gewoon inloggen. Alle pogingen worden 90 dagen bewaard (tabel `login_attempts`). Foute codes van tweestapsverificatie tellen daar ook in mee.
 
+## Wachtwoord vergeten
+
+Op het inlogscherm staat onder het wachtwoordveld **Wachtwoord vergeten?**. De gebruiker vult zijn gebruikersnaam of e-mailadres in en krijgt een e-mail met een knop **Nieuw wachtwoord kiezen**. Daarna kiest hij zelf een nieuw wachtwoord (minimaal 10 tekens, dus hetzelfde beleid als overal).
+
+![Wachtwoord vergeten](../images/wachtwoord-vergeten.png)
+
+Zo werkt het, en dit moet je weten:
+
+- **Het account heeft een e-mailadres nodig.** Het adres staat in het account (*Gebruiker bewerken* → *Account* → e-mail). Een account zonder e-mailadres, een inactief account en een account dat niet bestaat krijgen geen e-mail. Het scherm antwoordt altijd hetzelfde (er is een e-mail verstuurd als het account bestaat en een e-mailadres heeft), zodat niemand kan uitproberen welke gebruikersnamen er zijn. Delen meerdere accounts één e-mailadres, dan krijgt dat adres voor elk account een eigen e-mail.
+- **De link werkt één keer en één uur.** Een nieuwe aanvraag maakt eerdere links ongeldig. Per account zijn maximaal 3 aanvragen per uur mogelijk en per adres (IP) maximaal 10 per uur.
+- **Na het wijzigen is de gebruiker overal uitgelogd.** Alle sessies, *Blijf ingelogd* en vertrouwde 2FA-apparaten van het account vervallen, en een wachttijd door foute pogingen wordt opgeheven. De gebruiker krijgt een bevestigingsmail, zodat een onverwachte wijziging opvalt.
+- **2FA blijft gelden.** Heeft de gebruiker tweestapsverificatie, dan vraagt PeopleDisplay na het inloggen met het nieuwe wachtwoord nog steeds om de code. Alleen de mailbox is dus niet genoeg om binnen te komen.
+- **Het staat in de audit log.** De aanvraag ("link per e-mail aangevraagd") en de wijziging staan bij de gebruiker in de audit log.
+- **Alleen op een bekende domeinnaam.** De link in de e-mail gebruikt de domeinnaam waarop PeopleDisplay draait. Om te voorkomen dat iemand met een vervalste domeinnaam een link naar een eigen site kan laten versturen, werkt de functie alleen op een domeinnaam waarmee een Admin of SuperAdmin eerder is ingelogd (dat wordt automatisch onthouden). **Na een verhuizing naar een andere domeinnaam moet een beheerder daar dus eerst één keer inloggen**; tot die tijd staat **Wachtwoord vergeten?** niet op het inlogscherm.
+- **E-mail moet werken.** De knop verschijnt alleen als PeopleDisplay e-mail kan versturen (zie *E-mails voor bezoekers* en de Installatiehandleiding) en de testmodus voor e-mail uit staat. Komen er geen e-mails aan, controleer dan de spammap.
+- **Een beheerder kan het nog steeds zelf doen.** Via **Gebruiker bewerken** stel je een nieuw wachtwoord in; dat blijft de weg voor accounts zonder e-mailadres, zoals kiosk- en tabletaccounts.
+
 ## Tweestapsverificatie (2FA)
 
 Met tweestapsverificatie vult een gebruiker bij het inloggen, naast het wachtwoord, een code van 6 cijfers in uit een authenticator-app op de telefoon (Google Authenticator, Microsoft Authenticator, Authy, 1Password en dergelijke). Een gestolen of afgekeken wachtwoord is dan niet genoeg om in te loggen. Gebruikers stellen het zelf in via **Mijn Profiel** → **Tweestapsverificatie** → **Instellen** (zie de Gebruikershandleiding). Dat kost ongeveer twee minuten en er is geen extra abonnement of dienst voor nodig: de QR-code wordt op je eigen server gemaakt. Gebruikers die PeopleDisplay alleen op hun telefoon hebben, kunnen het ook op die telefoon instellen: daar staat in plaats van de QR-code een knop **Open in je authenticator-app** en een knop **Sleutel kopiëren** (zie de Gebruikershandleiding). Noem dit in je aankondiging, zodat niemand denkt dat een computer nodig is.

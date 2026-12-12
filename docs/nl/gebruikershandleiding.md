@@ -25,7 +25,7 @@ Open het adres van jouw PeopleDisplay-omgeving in de browser, bijvoorbeeld `http
 
 Na het inloggen kom je op het welkomstscherm. Beheerders komen direct in het admin-dashboard.
 
-> **Wachtwoord vergeten?** Vraag je beheerder om een nieuw wachtwoord in te stellen. Je kiest dan bij de eerstvolgende inlog zelf een nieuw wachtwoord.
+> **Wachtwoord vergeten?** Klik onder het wachtwoordveld op **Wachtwoord vergeten?**, vul je gebruikersnaam of e-mailadres in en klik op **Stuur me een link**. Je krijgt een e-mail met een knop om zelf een nieuw wachtwoord te kiezen (zie hieronder). Zie je de link niet op het inlogscherm, of komt er geen e-mail, dan heeft je account geen e-mailadres of is e-mail niet ingesteld: vraag je beheerder om een nieuw wachtwoord in te stellen.
 >
 > **Te veel foute pogingen?** Na 5 keer een verkeerd wachtwoord kun je een tijdje niet inloggen (eerst 15 minuten). Wacht even en probeer het opnieuw. Ook een paar keer een foute code uit de app telt mee.
 

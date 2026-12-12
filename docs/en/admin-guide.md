@@ -122,6 +122,23 @@ Click **Opslaan** (save) to keep the changes.
 - **Password policy.** A new password has at least 10 characters. A phrase of three or four words is strong and easy to remember.
 - **Too many failed attempts.** After 5 failed attempts with the same username from the same address, logging in is blocked for 15 minutes; repeat offences wait longer (up to 24 hours). Even the correct password does not work until the wait is over. Other users on the same address can still log in. All attempts are kept for 90 days (table `login_attempts`). Wrong two-step verification codes count here too.
 
+## Forgot password
+
+The login screen shows **Wachtwoord vergeten?** (Forgot password?) below the password field. The user enters a username or email address and receives an email with a button **Nieuw wachtwoord kiezen** (Choose a new password). They then choose a new password themselves (at least 10 characters, the same policy as everywhere).
+
+![Forgot password](../images/wachtwoord-vergeten.png)
+
+How it works, and what you need to know:
+
+- **The account needs an email address.** It is stored in the account (*Editing a user* → *Account* → email). An account without an email address, an inactive account and an account that does not exist get no email. The screen always gives the same answer (an email has been sent if the account exists and has an email address), so nobody can find out which usernames exist. If several accounts share one email address, that address gets a separate email for each account.
+- **The link works once and for one hour.** A new request makes earlier links invalid. At most 3 requests per account per hour and 10 per address (IP) per hour are possible.
+- **After the change the user is logged out everywhere.** All sessions, *Blijf ingelogd* (stay logged in) and trusted 2FA devices of the account end, and a wait caused by failed attempts is lifted. The user receives a confirmation email, so an unexpected change is noticed.
+- **2FA still applies.** If the user has two-step verification, PeopleDisplay still asks for the code after logging in with the new password. The mailbox alone is not enough to get in.
+- **It is in the audit log.** The request ("link per e-mail aangevraagd") and the change are logged for the user.
+- **Only on a known domain name.** The link in the email uses the domain name PeopleDisplay runs on. To stop someone with a forged domain name from having a link to their own site sent out, the function only works on a domain name an Admin or SuperAdmin has logged in with before (this is remembered automatically). **After a move to another domain name an administrator must therefore log in there once**; until then **Wachtwoord vergeten?** is not shown on the login screen.
+- **Email must work.** The link only appears when PeopleDisplay can send email (see *Visitor emails* and the Installation Guide) and the email test mode is off. If no emails arrive, check the spam folder.
+- **An administrator can still do it.** Set a new password via **Editing a user**; that remains the way for accounts without an email address, such as kiosk and tablet accounts.
+
 ## Two-step verification (2FA)
 
 With two-step verification a user enters, besides the password, a 6-digit code from an authenticator app on their phone (Google Authenticator, Microsoft Authenticator, Authy, 1Password and the like) when logging in. A stolen or spied-on password is then not enough to get in. Users set it up themselves under **Mijn Profiel** → **Tweestapsverificatie** → **Instellen** (see the User Guide). It takes about two minutes and needs no extra subscription or service: the QR code is made on your own server. Users who only have PeopleDisplay on their phone can set it up on that same phone: instead of the QR code they see an **Open in je authenticator-app** button and a **Sleutel kopiëren** button (see the User Guide). Mention this in your announcement, so nobody thinks a computer is needed.

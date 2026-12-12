@@ -27,7 +27,7 @@ Open the address of your PeopleDisplay environment in your browser, for example 
 
 After logging in you arrive at the welcome screen. Administrators go straight to the admin dashboard.
 
-> **Forgot your password?** Ask your administrator to set a new one. You will then choose a new password yourself at your next login.
+> **Forgot your password?** Click **Wachtwoord vergeten?** (Forgot password?) below the password field, enter your username or email address and click **Stuur me een link** (Send me a link). You will receive an email with a button to choose a new password yourself (see below). If you do not see the link on the login screen, or no email arrives, your account has no email address or email is not set up: ask your administrator to set a new password for you.
 >
 > **Too many failed attempts?** After 5 wrong passwords you cannot log in for a while (15 minutes at first). Wait a moment and try again. A few wrong codes from the app count too.
 

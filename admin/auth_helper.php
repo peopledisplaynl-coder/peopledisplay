@@ -70,6 +70,20 @@ if (!function_exists('requireAdmin')) {
         header('Pragma: no-cache');
         header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');
 
+        // 2.24.0: onthoud de domeinnaam waarmee een beheerder werkt; alleen zulke namen komen in
+        // links in e-mails (wachtwoord vergeten)
+        if (in_array($userRole, ['admin', 'superadmin'], true)) {
+            try {
+                global $db;
+                if ($db instanceof PDO) {
+                    require_once __DIR__ . '/../includes/password_reset.php';
+                    pd_trusted_host_learn($db);
+                }
+            } catch (Throwable $e) {
+                // nooit de admin pagina blokkeren
+            }
+        }
+
         // Heartbeat — registreer activiteit voor online gebruikers overzicht
         // Alleen bij GET requests om dubbele pings bij POST te vermijden
         if (isset($_SESSION['user_id']) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {

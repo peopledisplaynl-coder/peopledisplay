@@ -351,6 +351,19 @@ The rules live in `includes/visitor_helper.php`, so the registration form, the m
 - **Cron**: `cron_auto_checkout.php` checks out everyone still `BINNEN` (single-day visits up to today, every multi-day visit); `cron_auto_delete.php` deletes 7 days after the last day of the visit.
 - Tests: `tests/visitor_test.php` (rules, validation) and the static checks in `tests/foundation.test.mjs`.
 
+## Forgot password (2.24.0)
+
+- Files: `forgot_password.php` (request), `password_reset.php` (new password) and `includes/password_reset.php` (all logic).
+  Tables `password_resets` and `pd_trusted_hosts` are created on demand by `pd_reset_ensure_schema()`.
+- The token is 32 random bytes; only its SHA-256 is stored. It is claimed with one atomic `UPDATE ... WHERE used_at IS NULL
+  AND expires_at > NOW()`, valid 60 minutes, at most 3 per user and 10 per IP per hour, earlier links are invalidated.
+- The link in the mail must never be built from an unverified `Host` header. `pd_reset_available()` only allows hosts in
+  `pd_trusted_hosts` (learned from admin/superadmin logins in `requireAdmin()` and `pd_complete_login()`) or literal
+  `localhost` / `127.0.0.1`. Do not use `pd_is_development()` for this (it also trusts `*.dev` and `*.local`).
+- The answer is always the same for known, unknown, inactive and mail-less accounts. All sessions of the account end,
+  `pd_password_changed()` clears remember-me tokens and trusted 2FA devices; 2FA itself is never bypassed.
+- Tests can set `$GLOBALS['pd_reset_mailer']` (callable) to catch mails; see `tests/db_smoke.php`.
+
 ## Access rules for admin files (2.23.1)
 
 - `requireAdmin()` lives only in `admin/auth_helper.php` and stops the request itself (redirect for pages, JSON
