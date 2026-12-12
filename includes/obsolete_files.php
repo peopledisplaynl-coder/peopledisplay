@@ -17,7 +17,7 @@
  * Voeg hier nooit een map of een patroon toe.
  */
 
-const PD_OBSOLETE_FILES_VERSION = '2.20.0';
+const PD_OBSOLETE_FILES_VERSION = '2.23.1';
 
 /** @return string[] */
 function pd_obsolete_files_list(): array
@@ -112,6 +112,30 @@ function pd_obsolete_files_list(): array
         'admin/badges_manage.php',
         'api/generate_badge_png.php',
         'api/badge_generation.log',
+
+        // Beveiligingsopruiming (2.23.1): bestanden die nergens meer worden aangeroepen en zonder
+        // controle op herkomst, zonder audit log of met een openbare diagnosepagina werkten
+        'admin/config.php',
+        'admin/employees_edit.php',
+        'admin/employees_delete.php',
+        'admin/api/check_button_names_api.php',
+        'admin/api/save_user_button_names.php',
+        'admin/api/save_locations_order.php',
+        'admin/api/user_delete.php',
+        'admin/api/users_create.php',
+        'admin/api/users_delete.php',
+        'admin/api/users_password.php',
+        'admin/api/users_update.php',
+        'admin/api/employee_add.php',
+        'admin/api/employee_delete.php',
+        'admin/api/employee_update.php',
+        'admin/api/update_status.php',
+        'admin/create-backup.php',
+        'admin/delete-backup.php',
+        'admin/restore-backup.php',
+        'admin/list-backups.php',
+        'admin/backup-download.php',
+        'admin/download-al-backups.php',
     ];
 }
 

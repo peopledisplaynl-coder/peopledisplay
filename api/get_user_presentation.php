@@ -86,6 +86,6 @@ try {
 } catch (PDOException $e) {
     echo json_encode([
         'success' => false,
-        'error' => 'Database error: ' . $e->getMessage()
+        'error' => 'Database error: ' . pd_public_error($e)
     ]);
 }

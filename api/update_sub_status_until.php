@@ -31,6 +31,10 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+// 2.23.1: wijzigen alleen via POST vanaf de eigen website
+require_once __DIR__ . '/../includes/request_guard.php';
+pd_require_post_same_origin();
+
 // 2.19.0: een gebruiker met "Alleen infoscherm" krijgt geen medewerkergegevens
 require_once __DIR__ . '/../includes/edition.php';
 pd_block_if_only_infoscreen($db, true);
@@ -114,6 +118,6 @@ try {
     error_log("❌ Database error in update_sub_status_until: " . $e->getMessage());
     echo json_encode([
         'success' => false,
-        'error' => 'Database error: ' . $e->getMessage()
+        'error' => 'Database error: ' . pd_public_error($e)
     ]);
 }

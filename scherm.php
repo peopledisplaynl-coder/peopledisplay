@@ -35,7 +35,7 @@ $device = null;
 try {
     $device = pd_dev_start($db, (string)($_SERVER['REMOTE_ADDR'] ?? ''), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
 } catch (RuntimeException $e) {
-    $error = $e->getMessage();
+    $error = pd_public_error($e);
 } catch (\Throwable $e) {
     error_log('scherm.php: ' . $e->getMessage());
     $error = 'Er ging iets mis. Het scherm probeert het over een minuut opnieuw.';

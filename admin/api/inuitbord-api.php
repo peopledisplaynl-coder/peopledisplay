@@ -82,7 +82,7 @@ if ($method === 'GET') {
 
     } catch (PDOException $e) {
         http_response_code(500);
-        echo json_encode(['error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['error' => 'Database fout: ' . pd_public_error($e)]);
     }
     exit;
 }
@@ -159,7 +159,7 @@ if ($method === 'POST') {
 
     } catch (PDOException $e) {
         http_response_code(500);
-        echo json_encode(['error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['error' => 'Database fout: ' . pd_public_error($e)]);
     }
     exit;
 }

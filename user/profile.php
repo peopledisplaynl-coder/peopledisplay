@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $user['display_name'] = $display_name;
                 $user['email'] = $email;
             } catch (PDOException $e) {
-                $error = 'Fout bij bijwerken: ' . $e->getMessage();
+                $error = 'Fout bij bijwerken: ' . pd_public_error($e);
             }
         }
     }
@@ -225,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $customNames = $customNamesStmt->fetch(PDO::FETCH_ASSOC);
             
         } catch (PDOException $e) {
-            $error = 'Fout bij opslaan button namen: ' . $e->getMessage();
+            $error = 'Fout bij opslaan button namen: ' . pd_public_error($e);
         }
     }
 }

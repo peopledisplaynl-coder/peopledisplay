@@ -74,5 +74,5 @@ try {
     echo json_encode($response);
     
 } catch (Exception $e) {
-    echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Database error: ' . pd_public_error($e)]);
 }

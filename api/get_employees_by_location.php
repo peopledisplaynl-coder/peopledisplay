@@ -54,7 +54,6 @@ try {
         'success' => true,
         'count' => count($employees),
         'employees' => array_values($employees),
-        'expired_reset' => $reset_count // ℹ️ Info voor debugging
     ]);
     
 } catch (Exception $e) {

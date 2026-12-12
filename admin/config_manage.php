@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $justSaved = true;
         $message = 'Configuratie opgeslagen!';
     } catch (Exception $e) {
-        $message = 'Fout: ' . $e->getMessage();
+        $message = 'Fout: ' . pd_public_error($e);
     }
 }
 

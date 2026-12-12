@@ -2,6 +2,15 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.23.1 — 2026-12-12
+
+- Opgelost (beveiliging, belangrijk): er bestonden twee verschillende versies van de functie requireAdmin(). De oude versie in includes/auth.php gaf alleen false terug en werd het eerst geladen, waardoor de pagina's Medewerkers beheren, Naam weergave en Groepen migreren en de API voor Bulk acties zonder in te loggen te openen en te gebruiken waren (bijvoorbeeld alle medewerkers op UIT zetten). Er is nu één versie, die het verzoek stopt: een pagina stuurt door naar het inlogscherm of de voorpagina, een API antwoordt met een JSON-fout
+- Opgelost (beveiliging): de API voor Bulk acties controleert nu ook het recht Bulk acties en dat het verzoek van de eigen website komt; het recht op de pagina zelf was al zo
+- Opgelost (beveiliging): een groep verwijderen en de licentie deactiveren gingen via een gewone link (GET) die van buitenaf aan te roepen was; de licentie kon zelfs door elke ingelogde gebruiker worden gedeactiveerd. Nu alleen een POST vanaf de eigen website, de groep verwijdering komt in de audit log, en de licentieknop is er alleen voor Admin en SuperAdmin en vraagt om bevestiging. De kiosk token API en de sub-status tot-datum accepteren wijzigingen ook alleen nog via POST vanaf de eigen website
+- Opgelost (beveiliging): elke beheerpagina registreerde zelf nog een IP-adres uit een header die de bezoeker kan instellen en maakte een door een beheerder uitgelogde sessie weer actief; dat gebruikt nu dezelfde regels als de rest (alleen het adres dat de server ziet, een uitgelogde sessie blijft uitgelogd)
+- Opgeruimd (beveiliging): 21 bestanden die nergens meer worden aangeroepen zijn uit het product gehaald en worden bij het eerste bezoek na de update van de server verwijderd: oude API's voor medewerkers, gebruikers en wachtwoorden zonder audit log, een openbare diagnosepagina, het oude configuratiebeheer met back-upscripts en de oude pagina's voor medewerker bewerken en verwijderen
+- Verbeterd: bij een databasefout of andere onverwachte fout krijgt de bezoeker nog maar een algemene melding; de details staan in het serverlog. Gebruikersbeheer stuurt geen debuggegevens meer mee, en als de controle op beheerrechten zelf mislukt, krijg je nu geen toegang in plaats van wel
+
 ## v2.23.0 — 2026-12-12
 
 - Opgelost (beveiliging): bij Online gebruikers kon iemand die kan inloggen eigen tekst als IP-adres laten tonen, omdat het adres uit headers kwam die de bezoeker zelf instelt en niet werd veiliggesteld. Het IP-adres is nu altijd het adres zoals de server het ziet, alles op de pagina wordt veilig getoond en de knop Uitloggen gebruikt geen tekst uit de database meer

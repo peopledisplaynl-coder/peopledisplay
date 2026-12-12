@@ -40,6 +40,15 @@ try {
     exit;
 }
 
+// 2.23.1: dezelfde rechten als de pagina Bulk acties, en alleen via POST vanaf de eigen website
+if (!hasAdminFeature('manage_bulk_actions')) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Geen toegang']);
+    exit;
+}
+require_once __DIR__ . '/../../includes/request_guard.php';
+pd_require_post_same_origin();
+
 // Get action
 $action = $_POST['action'] ?? '';
 
@@ -97,7 +106,7 @@ function setAllOut($db, $userId, $username) {
         ]);
         
     } catch (Exception $e) {
-        echo json_encode(['error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['error' => 'Database fout: ' . pd_public_error($e)]);
     }
 }
 
@@ -158,7 +167,7 @@ function resetSubStatus($db, $subStatus, $userId, $username) {
         ]);
         
     } catch (Exception $e) {
-        echo json_encode(['error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['error' => 'Database fout: ' . pd_public_error($e)]);
     }
 }
 
@@ -207,7 +216,7 @@ function resetVisitors($db, $userId, $username) {
         ]);
         
     } catch (Exception $e) {
-        echo json_encode(['error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['error' => 'Database fout: ' . pd_public_error($e)]);
     }
 }
 

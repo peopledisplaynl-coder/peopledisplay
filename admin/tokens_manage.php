@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $messageType = 'success';
         }
     } catch (Exception $e) {
-        $message = "❌ Fout: " . $e->getMessage();
+        $message = "❌ Fout: " . pd_public_error($e);
         $messageType = 'error';
     }
 }
@@ -100,7 +100,7 @@ try {
     }
 } catch (Exception $e) {
     $tokens = [];
-    $message = "❌ Kon tokens niet ophalen: " . $e->getMessage();
+    $message = "❌ Kon tokens niet ophalen: " . pd_public_error($e);
     $messageType = 'error';
 }
 ?>

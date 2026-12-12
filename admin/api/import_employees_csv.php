@@ -167,7 +167,7 @@ try {
             
         } catch (Exception $e) {
             $skipped++;
-            $errors[] = "Rij $rowNum: " . $e->getMessage();
+            $errors[] = "Rij $rowNum: " . pd_public_error($e);
         }
     }
     
@@ -194,6 +194,6 @@ try {
 } catch (Exception $e) {
     echo json_encode([
         'success' => false,
-        'error' => $e->getMessage()
+        'error' => pd_public_error($e)
     ]);
 }

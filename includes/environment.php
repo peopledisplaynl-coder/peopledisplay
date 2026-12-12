@@ -224,6 +224,23 @@ function pd_is_development(): bool {
            substr($host, -4) === '.dev';
 }
 
+/**
+ * Tekst voor een foutmelding aan de bezoeker. Databasefouten en andere onverwachte fouten
+ * bevatten tabelnamen, paden of SQL: die gaan naar het serverlog en de bezoeker krijgt een
+ * algemene melding. Eigen meldingen van PeopleDisplay (gewone Exception, bijvoorbeeld
+ * "Gebruiker is verplicht") blijven zichtbaar. Op een ontwikkelomgeving zie je alles.
+ */
+function pd_public_error(Throwable $e, string $fallback = 'Er ging iets mis. Probeer het opnieuw of neem contact op met de beheerder.'): string {
+    error_log('PeopleDisplay fout (' . get_class($e) . '): ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+    if (pd_is_development()) {
+        return $e->getMessage();
+    }
+    if ($e instanceof PDOException || $e instanceof Error || get_class($e) === 'ErrorException') {
+        return $fallback;
+    }
+    return $e->getMessage();
+}
+
 // Enable error reporting in development only
 if (pd_is_development()) {
     error_reporting(E_ALL);

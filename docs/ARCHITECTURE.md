@@ -14,7 +14,7 @@ Browser / PWA / kiosk screen
    │     includes/session_boot.php  → pd_session_start(): the one way to start the session (2.18.5)
    │     includes/db.php            → $db (PDO), session, environment, remember-me login
    │     includes/license_check.php → licence + tier limits (requireLicense / requireFeature)
-   │     admin/auth_helper.php      → role checks for admin pages
+   │     admin/auth_helper.php      → role checks for admin pages (the ONLY requireAdmin(); 2.23.1)
    │     includes/migrations.php    → schema upgrades (admin/superadmin page loads only)
    │
    └─ fetch() from app.js / overzicht.js / …  →  admin/api/*.php  or  api/*.php  → JSON
@@ -85,16 +85,12 @@ All return JSON and check the session/role themselves.
 | Endpoint | Purpose |
 |---|---|
 | `employees_api.php` | employee list and status changes (server-side checkout to `home_locatie`) |
-| `employee_add.php`, `employee_update.php`, `employee_delete.php` | employee CRUD |
 | `import_employees_csv.php`, `export_employees_csv.php` | CSV import/export |
-| `bulk_actions_api.php` | bulk status/field changes |
-| `update_status.php` | set an employee's status |
-| `users_create.php`, `users_update.php`, `users_delete.php`, `user_delete.php`, `users_password.php` | user management |
+| `bulk_actions_api.php` | bulk status/field changes (2.23.1: right `manage_bulk_actions`, POST from the same site) |
 | `force_logout_user.php`, `get_online_users.php` | online users and forced logout (2.23.0: POST from the same site, right `manage_users`, not above your own role; the IP address is `REMOTE_ADDR` only) |
 | `features.php`, `features_update.php`, `user_features.php`, `get-user-features.php` | per-user feature flags |
 | `afdelingen_api.php` | departments |
-| `get_locations_ordered.php`, `save_locations_order.php`, `sync_locations_smart.php` | locations and their order |
-| `save_user_button_names.php`, `check_button_names_api.php` | button labels / status buttons |
+| `get_locations_ordered.php` | locations and their order |
 | `kiosk_token_actions.php` | kiosk tokens |
 | `inuitbord-api.php` | data for the IN/UIT board |
 | `get-config.php` | configuration for screens |
@@ -293,7 +289,7 @@ fetchers and parsers, and `pd_infoscreen_screen_data()` for the screen.
   (checkbox on the 📺 Infoscherm tab of `admin/users_manage.php`). `pd_user_only_infoscreen()` and
   `pd_block_if_only_infoscreen($db, $json)` in `includes/edition.php`: the check-in pages (`index.php`,
   `overzicht.php`, `scan.php`, `inuitbord.php`) redirect, the employee APIs (`admin/api/employees_api.php`,
-  `update_status.php`, `inuitbord-api.php`, `api/get_all_employees.php`, `get_employee.php`,
+  `inuitbord-api.php`, `api/get_all_employees.php`, `get_employee.php`,
   `update_employee_status.php`, `update_sub_status_until.php`) answer 403, `frontpage.php` hides the tiles and
   `pd_post_login_target()` skips `index.php`. The infoscreen rights stay separate. `api/get_employees_by_location.php`
   stays public on purpose (visitor registration). Do not confuse with the edition below (whole installation).
@@ -354,3 +350,15 @@ The rules live in `includes/visitor_helper.php`, so the registration form, the m
 - **E-mails** (`includes/email_helper.php`): links built by `pd_visitor_base_url()`, contact person looked up on "Voornaam Achternaam", `config.visitor_notification_fallback_email` when that person has no address. Visitor mails are built by `pd_email_render()` (in `visitor_helper.php`): one HTML version with a real button and one plain-text version, sent as `multipart/alternative` (`sendEmail()` option `text`, PHPMailer `AltBody`); multi-day visits get a notice box. The organisation details for `privacy.php` and the mail signature come from `config.privacy_org_name/_address/_contact_email/_contact_phone` (`pd_visitor_org()`; columns in `install.sql` and `migrations.php`; filled in at Bezoeker Emails). `sendEmail()` makes the subject one line and MIME-encodes it; `email_log` keeps only recipient, subject and status (cleaned after 7 days).
 - **Cron**: `cron_auto_checkout.php` checks out everyone still `BINNEN` (single-day visits up to today, every multi-day visit); `cron_auto_delete.php` deletes 7 days after the last day of the visit.
 - Tests: `tests/visitor_test.php` (rules, validation) and the static checks in `tests/foundation.test.mjs`.
+
+## Access rules for admin files (2.23.1)
+
+- `requireAdmin()` lives only in `admin/auth_helper.php` and stops the request itself (redirect for pages, JSON
+  401/403 for files under `/api/`). Never define a second function with that name: `includes/db.php` loads
+  `includes/auth.php` first, and a version that only returned `false` once made several admin pages public.
+  `tests/foundation.test.mjs` checks this.
+- Every file that changes data accepts POST from the same site only (`pd_require_post_same_origin()` in
+  `includes/request_guard.php`); never a GET link.
+- Files that are no longer called by anything are deleted *and* listed in `includes/obsolete_files.php`
+  (change `PD_OBSOLETE_FILES_VERSION` so existing servers clean up once).
+- Show error text to a visitor with `pd_public_error($e)` (`includes/environment.php`), never `$e->getMessage()`.

@@ -56,7 +56,7 @@ try {
     $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
 } catch (Exception $e) {
-    $error = $e->getMessage();
+    $error = pd_public_error($e);
     $locations = [];
 }
 ?>

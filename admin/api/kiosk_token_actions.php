@@ -30,7 +30,7 @@ try {
     header('Content-Type: application/json');
     echo json_encode([
         'success' => false,
-        'message' => 'Database connectie fout: ' . $e->getMessage()
+        'message' => 'Database connectie fout: ' . pd_public_error($e)
     ]);
     exit;
 }
@@ -53,6 +53,12 @@ if (!in_array($_SESSION['role'], ['admin', 'superadmin'])) {
 header('Content-Type: application/json');
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
+
+// 2.23.1: alles behalve meelezen moet via POST vanaf de eigen website
+if (!in_array($action, ['list', 'get_users'], true)) {
+    require_once __DIR__ . '/../../includes/request_guard.php';
+    pd_require_post_same_origin();
+}
 
 try {
     switch ($action) {
@@ -272,7 +278,7 @@ try {
             } catch (PDOException $e) {
                 echo json_encode([
                     'success' => false,
-                    'message' => 'Fout bij ophalen gebruikers: ' . $e->getMessage(),
+                    'message' => 'Fout bij ophalen gebruikers: ' . pd_public_error($e),
                     'users' => []
                 ]);
             }
@@ -286,13 +292,13 @@ try {
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'message' => 'Database fout: ' . $e->getMessage(),
+        'message' => 'Database fout: ' . pd_public_error($e),
         'error_code' => $e->getCode()
     ]);
 } catch (Exception $e) {
     http_response_code(400);
     echo json_encode([
         'success' => false,
-        'message' => $e->getMessage()
+        'message' => pd_public_error($e)
     ]);
 }

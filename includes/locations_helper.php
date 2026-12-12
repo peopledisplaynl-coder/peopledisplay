@@ -6,6 +6,8 @@
  * Starter versie: GNU AGPL v3 (zie /LICENSE)
  * Commercieel gebruik boven Starter limieten vereist een licentie.
  */
+
+require_once __DIR__ . '/environment.php';
 /**
  * Locations Helper Functions
  * 
@@ -158,7 +160,7 @@ function syncLocationsFromSheet($db, array $newLocations) {
         error_log('Error syncing locations: ' . $e->getMessage());
         return [
             'success' => false,
-            'error' => $e->getMessage()
+            'error' => pd_public_error($e)
         ];
     }
 }

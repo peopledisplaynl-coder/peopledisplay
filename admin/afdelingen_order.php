@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         
     } catch (PDOException $e) {
         $db->rollBack();
-        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        echo json_encode(['success' => false, 'error' => pd_public_error($e)]);
         exit;
     }
 }
@@ -73,7 +73,7 @@ try {
     $stmt = $db->query("SELECT * FROM afdelingen ORDER BY sort_order ASC, id ASC");
     $afdelingen = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    die("Database error: " . $e->getMessage());
+    die("Database error: " . pd_public_error($e));
 }
 
 $currentUser = $_SESSION['display_name'] ?? $_SESSION['username'] ?? 'Admin';

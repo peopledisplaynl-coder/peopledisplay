@@ -38,14 +38,23 @@ if ($reason !== '' && isset($reasonMessages[$reason])) {
 }
 
 // ── Handle deactivation ───────────────────────────────────────
-if (isset($_GET['action']) && $_GET['action'] === 'deactivate') {
-    // Require session auth before allowing deactivation
-    if (isset($_SESSION['user_id'])) {
+// 2.23.1: alleen via POST vanaf deze website en alleen voor een beheerder (was: een link
+// die elke ingelogde gebruiker kon openen, ook vanaf een andere website).
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'deactivate') {
+    $pdOwnHost = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? '');
+    $pdFromHost = '';
+    foreach (['HTTP_ORIGIN', 'HTTP_REFERER'] as $pdKey) {
+        if (!empty($_SERVER[$pdKey])) { $pdFromHost = (string)parse_url($_SERVER[$pdKey], PHP_URL_HOST); break; }
+    }
+    $pdSameSite = ($pdFromHost === '' || strcasecmp($pdFromHost, $pdOwnHost) === 0);
+    if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true)) {
+        $error = 'U moet ingelogd zijn als beheerder om de licentie te deactiveren.';
+    } elseif (!$pdSameSite) {
+        $error = 'Verzoek niet toegestaan.';
+    } else {
         deactivateLicense();
         header('Location: activate_license.php?reason=not_activated');
         exit;
-    } else {
-        $error = 'U moet ingelogd zijn om de licentie te deactiveren.';
     }
 }
 
@@ -235,6 +244,7 @@ $showContinuityForm = $currentLicense
             text-decoration: none;
         }
         .deactivate-link:hover { text-decoration: underline; }
+        button.deactivate-link { background: none; border: 0; cursor: pointer; font-family: inherit; width: 100%; padding: 0; }
 
         /* Footer */
         .footer {
@@ -396,14 +406,14 @@ $showContinuityForm = $currentLicense
             Naar Dashboard &rarr;
         </a>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
-        <a
-            href="activate_license.php?action=deactivate"
-            class="deactivate-link"
-            onclick="return confirm('Weet u zeker dat u de licentie wilt deactiveren?\nDe software werkt niet meer totdat een nieuwe licentie wordt geactiveerd.');"
-        >
-            Deactiveer licentie (voor overdracht naar ander domein)
-        </a>
+        <?php if (isset($_SESSION['user_id']) && in_array($_SESSION['role'] ?? '', ['admin', 'superadmin'], true)): ?>
+        <form method="post" action="activate_license.php" style="margin:0"
+              onsubmit="return confirm('Weet u zeker dat u de licentie wilt deactiveren?\nDe software werkt niet meer totdat een nieuwe licentie wordt geactiveerd.');">
+            <input type="hidden" name="action" value="deactivate">
+            <button type="submit" class="deactivate-link">
+                Deactiveer licentie (voor overdracht naar ander domein)
+            </button>
+        </form>
         <?php endif; ?>
 
     <?php endif; ?>

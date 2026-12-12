@@ -138,7 +138,7 @@ try {
     
 } catch (InvalidArgumentException $e) {
     http_response_code(400);
-    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => pd_public_error($e)]);
 } catch (Throwable $e) {
     error_log('force_logout_user.php: ' . $e->getMessage());
     http_response_code(500);

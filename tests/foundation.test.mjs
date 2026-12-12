@@ -251,7 +251,7 @@ test('user management does not write a debug log with the submitted form (passwo
 
 test('every place that sets a password in the app uses the password policy', () => {
   for (const f of ['admin/users_manage.php', 'admin/change_password.php', 'admin/api/change_password.php',
-                   'admin/api/users_create.php', 'user/profile.php', 'force_password_change.php']) {
+                   'user/profile.php', 'force_password_change.php']) {
     assert.match(read(f), /pd_password_policy_error\(/, `${f} must check the password policy`);
   }
 });
@@ -601,7 +601,7 @@ test('session start (2.18.5): scripts use pd_session_start(), db.php loads befor
   assert.ok(/'httponly'\s*=>\s*true/.test(boot) && /'samesite'\s*=>\s*'Lax'/.test(boot), 'cookie must be HttpOnly + SameSite=Lax');
   // scripts that must log in again with "Blijf ingelogd" before they check the session
   for (const f of ['admin/get-config.php', 'api/check_session.php', 'api/heartbeat.php', 'api/get_user_presentation.php',
-                   'admin/api/afdelingen_api.php', 'admin/api/save_locations_order.php', 'admin/feature_keys_manage.php']) {
+                   'admin/api/afdelingen_api.php', 'admin/feature_keys_manage.php']) {
     const s = read(f);
     const iDb = s.indexOf('includes/db.php');
     const iAuth = s.indexOf("$_SESSION['user_id']");
@@ -622,7 +622,7 @@ test('only infoscreen per user (2.19.0): helper, guarded pages and APIs, form, s
   for (const f of ['index.php', 'overzicht.php', 'scan.php', 'inuitbord.php']) {
     assert.ok(read(f).includes('pd_block_if_only_infoscreen($db);'), `${f}: guard ontbreekt`);
   }
-  for (const f of ['admin/api/employees_api.php', 'admin/api/update_status.php', 'admin/api/inuitbord-api.php',
+  for (const f of ['admin/api/employees_api.php', 'admin/api/inuitbord-api.php',
                    'api/get_all_employees.php', 'api/get_employee.php', 'api/update_employee_status.php', 'api/update_sub_status_until.php']) {
     assert.ok(read(f).includes('pd_block_if_only_infoscreen($db, true);'), `${f}: JSON-guard ontbreekt`);
   }
@@ -909,4 +909,86 @@ test('users (2.23.0): deleting a user is a POST from the same site, never a link
   assert.doesNotMatch(t, /\$_GET\['action'\] === 'delete_user'/, 'delete_user must not work with a GET link');
   assert.match(t, /\$_POST\['action'\] \?\? ''\) === 'delete_user'[\s\S]*pd_require_post_same_origin\(\)/);
   assert.doesNotMatch(t, /\?action=delete_user&user_id=/);
+});
+
+// ── 2.23.1: toegangscontrole ─────────────────────────────────────────────────
+
+const allPhp = () => filesForProfile('golden').filter((f) => f.endsWith('.php') && !/^(tcpdf|node_modules|admin\/vendor)\//.test(f));
+
+test('access (2.23.1): requireAdmin() exists exactly once, in admin/auth_helper.php (a second version that only returned false made admin pages public)', () => {
+  const defs = allPhp().filter((f) => /function\s+requireAdmin\s*\(/.test(read(f)));
+  assert.deepEqual(defs, ['admin/auth_helper.php']);
+  const body = read('admin/auth_helper.php');
+  const fn = body.slice(body.indexOf('function requireAdmin'), body.indexOf('function requireSuperAdmin'));
+  assert.match(fn, /requireLogin\(\)/);
+  assert.match(fn, /pd_auth_deny\(403/);
+  assert.match(body, /function pd_auth_deny/);
+});
+
+test('access (2.23.1): every file that calls requireAdmin() loads admin/auth_helper.php, and the admin APIs answer JSON, not a redirect', () => {
+  for (const f of allPhp()) {
+    const s = read(f);
+    if (!/^\s*requireAdmin\(\);/m.test(s)) continue;
+    if (f === 'admin/auth_helper.php') continue;
+    assert.match(s, /auth_helper\.php/, `${f} calls requireAdmin() without loading auth_helper.php`);
+  }
+  assert.match(read('admin/auth_helper.php'), /strpos\(\$script, '\/api\/'\) !== false/);
+});
+
+test('access (2.23.1): the admin heartbeat uses REMOTE_ADDR only and never makes a logged-out session active again', () => {
+  const s = read('admin/auth_helper.php');
+  assert.doesNotMatch(s, /HTTP_X_FORWARDED_FOR/);
+  const dup = s.slice(s.indexOf('ON DUPLICATE KEY UPDATE'), s.indexOf('ON DUPLICATE KEY UPDATE') + 260);
+  assert.doesNotMatch(dup, /is_active\s*=\s*1\s*"/);
+  assert.match(dup, /IF\(is_active = 1/);
+});
+
+test('access (2.23.1): dead and unprotected files are gone and are removed from existing servers', () => {
+  const gone = ['admin/api/check_button_names_api.php', 'admin/api/save_user_button_names.php', 'admin/api/save_locations_order.php',
+    'admin/api/user_delete.php', 'admin/api/users_create.php', 'admin/api/users_delete.php', 'admin/api/users_password.php',
+    'admin/api/users_update.php', 'admin/api/employee_add.php', 'admin/api/employee_delete.php', 'admin/api/employee_update.php',
+    'admin/api/update_status.php', 'admin/create-backup.php', 'admin/delete-backup.php', 'admin/restore-backup.php',
+    'admin/list-backups.php', 'admin/backup-download.php', 'admin/download-al-backups.php', 'admin/config.php',
+    'admin/employees_edit.php', 'admin/employees_delete.php'];
+  const obsolete = read('includes/obsolete_files.php');
+  for (const f of gone) {
+    assert.ok(!existsSync(join(ROOT, f)), `${f} must be removed from the product`);
+    assert.ok(obsolete.includes(`'${f}'`), `${f} must be on the obsolete list`);
+  }
+  assert.match(obsolete, /PD_OBSOLETE_FILES_VERSION = '2\.23\.1'/, 'the version of the list must change, or servers will not run the cleanup again');
+});
+
+test('access (2.23.1): nothing changes data with a GET link: group delete and license deactivation are POST from the same site', () => {
+  const um = read('admin/users_manage.php');
+  assert.doesNotMatch(um, /\$_GET\['action'\] === 'delete_group'/);
+  assert.match(um, /\$_POST\['action'\] \?\? ''\) === 'delete_group'[\s\S]*pd_require_post_same_origin\(\)/);
+  assert.doesNotMatch(um, /fetch\(`\?action=delete_group/);
+  const lic = read('activate_license.php');
+  assert.doesNotMatch(lic, /\$_GET\['action'\] === 'deactivate'/);
+  assert.doesNotMatch(lic, /href="activate_license\.php\?action=deactivate"/);
+  assert.match(lic, /\$_POST\['action'\] \?\? ''\) === 'deactivate'/);
+  assert.match(lic, /in_array\(\$_SESSION\['role'\] \?\? '', \['admin', 'superadmin'\]/);
+  assert.match(read('admin/api/kiosk_token_actions.php'), /pd_require_post_same_origin\(\)/);
+  assert.match(read('api/update_sub_status_until.php'), /pd_require_post_same_origin\(\)/);
+  const bulk = read('admin/api/bulk_actions_api.php');
+  assert.match(bulk, /hasAdminFeature\('manage_bulk_actions'\)/);
+  assert.match(bulk, /pd_require_post_same_origin\(\)/);
+});
+
+test('errors (2.23.1): no endpoint sends the text of an exception to the visitor; pd_public_error() keeps database details in the log', () => {
+  const env = read('includes/environment.php');
+  assert.match(env, /function pd_public_error\(Throwable \$e/);
+  assert.match(env, /instanceof PDOException/);
+  const skip = new Set(['cron_endpoint.php', 'includes/db.php', 'admin/api/infoscreen_web_preview.php', 'api/infoscreen_push.php']);
+  const bad = [];
+  for (const f of allPhp()) {
+    if (skip.has(f) || /^(cron\/|install|restore|includes\/(email|session_tracker|obsolete|wifi|audit|security|migrations))/.test(f) || f === 'install.php' || f === 'restore.php') continue;
+    read(f).split('\n').forEach((line, i) => {
+      if (/getMessage\(\)/.test(line) && !/error_log|logEmail|pd_audit|^\s*(\/\/|\*)/.test(line) && /(echo|json_encode|'error'|'message'|\$error|\$message|\$errors)/.test(line)) {
+        bad.push(`${f}:${i + 1}`);
+      }
+    });
+  }
+  assert.deepEqual(bad, [], `these lines still show an exception text: ${bad.join(', ')}`);
+  assert.doesNotMatch(read('admin/users_manage.php'), /'debug' => \[/, 'no debug block in the answer of save_user');
 });

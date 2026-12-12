@@ -100,7 +100,7 @@ $stmt->execute([
                 header('Location: employees_manage.php?t=' . time());
                 exit;
             } catch (PDOException $e) {
-                $error = "Fout bij toevoegen: " . $e->getMessage();
+                $error = "Fout bij toevoegen: " . pd_public_error($e);
             }
         }
         } // end canAddEmployee check
@@ -183,7 +183,7 @@ $stmt->execute([
                 header('Location: employees_manage.php?t=' . time());
                 exit;
             } catch (PDOException $e) {
-                $error = "Fout bij bijwerken: " . $e->getMessage();
+                $error = "Fout bij bijwerken: " . pd_public_error($e);
             }
         }
     }
@@ -213,7 +213,7 @@ $stmt->execute([
             header('Location: employees_manage.php?inactive=1&t=' . time());
             exit;
         } catch (PDOException $e) {
-            $error = "Fout bij herstellen: " . $e->getMessage();
+            $error = "Fout bij herstellen: " . pd_public_error($e);
         }
     }
 
@@ -244,7 +244,7 @@ $stmt->execute([
             header('Location: employees_manage.php?t=' . time());
             exit;
         } catch (PDOException $e) {
-            $error = "Fout bij verwijderen: " . $e->getMessage();
+            $error = "Fout bij verwijderen: " . pd_public_error($e);
         }
     }
 }

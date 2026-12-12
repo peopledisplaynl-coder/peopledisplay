@@ -26,12 +26,25 @@ if (session_status() === PHP_SESSION_NONE) {
  * Require user to be logged in
  * Redirects to login page if not authenticated
  */
+// Weiger een verzoek: JSON-fout voor API's (admin/api/...), anders doorsturen naar een pagina
+if (!function_exists('pd_auth_deny')) {
+    function pd_auth_deny(int $status, string $redirect): void {
+        $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+        if (strpos($script, '/api/') !== false) {
+            http_response_code($status);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'error' => $status === 401 ? 'Niet ingelogd' : 'Geen toegang']);
+            exit;
+        }
+        header('Location: ' . $redirect);
+        exit;
+    }
+}
+
 if (!function_exists('requireLogin')) {
     function requireLogin() {
         if (!isset($_SESSION['user_id'])) {
-            // FIXED: Was login.html, now ../login.php
-            header('Location: ../login.php');
-            exit;
+            pd_auth_deny(401, '../login.php');
         }
     }
 }
@@ -47,9 +60,8 @@ if (!function_exists('requireAdmin')) {
         $userRole = $_SESSION['role'] ?? 'user';
         
         if (!in_array($userRole, ['admin', 'superadmin', 'employee_manager', 'user_manager'])) {
-            // User is logged in but not admin - redirect to frontpage
-            header('Location: ../frontpage.php');
-            exit;
+            // Ingelogd maar geen beheerder
+            pd_auth_deny(403, '../frontpage.php');
         }
 
         // Prevent stale admin page caches in browser
@@ -66,16 +78,17 @@ if (!function_exists('requireAdmin')) {
                 if ($db instanceof PDO) {
                     $sid = session_id();
                     $uid = $_SESSION['user_id'];
-                    $ip  = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
-                    $ua  = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
-                    $url = $_SERVER['REQUEST_URI'] ?? null;
-                    $browser = 'Unknown';
-                    if (str_contains($ua, 'Edg')) $browser = 'Edge';
-                    elseif (str_contains($ua, 'Chrome')) $browser = 'Chrome';
-                    elseif (str_contains($ua, 'Firefox')) $browser = 'Firefox';
-                    elseif (str_contains($ua, 'Safari')) $browser = 'Safari';
-                    $device = preg_match('/mobile/i', $ua) ? 'Mobile' : (preg_match('/tablet|ipad/i', $ua) ? 'Tablet' : 'Desktop');
-                    $stmt = $db->prepare("INSERT INTO user_sessions (user_id, session_id, ip_address, user_agent, browser, device, page_url, login_time, last_activity, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), 1) ON DUPLICATE KEY UPDATE last_activity = NOW(), page_url = VALUES(page_url), is_active = 1");
+                    // Alleen het adres dat de server zelf ziet: X-Forwarded-For is door de bezoeker te vervalsen
+                    $ip  = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+                    $ua  = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+                    $url = isset($_SERVER['REQUEST_URI']) ? substr((string)$_SERVER['REQUEST_URI'], 0, 255) : null;
+                    if (!class_exists('SessionTracker')) {
+                        require_once __DIR__ . '/../includes/session_tracker.php';
+                    }
+                    $browser = SessionTracker::parseBrowser($ua);
+                    $device  = SessionTracker::parseDevice($ua);
+                    // Een door een beheerder uitgelogde sessie (is_active = 0) wordt nooit weer actief gezet
+                    $stmt = $db->prepare("INSERT INTO user_sessions (user_id, session_id, ip_address, user_agent, browser, device, page_url, login_time, last_activity, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), 1) ON DUPLICATE KEY UPDATE last_activity = IF(is_active = 1, NOW(), last_activity), page_url = IF(is_active = 1, VALUES(page_url), page_url)");
                     $stmt->execute([$uid, $sid, $ip, $ua, $browser, $device, $url]);
                 }
             } catch (Throwable $e) {
@@ -218,7 +231,7 @@ if (!function_exists('hasAdminFeature')) {
 
             return !empty($features['admin_features'][$feature]);
         } catch (Exception $e) {
-            return true; // Bij fout: toegang verlenen (fail open)
+            return false; // Bij fout: geen toegang (2.23.1: fail closed)
         }
     }
 }

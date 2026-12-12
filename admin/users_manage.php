@@ -179,32 +179,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && in_array
             echo json_encode(['success' => true, 'message' => 'Groep bijgewerkt']);
         }
     } catch (PDOException $e) {
-        echo json_encode(['success' => false, 'error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['success' => false, 'error' => 'Database fout: ' . pd_public_error($e)]);
     }
     exit;
 }
 
-// Delete a group
-if (isset($_GET['action']) && $_GET['action'] === 'delete_group' && isset($_GET['group_id'])) {
+// Delete a group (2.23.1: alleen via POST vanaf de eigen website, en in de audit log)
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'delete_group' && isset($_POST['group_id'])) {
     header('Content-Type: application/json');
+    pd_require_post_same_origin();
 
     if (!$isSuperAdmin) {
         echo json_encode(['success' => false, 'error' => 'Alleen SuperAdmin kan groepen verwijderen']);
         exit;
     }
 
-    $groupId = intval($_GET['group_id']);
+    $groupId = intval($_POST['group_id']);
     if ($groupId <= 0) {
         echo json_encode(['success' => false, 'error' => 'Ongeldige groep']);
         exit;
     }
 
     try {
+        $nameStmt = $db->prepare("SELECT name FROM user_groups WHERE id = ?");
+        $nameStmt->execute([$groupId]);
+        $groupName = (string)$nameStmt->fetchColumn();
+
         $stmt = $db->prepare("DELETE FROM user_groups WHERE id = ?");
         $stmt->execute([$groupId]);
+        if ($stmt->rowCount() > 0) {
+            pd_audit($db, 'USERS', 'DELETE', 'groep', $groupName !== '' ? $groupName : ('#' . $groupId), null);
+        }
         echo json_encode(['success' => true, 'message' => 'Groep verwijderd']);
     } catch (PDOException $e) {
-        echo json_encode(['success' => false, 'error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['success' => false, 'error' => 'Database fout: ' . pd_public_error($e)]);
     }
     exit;
 }
@@ -489,17 +497,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
         echo json_encode([
             'success' => true, 
-            'message' => 'Gebruiker succesvol bijgewerkt',
-            'debug' => [
-                'userId' => $userId,
-                'rowsAffected' => $rowsAffected,
-                'verifiedIdleSeconds' => $savedData['presentation_idle_seconds'],
-                'verifiedUpdatedAt' => $savedData['updated_at'],
-                'sentIdleSeconds' => $presentationIdleSeconds
-            ]
+            'message' => 'Gebruiker succesvol bijgewerkt'
         ]);
     } catch (PDOException $e) {
-        echo json_encode(['success' => false, 'error' => 'Database fout: ' . $e->getMessage()]);
+        echo json_encode(['success' => false, 'error' => 'Database fout: ' . pd_public_error($e)]);
     }
     exit;
 }
@@ -546,7 +547,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
             echo json_encode(['success' => false, 'error' => 'Username bestaat al']);
         } else {
-            echo json_encode(['success' => false, 'error' => 'Database fout: ' . $e->getMessage()]);
+            echo json_encode(['success' => false, 'error' => 'Database fout: ' . pd_public_error($e)]);
         }
     }
     exit;
@@ -2898,7 +2899,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
             }
 
             try {
-                const response = await fetch(`?action=delete_group&group_id=${groupId}`);
+                const response = await fetch(window.location.pathname, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ action: 'delete_group', group_id: groupId }) });
                 const data = await response.json();
 
                 if (data.success) {

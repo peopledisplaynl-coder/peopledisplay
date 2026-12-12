@@ -119,12 +119,7 @@ if (!function_exists('requireAuth')) {
     }
 }
 
-// Admin check function
-if (!function_exists('requireAdmin')) {
-    function requireAdmin() {
-        if (!isset($_SESSION['role']) || !in_array($_SESSION['role'], ['admin', 'superadmin'])) {
-            return false;
-        }
-        return true;
-    }
-}
+// requireAdmin() staat bewust NIET in dit bestand (2.23.1). De enige versie staat in
+// admin/auth_helper.php en stopt het verzoek bij een niet-beheerder. Een tweede versie hier
+// (die alleen false teruggaf) werd door db.php eerst geladen en maakte pagina's die
+// requireAdmin() aanriepen zonder het resultaat te controleren openbaar.

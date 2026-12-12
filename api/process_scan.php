@@ -218,6 +218,6 @@ try {
     error_log('Process scan error: ' . $e->getMessage());
     echo json_encode([
         'success' => false,
-        'error' => '❌ Database fout: ' . $e->getMessage()
+        'error' => '❌ Database fout: ' . pd_public_error($e)
     ]);
 }

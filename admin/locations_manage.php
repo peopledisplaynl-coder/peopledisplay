@@ -204,7 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         
     } catch (InvalidArgumentException $e) {
-        $error = '❌ ' . $e->getMessage();
+        $error = '❌ ' . pd_public_error($e);
     } catch (Exception $e) {
         error_log('locations_manage.php: ' . $e->getMessage());
         $error = '❌ Er ging iets mis bij het opslaan. Probeer het opnieuw.';
