@@ -955,7 +955,7 @@ test('access (2.23.1): dead and unprotected files are gone and are removed from 
     assert.ok(!existsSync(join(ROOT, f)), `${f} must be removed from the product`);
     assert.ok(obsolete.includes(`'${f}'`), `${f} must be on the obsolete list`);
   }
-  assert.match(obsolete, /PD_OBSOLETE_FILES_VERSION = '2\.23\.1'/, 'the version of the list must change, or servers will not run the cleanup again');
+  assert.match(obsolete, /PD_OBSOLETE_FILES_VERSION = '2\.24\.2'/, 'the version of the list must change, or servers will not run the cleanup again');
 });
 
 test('access (2.23.1): nothing changes data with a GET link: group delete and license deactivation are POST from the same site', () => {
@@ -1137,4 +1137,78 @@ test('password reset (2.24.1): the mail files are loaded so that their settings 
   const lib = read('includes/password_reset.php');
   const fn = lib.slice(lib.indexOf('function pd_reset_load_mail'), lib.indexOf('function pd_reset_link'));
   assert.match(fn, /global \$EMAIL_CONFIG, \$EMAIL_LOG, \$EMAIL_ERRORS;/);
+});
+
+// ── 2.24.2: kiosk tokens, back-up, sub status, remember tokens ──────────
+test('kiosk tokens (2.24.2): the API needs the right, filters on role, logs, and shows no PHP errors', () => {
+  const api = read('admin/api/kiosk_token_actions.php');
+  assert.doesNotMatch(api, /ini_set\('display_errors', 1\)/, 'errors must not be shown to the visitor');
+  assert.match(api, /hasAdminFeature\('manage_kiosk_tokens'\)/, 'same right as the page');
+  assert.match(api, /hasFeature\('kiosk_mode'\)/, 'licence feature');
+  assert.match(api, /pd_can_manage_role\(\$actorRole, \$targetRole\)/, 'never above your own role');
+  // every action that touches a token goes through the owner check
+  for (const a of ['delete', 'toggle_status', 'update']) {
+    const block = api.slice(api.indexOf(`case '${a}':`), api.indexOf('break;', api.indexOf(`case '${a}':`)));
+    assert.match(block, /\$pdTokenOwner\(\$token_id\)/, `${a} must check the owner's role`);
+  }
+  const create = api.slice(api.indexOf("case 'create':"), api.indexOf("case 'delete':"));
+  assert.match(create, /\$mayManage\(\(string\)\$user\['role'\]\)/, 'create checks the role of the target account');
+  assert.match(create, /pd_audit\(\$db, 'USER_'/);
+  // lists never contain tokens or users of a higher role
+  assert.match(api, /array_filter\(\$stmt->fetchAll\(PDO::FETCH_ASSOC\), function \(\$t\)/);
+  assert.match(api, /array_filter\(\$stmt->fetchAll\(PDO::FETCH_ASSOC\), function \(\$u\)/);
+  // the token value must never end up in the audit log
+  assert.doesNotMatch(api, /pd_audit\([^;]*\$token\b[^_]/, 'do not log the token value');
+});
+
+test('auth (2.24.2): requireAdminFeature answers JSON for API scripts instead of a redirect', () => {
+  const a = read('admin/auth_helper.php');
+  const fn = a.slice(a.indexOf('function requireAdminFeature'));
+  assert.match(fn.slice(0, 400), /pd_auth_deny\(403, 'dashboard\.php\?error=no_permission'\)/);
+});
+
+test('licence page (2.24.2): deactivating is a POST form, not a link', () => {
+  const p = read('admin/license_management.php');
+  assert.doesNotMatch(p, /activate_license\.php\?action=deactivate/);
+  assert.match(p, /<form method="post" action="\.\.\/activate_license\.php"[\s\S]{0,300}name="action" value="deactivate"/);
+});
+
+test('back-up (2.24.2): same origin, audit, streamed dump, cleanup, correct restore text', () => {
+  const b = read('admin/backup.php');
+  assert.match(b, /HTTP_ORIGIN', 'HTTP_REFERER'/);
+  assert.match(b, /REQUEST_METHOD'\] \?\? ''\) !== 'POST'/);
+  assert.match(b, /pd_audit\(\$db, 'BACKUP'/);
+  assert.doesNotMatch(b, /fetchAll\(PDO::FETCH_ASSOC\);\s*\n\s*if \(empty\(\$rows\)\)/, 'no whole tables in memory');
+  assert.match(b, /function writeSqlDump/);
+  assert.match(b, /register_shutdown_function/);
+  assert.match(b, /random_bytes\(8\)/, 'unpredictable temp names');
+  assert.doesNotMatch(b, /db\.php\.example|session_config\.php/, 'files that do not exist');
+  assert.match(b, /restore\.php/);
+  assert.match(b, /admin\/db_config\.php/);
+});
+
+test('sub status (2.24.2): the end date is validated; the automatic reset is logged; the settings are logged', () => {
+  const api = read('api/update_sub_status_until.php');
+  assert.match(api, /createFromFormat\('!' \. \$fmt, \$until\)/);
+  assert.match(api, /http_response_code\(400\)/);
+  assert.doesNotMatch(api, /error_log\("📝/, 'no debug lines in the log');
+  const cron = read('cron/cron_reset_expired_sub_status.php');
+  assert.match(cron, /pd_audit_status_change\(\$db, \(string\)\$emp\['employee_id'\], \$auditOld, \$auditAfter, null\)/);
+  const s = read('admin/substatus_date_settings.php');
+  assert.match(s, /HTTP_ORIGIN', 'HTTP_REFERER'/);
+  assert.match(s, /pd_audit\(\$db, 'SUBSTATUS'/);
+  assert.doesNotMatch(s, /echo \$config\['button\d_name'\];/, 'button names are escaped');
+});
+
+test('remember tokens page (2.24.2): same origin and audit for every delete', () => {
+  const t = read('admin/tokens_manage.php');
+  assert.match(t, /HTTP_ORIGIN', 'HTTP_REFERER'/);
+  assert.equal((t.match(/pd_audit\(/g) || []).length, 4);
+});
+
+test('update installer (2.24.2): removed and on the obsolete list', () => {
+  assert.ok(!existsSync(join(ROOT, 'admin/update_install.php')));
+  const o = read('includes/obsolete_files.php');
+  assert.match(o, /'admin\/update_install\.php'/);
+  assert.match(o, /PD_OBSOLETE_FILES_VERSION = '2\.24\.2'/);
 });

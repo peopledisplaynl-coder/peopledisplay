@@ -42,10 +42,7 @@ pd_block_if_only_infoscreen($db, true);
 // Get parameters
 $employee_id = $_POST['employee_id'] ?? null;
 $button_number = $_POST['button_number'] ?? null;
-$until = $_POST['until'] ?? null;  // ✅ FIXED: was "until_date", now "until"
-
-// Debug logging (optioneel, kan uitgezet)
-error_log("📝 update_sub_status_until: employee=$employee_id, button=$button_number, until=$until");
+$until = trim((string)($_POST['until'] ?? ''));  // app.js stuurt "until" (sinds 2.1)
 
 if (!$employee_id || !$button_number) {
     echo json_encode(['success' => false, 'error' => 'Missing employee_id or button_number']);
@@ -66,6 +63,35 @@ if (!isset($label_map[$button_number])) {
 
 // Database label (BUTTON1/2/3)
 $sub_status_label = $label_map[$button_number];
+
+// 2.24.2: de einddatum moet een echte datum met tijd zijn ("2026-12-24 17:30:00"; tijd zonder seconden of
+// alleen een datum mag ook). Voorheen werd alles doorgegeven aan de database: een lege of onzinnige waarde
+// gaf een databasefout of een nul-datum waardoor de status direct weer verliep.
+$untilDt = false;
+foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d'] as $fmt) {
+    $dt = DateTime::createFromFormat('!' . $fmt, $until);
+    $err = DateTime::getLastErrors();
+    if ($dt !== false && (!$err || ($err['warning_count'] === 0 && $err['error_count'] === 0))) {
+        $untilDt = $dt;
+        if ($fmt === 'Y-m-d') {
+            $untilDt->setTime(23, 59, 0);   // alleen een datum = tot het einde van die dag
+        }
+        break;
+    }
+}
+if ($untilDt === false) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => 'Ongeldige einddatum. Kies een datum en tijd.']);
+    exit;
+}
+// Een uur marge voor verschil tussen de klok van het apparaat en de server; niet meer dan 2 jaar vooruit
+$nowTs = time();
+if ($untilDt->getTimestamp() < $nowTs - 3600 || $untilDt->getTimestamp() > $nowTs + 2 * 365 * 86400) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => 'De einddatum moet in de toekomst liggen (maximaal 2 jaar vooruit).']);
+    exit;
+}
+$until = $untilDt->format('Y-m-d H:i:s');
 
 try {
     // 2.23.0: stand van vóór de wijziging, voor de audit log
@@ -94,8 +120,6 @@ try {
     
     $rows_affected = $stmt->rowCount();
     
-    error_log("✅ Sub-status until set: $employee_id → $sub_status_label until $until (rows: $rows_affected)");
-    
     if ($rows_affected > 0) {
         $auditAfter = pd_audit_employee_state($db, (string)$employee_id);
         if ($auditAfter) pd_audit_status_change($db, (string)$employee_id, $auditOld, $auditAfter);
@@ -115,7 +139,7 @@ try {
     }
     
 } catch (PDOException $e) {
-    error_log("❌ Database error in update_sub_status_until: " . $e->getMessage());
+    error_log('Database error in update_sub_status_until: ' . $e->getMessage());
     echo json_encode([
         'success' => false,
         'error' => 'Database error: ' . pd_public_error($e)

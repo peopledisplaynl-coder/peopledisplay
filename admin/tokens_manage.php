@@ -16,6 +16,7 @@
  */
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 // Alleen superadmins
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'superadmin') {
@@ -29,11 +30,28 @@ $messageType = '';
 // Actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+
+    // 2.24.2: alleen een formulier van deze website
+    $ownHost = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? '');
+    foreach (['HTTP_ORIGIN', 'HTTP_REFERER'] as $hdr) {
+        if (!empty($_SERVER[$hdr])) {
+            $fromHost = (string)parse_url($_SERVER[$hdr], PHP_URL_HOST);
+            if ($fromHost === '' || strcasecmp($fromHost, $ownHost) !== 0) {
+                http_response_code(403);
+                exit('Verzoek niet toegestaan.');
+            }
+            break;
+        }
+    }
     
     try {
         if ($action === 'delete' && isset($_POST['token_id'])) {
             $tokenId = (int)$_POST['token_id'];
-            $db->prepare("DELETE FROM remember_tokens WHERE id = ?")->execute([$tokenId]);
+            $stmt = $db->prepare("DELETE FROM remember_tokens WHERE id = ?");
+            $stmt->execute([$tokenId]);
+            if ($stmt->rowCount() > 0) {
+                pd_audit($db, 'REMEMBER_TOKENS', 'DELETE', 'onthoud-mij sessie', '1 sessie verwijderd', null);
+            }
             $message = "✅ Token verwijderd";
             $messageType = 'success';
         }
@@ -43,18 +61,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $db->prepare("DELETE FROM remember_tokens WHERE user_id = ?");
             $stmt->execute([$userId]);
             $count = $stmt->rowCount();
+            if ($count > 0) {
+                pd_audit($db, 'USER_' . $userId, 'DELETE', 'onthoud-mij sessies', $count . ' sessie(s) verwijderd', null);
+            }
             $message = "✅ $count token(s) verwijderd voor deze gebruiker";
             $messageType = 'success';
         }
         
         if ($action === 'cleanup_expired') {
             $stmt = $db->exec("DELETE FROM remember_tokens WHERE expires_at < NOW()");
+            if ($stmt > 0) {
+                pd_audit($db, 'REMEMBER_TOKENS', 'DELETE', 'verlopen onthoud-mij sessies', $stmt . ' verwijderd', null);
+            }
             $message = "✅ $stmt verlopen token(s) verwijderd";
             $messageType = 'success';
         }
         
         if ($action === 'delete_all') {
             $stmt = $db->exec("DELETE FROM remember_tokens");
+            pd_audit($db, 'REMEMBER_TOKENS', 'DELETE', 'alle onthoud-mij sessies', $stmt . ' verwijderd (iedereen moet opnieuw inloggen)', null);
             $message = "✅ Alle tokens verwijderd ($stmt stuks)";
             $messageType = 'success';
         }

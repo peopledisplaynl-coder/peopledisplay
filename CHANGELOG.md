@@ -2,6 +2,17 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.2 — 2026-12-13
+
+- Opgelost (beveiliging): een Admin zonder het recht Kiosk tokens kon via de pagina-API een kiosk token maken voor elk account, ook een SuperAdmin, en daarmee zonder wachtwoord en 2FA als dat account inloggen. De API controleert nu het recht Kiosk tokens en de licentiefunctie, en je kunt alleen tokens zien, maken, wijzigen of verwijderen van accounts met dezelfde rol als jij of lager. Elke wijziging komt in de audit log (zonder de token zelf). Bestaande tokens blijven werken: controleer de lijst
+- Opgelost: foutmeldingen van de kiosk-token-API (met paden en databasetekst) werden aan de bezoeker getoond; nu niet meer. Een beheerder zonder het juiste recht krijgt bij een API-aanroep nu een nette foutmelding in plaats van een omleiding
+- Opgelost: de knop Licentie Deactiveren op de licentiepagina was nog een gewone link en werkte niet meer sinds 2.23.1. Het is nu een knop met een bevestigingsvraag
+- Verbeterd: de back-up controleert dat het verzoek van de eigen website komt, schrijft elke back-up in de audit log, schrijft de database rij voor rij weg (grote databases lopen niet meer vast op het geheugen), geeft het tijdelijke ZIP-bestand een onvoorspelbare naam en ruimt het altijd op, ook als de download wordt afgebroken. De herstelinstructies in de back-up noemen nu de juiste bestanden en restore.php
+- Verbeterd: de einddatum van een extra status (Pauze, Thuiswerken, Vakantie) wordt gecontroleerd: een lege, ongeldige, verlopen of meer dan twee jaar verre datum wordt geweigerd. Het automatisch terugzetten van een verlopen status en het wijzigen van de Sub-Status Datum Settings komen in de audit log, en de knopnamen daar worden veilig getoond
+- Verbeterd: op de pagina Onthoud-mij sessies (SuperAdmin) controleren de verwijderknoppen de herkomst van het verzoek en komt elke verwijdering in de audit log
+- Verwijderd: admin/update_install.php, een niet gelinkte zelfinstaller die een ZIP van een adres uit version.json downloadde en bestanden overschreef. Updates installeer je met FTP, zoals in de handleiding. Het bestand wordt bij de eerste aanroep na de update vanzelf opgeruimd
+- Verbeterd: de handleiding (kiosk tokens, back-up, extra statussen, licentie en updates) is bijgewerkt
+
 ## v2.24.1 — 2026-12-12
 
 - Opgelost: de knop Import op de pagina Medewerkers beheren deed niets, omdat het importvenster zelf in de pagina ontbrak. Het venster is terug

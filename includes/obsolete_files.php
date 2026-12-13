@@ -17,7 +17,7 @@
  * Voeg hier nooit een map of een patroon toe.
  */
 
-const PD_OBSOLETE_FILES_VERSION = '2.23.1';
+const PD_OBSOLETE_FILES_VERSION = '2.24.2';
 
 /** @return string[] */
 function pd_obsolete_files_list(): array
@@ -136,6 +136,12 @@ function pd_obsolete_files_list(): array
         'admin/list-backups.php',
         'admin/backup-download.php',
         'admin/download-al-backups.php',
+
+        // Update-installer (2.24.2): downloadde een ZIP van een adres uit version.json en overschreef er
+        // bestanden mee, met alleen een optionele MD5-controle, een verkeerde lijst beschermde bestanden
+        // en een nieuw versienummer ook als het kopiëren mislukte. Nergens gelinkt: updates komen via
+        // de update-ZIP die je zelf uploadt (zie de installatiehandleiding).
+        'admin/update_install.php',
     ];
 }
 

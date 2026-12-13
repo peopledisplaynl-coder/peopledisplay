@@ -8,6 +8,7 @@ require_once __DIR__ . '/auth_helper.php';
 requireAdmin(); // basis: moet minimaal admin zijn
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 // ─── Toegangscontrole backup ──────────────────────────────────────────────────
 // Superadmin: altijd toegang.
@@ -56,6 +57,22 @@ $EXCLUDE_PATHS = [
 $action = $_POST['action'] ?? '';
 
 if ($action === 'download') {
+    // 2.24.2: alleen een formulier van deze website (een back-up bevat alle gegevens en sleutels)
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        http_response_code(405);
+        exit('Alleen POST is toegestaan.');
+    }
+    $ownHost = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? '');
+    foreach (['HTTP_ORIGIN', 'HTTP_REFERER'] as $hdr) {
+        if (!empty($_SERVER[$hdr])) {
+            $fromHost = (string)parse_url($_SERVER[$hdr], PHP_URL_HOST);
+            if ($fromHost === '' || strcasecmp($fromHost, $ownHost) !== 0) {
+                http_response_code(403);
+                exit('Verzoek niet toegestaan.');
+            }
+            break;
+        }
+    }
     $type = $_POST['type'] ?? 'full';
     if (!in_array($type, ['database', 'files', 'full'], true)) {
         die('Ongeldig backup type.');
@@ -67,64 +84,71 @@ if ($action === 'download') {
 // ─── Hulpfuncties ────────────────────────────────────────────────────────────
 
 /**
- * Genereer een pure-PHP SQL dump van alle tabellen via PDO.
+ * Schrijf een pure-PHP SQL dump van alle tabellen via PDO naar een bestand.
+ * 2.24.2: rij voor rij naar schijf (voorheen alles in het geheugen), zodat een grote
+ * database de back-up niet meer laat vastlopen op het geheugenlimiet.
  */
-function generateSqlDump(PDO $db): string
+function writeSqlDump(PDO $db, string $path): void
 {
-    $sql  = "-- PeopleDisplay Database Backup\n";
-    $sql .= "-- Gegenereerd op: " . date('Y-m-d H:i:s') . "\n";
-    $sql .= "-- Server: " . gethostname() . "\n\n";
-    $sql .= "SET FOREIGN_KEY_CHECKS = 0;\n";
-    $sql .= "SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';\n";
-    $sql .= "SET NAMES utf8mb4;\n\n";
+    $fh = fopen($path, 'wb');
+    if ($fh === false) {
+        throw new RuntimeException('Kon geen tijdelijk SQL-bestand schrijven.');
+    }
+    fwrite($fh, "-- PeopleDisplay Database Backup\n");
+    fwrite($fh, "-- Gegenereerd op: " . date('Y-m-d H:i:s') . "\n");
+    fwrite($fh, "-- Server: " . gethostname() . "\n\n");
+    fwrite($fh, "SET FOREIGN_KEY_CHECKS = 0;\n");
+    fwrite($fh, "SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';\n");
+    fwrite($fh, "SET NAMES utf8mb4;\n\n");
 
-    // Haal alle tabellen op
-    $tables = $db->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+    // Alleen echte tabellen (geen views)
+    $tables = $db->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+
+    // Rijen één voor één lezen in plaats van alles in het geheugen te laden
+    $db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
 
     foreach ($tables as $table) {
-        $sql .= "-- ─────────────────────────────────────────\n";
-        $sql .= "-- Tabel: `$table`\n";
-        $sql .= "-- ─────────────────────────────────────────\n\n";
+        fwrite($fh, "-- ─────────────────────────────────────────\n");
+        fwrite($fh, "-- Tabel: `$table`\n");
+        fwrite($fh, "-- ─────────────────────────────────────────\n\n");
 
-        // DROP + CREATE TABLE
-        $sql .= "DROP TABLE IF EXISTS `$table`;\n";
+        fwrite($fh, "DROP TABLE IF EXISTS `$table`;\n");
         $create = $db->query("SHOW CREATE TABLE `$table`")->fetch(PDO::FETCH_ASSOC);
         $createSql = $create['Create Table'] ?? $create[array_key_last($create)];
-        $sql .= $createSql . ";\n\n";
+        fwrite($fh, $createSql . ";\n\n");
 
-        // Rijen ophalen en als INSERT dumpen
-        $rows = $db->query("SELECT * FROM `$table`")->fetchAll(PDO::FETCH_ASSOC);
-        if (empty($rows)) {
-            $sql .= "-- (geen rijen)\n\n";
-            continue;
-        }
-
-        // Kolomnamen ophalen
-        $cols = array_keys($rows[0]);
-        $colList = implode('`, `', $cols);
-
-        $chunkSize = 100; // INSERT per 100 rijen
-        foreach (array_chunk($rows, $chunkSize) as $chunk) {
-            $sql .= "INSERT INTO `$table` (`$colList`) VALUES\n";
-            $valueRows = [];
-            foreach ($chunk as $row) {
-                $values = array_map(function ($v) use ($db): string {
-                    if ($v === null) {
-                        return 'NULL';
-                    }
-                    return $db->quote((string)$v);
-                }, array_values($row));
-                $valueRows[] = '  (' . implode(', ', $values) . ')';
+        $stmt = $db->query("SELECT * FROM `$table`");
+        $colList = null;
+        $buffer = [];
+        $any = false;
+        $flush = function () use (&$buffer, $fh, $table, &$colList): void {
+            if (!$buffer) return;
+            fwrite($fh, "INSERT INTO `$table` (`$colList`) VALUES\n" . implode(",\n", $buffer) . ";\n");
+            $buffer = [];
+        };
+        while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
+            $any = true;
+            if ($colList === null) {
+                $colList = implode('`, `', array_keys($row));
             }
-            $sql .= implode(",\n", $valueRows) . ";\n";
+            $values = [];
+            foreach ($row as $v) {
+                $values[] = $v === null ? 'NULL' : $db->quote((string)$v);
+            }
+            $buffer[] = '  (' . implode(', ', $values) . ')';
+            if (count($buffer) >= 100) {
+                $flush();
+            }
         }
-        $sql .= "\n";
+        $stmt->closeCursor();
+        $flush();
+        fwrite($fh, $any ? "\n" : "-- (geen rijen)\n\n");
     }
 
-    $sql .= "SET FOREIGN_KEY_CHECKS = 1;\n";
-    $sql .= "-- Einde backup\n";
-
-    return $sql;
+    $db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+    fwrite($fh, "SET FOREIGN_KEY_CHECKS = 1;\n");
+    fwrite($fh, "-- Einde backup\n");
+    fclose($fh);
 }
 
 /**
@@ -142,46 +166,52 @@ function generateRestoreInstructions(string $type): string
 
 VOORBEREIDING
 ─────────────
-1. Upload alle bestanden via FTP naar de nieuwe server.
-2. Zorg dat PHP 8.0+ en MySQL 5.7+ beschikbaar zijn.
-3. Maak een nieuwe, lege MySQL database aan.
-4. Kopieer /includes/db.php.example naar /includes/db.php
-   en vul de database-gegevens in.
-   (Of laat de installer dit doen via /install/)
+1. Zorg dat PHP 8.0+ en MySQL 5.7+ / MariaDB beschikbaar zijn.
+2. Maak een nieuwe, lege MySQL database aan.
 
-DATABASE HERSTELLEN
-────────────────────
-Methode A — via phpMyAdmin:
+SNEL HERSTELLEN (aanbevolen, alleen bij "Volledige backup")
+────────────────────────────────────────────────────────────
+1. Upload dit ZIP-bestand (of de uitgepakte map peopledisplay_files)
+   naar de webroot van de nieuwe server.
+2. Pak de bestanden uit zodat de inhoud van peopledisplay_files in de
+   webroot staat (dus /restore.php, /install.php, /admin/ ...).
+3. Verwijder een eventueel bestaand /admin/db_config.php uit de back-up
+   en open daarna https://JOUWDOMEIN/restore.php in de browser.
+4. Volg de stappen: back-up aanleveren, databasegegevens invullen,
+   bevestigen. restore.php zet database en bestanden terug en sluit
+   zichzelf daarna af (net als install.php).
+
+HANDMATIG HERSTELLEN
+─────────────────────
+Database (via phpMyAdmin):
   1. Open phpMyAdmin → kies de nieuwe database.
   2. Klik op "Importeren" (Import).
   3. Kies het bestand peopledisplay_database_DATUM.sql.
   4. Klik "Uitvoeren" (Go).
 
-Methode B — via MySQL command line:
+Database (via de command line):
   mysql -u GEBRUIKER -p DATABASENAAM < peopledisplay_database_DATUM.sql
 
-BESTANDEN HERSTELLEN
-─────────────────────
-1. Pak het ZIP-archief uit op je lokale pc.
-2. Upload alle bestanden via FTP naar de webroot
-   van de nieuwe server (bijv. /public_html/ of /www/).
-3. Zorg dat de mappen schrijfbaar zijn:
-   - /tmp/sessions/  → chmod 755
-   - /uploads/       → chmod 755
-   - /uploads/profiles/ → chmod 755
+Bestanden:
+  1. Pak het ZIP-archief uit op je lokale pc.
+  2. Upload de inhoud van peopledisplay_files via FTP naar de webroot
+     van de nieuwe server (bijv. /public_html/ of /www/).
+  3. Zorg dat deze mappen schrijfbaar zijn voor PHP (chmod 755 of 775):
+     /tmp/sessions/, /uploads/, /data/, /logs/
 
-SESSIE-PAD CONTROLEREN
-───────────────────────
-Op Strato (en andere shared hosting) wordt een aangepast
-sessiepad gebruikt. Controleer /includes/session_config.php
-en pas het pad aan naar een schrijfbare map op de nieuwe server.
+Instellingen aanpassen voor de nieuwe server:
+  - /includes/db.php        → controleer dat de databasegegevens kloppen
+                              (of laat /restore.php dit doen)
+  - /admin/db_config.php    → databasegegevens, zelfde waarden
+  - /config.php             → APP_URL / domeinnaam (alleen als dit bestand bestaat;
+                              anders staat de basis-URL in de database-instellingen)
 
-CONFIG AANPASSEN
-─────────────────
-Pas de volgende bestanden aan voor de nieuwe server:
-  - /includes/db.php       → DB_HOST, DB_NAME, DB_USER, DB_PASS
-  - /admin/db_config.php   → zelfde gegevens
-  - /config.php            → APP_URL (naar nieuwe domeinnaam)
+LET OP: DEZE BACKUP IS GEVOELIG
+────────────────────────────────
+De back-up bevat alle gegevens én de sleutels en databasewachtwoorden van de
+installatie (/data/ en /admin/db_config.php). Bewaar het bestand op een veilige
+plaats en verwijder het van gedeelde computers en mappen zodra het niet meer
+nodig is.
 
 CACHE LEEGMAKEN
 ────────────────
@@ -195,7 +225,8 @@ TESTEN
 2. Log in met je admin-account.
 3. Controleer of medewerkers en locaties correct geladen worden.
 4. Test check-in/check-out functionaliteit.
-5. Verwijder de /install/ map als je die niet nodig hebt.
+5. Controleer na het herstellen dat /restore.php en /install.php
+   niet meer bruikbaar zijn (ze sluiten zichzelf af).
 
 SUPPORT
 ────────
@@ -268,7 +299,15 @@ function runBackup(string $type, PDO $db, array $excludePaths): void
     $dateStr  = date('Y-m-d_His');
     $tmpDir   = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR);
     $zipName  = "peopledisplay_backup_{$type}_{$dateStr}.zip";
-    $zipPath  = $tmpDir . DIRECTORY_SEPARATOR . $zipName;
+    // Onvoorspelbare bestandsnaam, zodat niemand het tijdelijke bestand kan raden
+    $zipPath  = $tmpDir . DIRECTORY_SEPARATOR . 'pd_backup_' . bin2hex(random_bytes(8)) . '.zip';
+    $sqlTmp   = $tmpDir . DIRECTORY_SEPARATOR . 'pd_backup_' . bin2hex(random_bytes(8)) . '.sql';
+
+    // Altijd opruimen, ook als de bezoeker de download afbreekt of er iets misgaat
+    register_shutdown_function(function () use ($zipPath, $sqlTmp): void {
+        @unlink($zipPath);
+        @unlink($sqlTmp);
+    });
 
     // ZipArchive aanmaken
     $zip = new ZipArchive();
@@ -280,8 +319,16 @@ function runBackup(string $type, PDO $db, array $excludePaths): void
 
     // ── Database ──────────────────────────────────────────────────────────────
     if (in_array($type, ['database', 'full'], true)) {
-        $sqlDump = generateSqlDump($db);
-        $zip->addFromString("peopledisplay_database_{$dateStr}.sql", $sqlDump);
+        try {
+            writeSqlDump($db, $sqlTmp);
+        } catch (Throwable $e) {
+            error_log('Backup SQL dump failed: ' . $e->getMessage());
+            http_response_code(500);
+            echo 'De database kon niet worden gelezen voor de back-up.';
+            return;
+        }
+        @chmod($sqlTmp, 0600);
+        $zip->addFile($sqlTmp, "peopledisplay_database_{$dateStr}.sql");
     }
 
     // ── Bestanden ─────────────────────────────────────────────────────────────
@@ -332,7 +379,12 @@ function runBackup(string $type, PDO $db, array $excludePaths): void
         $zip->addFromString('HERSTEL_INSTRUCTIES.txt', $instructions);
     }
 
-    $zip->close();
+    if (!$zip->close()) {
+        http_response_code(500);
+        echo 'Het ZIP-bestand kon niet worden afgerond (te weinig schijfruimte?).';
+        return;
+    }
+    @chmod($zipPath, 0600);
 
     // ── Download sturen ───────────────────────────────────────────────────────
     if (!file_exists($zipPath) || filesize($zipPath) === 0) {
@@ -347,10 +399,15 @@ function runBackup(string $type, PDO $db, array $excludePaths): void
     header('Pragma: no-cache');
     header('Expires: 0');
 
-    readfile($zipPath);
+    // Eerst vastleggen wie een back-up maakte, daarna pas versturen
+    pd_audit($db, 'BACKUP', 'UPDATE', 'back-up gemaakt', null,
+        ['database' => 'alleen database', 'files' => 'alleen bestanden', 'full' => 'volledig'][$type] . ' (' . (filesize($zipPath) >= 1048576 ? round(filesize($zipPath) / 1048576, 1) . ' MB' : round(filesize($zipPath) / 1024) . ' KB') . ')');
 
-    // Opruimen
-    @unlink($zipPath);
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+    readfile($zipPath);
+    // Opruimen gebeurt in de shutdown-functie
 }
 
 // ─── Statistieken voor de UI ─────────────────────────────────────────────────

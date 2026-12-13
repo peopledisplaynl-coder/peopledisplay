@@ -26,6 +26,7 @@ require_once __DIR__ . '/../includes/cron_key.php';
 pd_cron_require_key('cron_reset_expired_sub_status', true);
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 
 $logFile = __DIR__ . '/../logs/sub_status_reset.log';
 
@@ -79,10 +80,14 @@ try {
         
         $resetCount = 0;
         foreach ($expired as $emp) {
+            $auditOld = pd_audit_employee_state($db, (string)$emp['employee_id']);
             $updateStmt->execute([$emp['employee_id']]);
             
             if ($updateStmt->rowCount() > 0) {
                 $resetCount++;
+                // 2.24.2: ook deze automatische reset in het logboek (door "Systeem")
+                $auditAfter = pd_audit_employee_state($db, (string)$emp['employee_id']);
+                if ($auditAfter) pd_audit_status_change($db, (string)$emp['employee_id'], $auditOld, $auditAfter, null);
                 logMessage("  ✅ Reset: {$emp['naam']} ({$emp['employee_id']}) - {$emp['sub_status']} expired at {$emp['sub_status_until']}");
             }
         }

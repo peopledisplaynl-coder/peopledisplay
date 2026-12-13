@@ -286,8 +286,8 @@ if (!function_exists('hasAdminFeature')) {
 if (!function_exists('requireAdminFeature')) {
     function requireAdminFeature(string $feature): void {
         if (!hasAdminFeature($feature)) {
-            header('Location: dashboard.php?error=no_permission');
-            exit;
+            // JSON 403 voor API-scripts, anders terug naar het dashboard
+            pd_auth_deny(403, 'dashboard.php?error=no_permission');
         }
     }
 }

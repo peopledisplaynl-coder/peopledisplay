@@ -447,11 +447,11 @@ $currentUser = $_SESSION['display_name'] ?? $_SESSION['username'] ?? 'Admin';
         <div class="actions">
             <a href="../activate_license.php" class="btn btn-outline">Nieuwe Licentie Activeren</a>
             <?php if (isset($_SESSION['user_id'])): ?>
-            <a
-                href="../activate_license.php?action=deactivate"
-                class="btn btn-danger"
-                onclick="return confirm('Weet u zeker dat u de licentie wilt deactiveren?\nDe software werkt niet meer totdat een nieuwe licentie wordt geactiveerd.');"
-            >Licentie Deactiveren</a>
+            <form method="post" action="../activate_license.php" style="display:inline;margin:0"
+                  onsubmit="return confirm('Weet u zeker dat u de licentie wilt deactiveren?\nDe software werkt niet meer totdat een nieuwe licentie wordt geactiveerd.');">
+                <input type="hidden" name="action" value="deactivate">
+                <button type="submit" class="btn btn-danger">Licentie Deactiveren</button>
+            </form>
             <?php endif; ?>
         </div>
     </div>

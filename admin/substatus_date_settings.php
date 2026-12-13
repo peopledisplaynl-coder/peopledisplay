@@ -18,15 +18,32 @@
  */
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/audit_helper.php';
 require_once __DIR__ . '/auth_helper.php';
 requireAdmin();
 requireAdminFeature('manage_substatus_dates');
 
 // Save settings
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
+    // 2.24.2: alleen een formulier van deze website
+    $ownHost = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? '');
+    foreach (['HTTP_ORIGIN', 'HTTP_REFERER'] as $hdr) {
+        if (!empty($_SERVER[$hdr])) {
+            $fromHost = (string)parse_url($_SERVER[$hdr], PHP_URL_HOST);
+            if ($fromHost === '' || strcasecmp($fromHost, $ownHost) !== 0) {
+                http_response_code(403);
+                exit('Verzoek niet toegestaan.');
+            }
+            break;
+        }
+    }
+
     $button1_ask = isset($_POST['button1_ask_until']) ? 1 : 0;
     $button2_ask = isset($_POST['button2_ask_until']) ? 1 : 0;
     $button3_ask = isset($_POST['button3_ask_until']) ? 1 : 0;
+
+    // Stand van vóór het opslaan, voor het logboek
+    $before = $db->query("SELECT button1_name, button1_ask_until, button2_name, button2_ask_until, button3_name, button3_ask_until FROM config WHERE id = 1")->fetch(PDO::FETCH_ASSOC) ?: [];
     
     $stmt = $db->prepare("
         UPDATE config 
@@ -37,6 +54,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     ");
     
     $stmt->execute([$button1_ask, $button2_ask, $button3_ask]);
+
+    foreach ([1 => $button1_ask, 2 => $button2_ask, 3 => $button3_ask] as $n => $new) {
+        $old = (int)($before["button{$n}_ask_until"] ?? 0);
+        if ($old !== $new) {
+            $name = (string)($before["button{$n}_name"] ?? ('knop ' . $n));
+            pd_audit($db, 'SUBSTATUS', 'UPDATE', 'einddatum vragen: ' . $name, $old ? 'aan' : 'uit', $new ? 'aan' : 'uit');
+        }
+    }
     
     $success = "Instellingen opgeslagen!";
 }
@@ -301,7 +326,7 @@ $stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
                     
                     <?php if ($config['button1_ask_until']): ?>
                     <div class="preview-example">
-                        <strong>Voorbeeld:</strong> "☕ Tot wanneer <?php echo $config['button1_name']; ?>?" → Kies tijd → "Tot 15-01 14:30"
+                        <strong>Voorbeeld:</strong> "☕ Tot wanneer <?php echo htmlspecialchars($config['button1_name']); ?>?" → Kies tijd → "Tot 15-01 14:30"
                     </div>
                     <?php endif; ?>
                 </div>
@@ -326,7 +351,7 @@ $stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
                     
                     <?php if ($config['button2_ask_until']): ?>
                     <div class="preview-example">
-                        <strong>Voorbeeld:</strong> "🏠 Tot wanneer <?php echo $config['button2_name']; ?>?" → Kies tijd → "Tot 15-01 17:00"
+                        <strong>Voorbeeld:</strong> "🏠 Tot wanneer <?php echo htmlspecialchars($config['button2_name']); ?>?" → Kies tijd → "Tot 15-01 17:00"
                     </div>
                     <?php endif; ?>
                 </div>
@@ -351,7 +376,7 @@ $stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
                     
                     <?php if ($config['button3_ask_until']): ?>
                     <div class="preview-example">
-                        <strong>Voorbeeld:</strong> "🌴 Tot wanneer <?php echo $config['button3_name']; ?>?" → Kies datum → "Tot 22-01 23:59"
+                        <strong>Voorbeeld:</strong> "🌴 Tot wanneer <?php echo htmlspecialchars($config['button3_name']); ?>?" → Kies datum → "Tot 22-01 23:59"
                     </div>
                     <?php endif; ?>
                 </div>

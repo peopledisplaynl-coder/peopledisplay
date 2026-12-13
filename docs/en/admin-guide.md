@@ -323,7 +323,7 @@ You can switch at any time: nothing is deleted, only shown or hidden. The choice
 
 ## Date and time for extra buttons
 
-Under **Sub-Status Datum Settings** you decide per extra button whether PeopleDisplay asks **until when** the status applies. At that moment the status is reset automatically (by the cron job). The top shows how many statuses have an end date, are still active or have expired.
+Under **Sub-Status Datum Settings** you decide per extra button whether PeopleDisplay asks **until when** the status applies. At that moment the status is reset automatically (by the cron job). The top shows how many statuses have an end date, are still active or have expired. The end date must be a real date and time in the future (at most two years ahead); otherwise you get a message and nothing changes. Switching this setting on or off, and the automatic reset of an expired status, are written to the **Audit log** (the reset by *Systeem*).
 
 ![Date and time per extra button](../images/substatus-datums.png)
 
@@ -347,6 +347,8 @@ A kiosk token is a permanent login link for a screen without a keyboard, such as
 4. Click **Kopieer URL** (copy URL) or **Toon QR-Code** (show QR code) and open that link on the screen.
 
 **Deactiveren** (deactivate) or **Verwijderen** (delete) stops the link working immediately, for example when a tablet is lost.
+
+> **Note: a kiosk token logs in without a password and without 2FA.** That is why only a SuperAdmin, or an Admin with the right **Kiosk tokens**, can open this page. You only see and manage tokens of accounts with the same role as yours or a lower one: an Admin cannot create a token for a SuperAdmin or read one. Every change is written to the **Audit log** (on the account, without the token itself). Tokens that already existed keep working; check the list and remove tokens you no longer need.
 
 > **Tip for a fixed kiosk PC** — Start Chrome with `--kiosk` followed by the token URL. Chrome then opens full screen, without an address bar. The emergency overview has its own **Venster sluiten** (close window) button, so you can also get back in kiosk mode.
 
@@ -707,14 +709,14 @@ Filter by action, period and name, staff number or user name. The counters at th
 
 - **Starter** is free and works without a licence key: up to 10 staff members, 1 location and 3 users. Visitor management, kiosk mode, bulk actions and the audit log are in the paid plans.
 - **Nieuwe Licentie Activeren** (activate new licence) — enter a licence key (format `PDIS-…`). The licence is bound to this installation's domain.
-- **Licentie Deactiveren** (deactivate licence) — releases the binding, for example before moving. Starter limits then apply until you activate again. Only an Admin or SuperAdmin sees this button, and you have to confirm the question first.
+- **Licentie Deactiveren** (deactivate licence) — releases the binding, for example before moving. Starter limits then apply until you activate again. Only an Admin or SuperAdmin sees this button, and you have to confirm the question first. It is a button (not a link), so no other website or clicked link can do it for you.
 - **Continuity key** (Unlimited and Corporate) — with this key your licence keeps working after moving to another domain or hosting, even without help from peopledisplay.nl. Keep it somewhere safe. You redeem it via `activate_license.php` on the new environment.
 
 Current plans and prices are on [peopledisplay.nl](https://peopledisplay.nl).
 
 # Backup
 
-Only a SuperAdmin can download a backup as a ZIP file under **Backup aanmaken**.
+A SuperAdmin, or an Admin with the right **Back-up**, can download a backup as a ZIP file under **Backup aanmaken**. Every backup is written to the **Audit log** (who, which type and how large).
 
 ![Creating a backup](../images/backup.png)
 
@@ -722,7 +724,9 @@ Only a SuperAdmin can download a backup as a ZIP file under **Backup aanmaken**.
 - **Bestanden only** (files only) — all program files (without `tmp/`, `logs/` and `install/`). Uploaded infoscreen videos (`uploads/media/`) are left out on purpose: they are large and only stay for a short time.
 - **Volledige backup** (full backup, recommended) — database and files, with restore instructions. Use it to move PeopleDisplay to another server.
 
-A full backup of a large installation can take 1 to 3 minutes. Do not close the window before the download starts. Restoring a backup is described in the Installation Guide.
+A full backup of a large installation can take 1 to 3 minutes. Do not close the window before the download starts. Restoring a backup is described in the Installation Guide and in the file `HERSTEL_INSTRUCTIES.txt` inside the full backup.
+
+> **Keep a backup safe.** It holds all data, the keys in `data/` and the database password. Do not put the ZIP file on a shared drive or in an email, and delete it when you no longer need it.
 
 # Updates
 
@@ -732,6 +736,8 @@ PeopleDisplay checks for new versions itself. When one is available, a notice ap
 2. Click **Update downloaden** (download update). You get a small ZIP file with only the changed files.
 3. Unzip it and upload its contents by FTP to your PeopleDisplay folder, overwriting the existing files. Your settings, photos and data stay in place.
 4. Open the admin dashboard. Any database changes are applied automatically.
+
+You always install an update yourself by FTP, as above; PeopleDisplay does not download or overwrite files itself (the old self-installer was removed in 2.24.2).
 
 The cross hides the notice until the next version. Open screens and installed apps load the new version by themselves within a few minutes.
 

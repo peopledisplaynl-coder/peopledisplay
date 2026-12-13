@@ -321,7 +321,7 @@ Wisselen kan altijd: er wordt niets verwijderd, alleen getoond of verborgen. De 
 
 ## Datum en tijd bij extra knoppen
 
-Via **Sub-Status Datum Settings** bepaal je per extra knop of PeopleDisplay vraagt **tot wanneer** de status geldt. De status wordt op dat moment automatisch teruggezet (via de cronjob). Bovenaan zie je hoeveel statussen een einddatum hebben, nog actief zijn of verlopen zijn.
+Via **Sub-Status Datum Settings** bepaal je per extra knop of PeopleDisplay vraagt **tot wanneer** de status geldt. De status wordt op dat moment automatisch teruggezet (via de cronjob). Bovenaan zie je hoeveel statussen een einddatum hebben, nog actief zijn of verlopen zijn. De einddatum moet een echte datum en tijd in de toekomst zijn (hooguit twee jaar vooruit); anders krijg je een melding en verandert er niets. Het aan- of uitzetten van deze instelling en het automatisch terugzetten van een verlopen status komen in de **Audit log** (het terugzetten door *Systeem*).
 
 ![Datum en tijd per extra knop](../images/substatus-datums.png)
 
@@ -345,6 +345,8 @@ Een kiosk token is een vaste inloglink voor een scherm zonder toetsenbord, zoals
 4. Klik op **Kopieer URL** of **Toon QR-Code** en open die link op het scherm.
 
 Met **Deactiveren** of **Verwijderen** werkt de link direct niet meer, bijvoorbeeld als een tablet kwijt is.
+
+> **Let op: een kiosk token logt in zonder wachtwoord en zonder 2FA.** Daarom heeft alleen een SuperAdmin, of een Admin met het recht **Kiosk tokens**, toegang tot deze pagina. Je ziet en beheert alleen tokens van accounts met dezelfde rol als jij of een lagere: een Admin kan dus geen token maken voor een SuperAdmin of er een van lezen. Elke wijziging komt in de **Audit log** (bij het account, zonder de token zelf). Tokens die al bestonden blijven werken; controleer de lijst en verwijder tokens die niet meer nodig zijn.
 
 > **Tip voor een vaste kioskpc** — Start Chrome met `--kiosk` gevolgd door de token-URL. Chrome opent dan op volledig scherm, zonder adresbalk. Het BHV-overzicht heeft een eigen knop **Venster sluiten**, zodat je ook in kiosk-modus terugkomt.
 
@@ -705,14 +707,14 @@ Via **Licentiebeheer** zie je welk pakket actief is, voor welk domein, hoeveel j
 
 - **Starter** is gratis en werkt zonder licentiecode: maximaal 10 medewerkers, 1 locatie en 3 gebruikers. Bezoekersbeheer, kiosk-modus, bulk acties en het audit log zitten in de betaalde pakketten.
 - **Nieuwe Licentie Activeren** — vul een licentiecode in (formaat `PDIS-…`). De licentie wordt gekoppeld aan het domein van deze installatie.
-- **Licentie Deactiveren** — maakt de koppeling los, bijvoorbeeld voor een verhuizing. Daarna gelden de Starter-limieten tot je opnieuw activeert. Alleen een Admin of SuperAdmin ziet deze knop en je moet de vraag om bevestiging beantwoorden.
+- **Licentie Deactiveren** — maakt de koppeling los, bijvoorbeeld voor een verhuizing. Daarna gelden de Starter-limieten tot je opnieuw activeert. Alleen een Admin of SuperAdmin ziet deze knop en je moet de vraag om bevestiging beantwoorden. Het is een knop (geen link), zodat een andere website of een aangeklikte link dit nooit voor je kan doen.
 - **Continuity-sleutel** (Unlimited en Corporate) — met deze sleutel blijft je licentie werken na een verhuizing naar een ander domein of andere hosting, ook zonder hulp van peopledisplay.nl. Bewaar hem op een veilige plek. Je wisselt hem in via `activate_license.php` op de nieuwe omgeving.
 
 Actuele pakketten en prijzen staan op [peopledisplay.nl](https://peopledisplay.nl).
 
 # Back-up
 
-Alleen een SuperAdmin kan via **Backup aanmaken** een back-up downloaden als ZIP-bestand.
+Een SuperAdmin, of een Admin met het recht **Back-up**, kan via **Backup aanmaken** een back-up downloaden als ZIP-bestand. Elke back-up komt in de **Audit log** (wie, welk type en hoe groot).
 
 ![Back-up maken](../images/backup.png)
 
@@ -720,7 +722,9 @@ Alleen een SuperAdmin kan via **Backup aanmaken** een back-up downloaden als ZIP
 - **Bestanden only** — alle programmabestanden (zonder `tmp/`, `logs/` en `install/`). Geüploade video's voor het infoscherm (`uploads/media/`) zitten er bewust niet in: ze zijn groot en staan er maar kort.
 - **Volledige backup** (aanbevolen) — database én bestanden, met herstelinstructies. Hiermee verhuis je PeopleDisplay naar een andere server.
 
-Een volledige back-up van een grote installatie kan 1 tot 3 minuten duren. Sluit het venster niet voordat de download start. Hoe je een back-up terugzet, staat in de Installatiehandleiding.
+Een volledige back-up van een grote installatie kan 1 tot 3 minuten duren. Sluit het venster niet voordat de download start. Hoe je een back-up terugzet, staat in de Installatiehandleiding en in het bestand `HERSTEL_INSTRUCTIES.txt` in de volledige back-up.
+
+> **Bewaar een back-up veilig.** Ze bevat alle gegevens, de sleutels in `data/` en het databasewachtwoord. Zet het ZIP-bestand niet op een gedeelde schijf of in een e-mail en verwijder het als je het niet meer nodig hebt.
 
 # Updates
 
@@ -730,6 +734,8 @@ PeopleDisplay controleert zelf of er een nieuwe versie is. Is die er, dan versch
 2. Klik op **Update downloaden**. Je krijgt een klein ZIP-bestand met alleen de gewijzigde bestanden.
 3. Pak het bestand uit en upload de inhoud met FTP naar je PeopleDisplay-map. Overschrijf de bestaande bestanden. Je instellingen, foto's en gegevens blijven staan.
 4. Open het admin-dashboard. Eventuele databasewijzigingen worden automatisch doorgevoerd.
+
+Een update installeer je altijd zelf met FTP, zoals hierboven; PeopleDisplay downloadt en overschrijft zelf geen bestanden (de oude zelfinstaller is in 2.24.2 verwijderd).
 
 Met het kruisje verberg je de melding tot de volgende versie. Open schermen en geïnstalleerde apps laden de nieuwe versie binnen enkele minuten vanzelf.
 

@@ -168,8 +168,8 @@ continuity keys (Unlimited/Corporate) that permanently lift the domain lock.
 ## Updates and releases
 
 - `includes/update_check.php` reads `https://admin.peopledisplay.nl/updates/version.json`
-  (cached 12 h) and shows the banner on the admin dashboard; `admin/update_install.php`
-  installs a delta or full ZIP and keeps customer config files.
+  (cached 12 h) and shows the banner on the admin dashboard. Installing is done by uploading
+  the update ZIP yourself (the old `admin/update_install.php` self-installer was removed in 2.24.2).
 - `build_update.php` (on admin.peopledisplay.nl, not in this repo) zips the golden master
   in `admin.peopledisplay.nl/install/`, writes `version.json`, `includes/version.php` and
   `CHANGELOG.md`, and builds the delta ZIP from `update_files.txt`.
@@ -350,6 +350,18 @@ The rules live in `includes/visitor_helper.php`, so the registration form, the m
 - **E-mails** (`includes/email_helper.php`): links built by `pd_visitor_base_url()`, contact person looked up on "Voornaam Achternaam", `config.visitor_notification_fallback_email` when that person has no address. Visitor mails are built by `pd_email_render()` (in `visitor_helper.php`): one HTML version with a real button and one plain-text version, sent as `multipart/alternative` (`sendEmail()` option `text`, PHPMailer `AltBody`); multi-day visits get a notice box. The organisation details for `privacy.php` and the mail signature come from `config.privacy_org_name/_address/_contact_email/_contact_phone` (`pd_visitor_org()`; columns in `install.sql` and `migrations.php`; filled in at Bezoeker Emails). `sendEmail()` makes the subject one line and MIME-encodes it; `email_log` keeps only recipient, subject and status (cleaned after 7 days).
 - **Cron**: `cron_auto_checkout.php` checks out everyone still `BINNEN` (single-day visits up to today, every multi-day visit); `cron_auto_delete.php` deletes 7 days after the last day of the visit.
 - Tests: `tests/visitor_test.php` (rules, validation) and the static checks in `tests/foundation.test.mjs`.
+
+## Kiosk tokens, back-up and sub status hardening (2.24.2)
+
+- A kiosk token (`kiosk_login.php`) is a login without password and 2FA, so it is as powerful as the account behind it.
+  `admin/api/kiosk_token_actions.php` therefore needs `manage_kiosk_tokens` (+ licence feature `kiosk_mode`) and applies
+  `pd_can_manage_role()` to every action: `create` checks the target account's role, `delete` / `toggle_status` / `update` go
+  through `$pdTokenOwner()`, and `list` / `get_users` filter out tokens and users of a higher role. Never show or log a token value.
+- `requireAdminFeature()` calls `pd_auth_deny(403, ...)`, so API scripts (path contains `/api/`) get JSON, pages get a redirect.
+- Audit entities for non-record actions: `BACKUP`, `SUBSTATUS`, `REMEMBER_TOKENS` (labels in `admin/audit_log.php`).
+- `admin/backup.php` streams the dump to a 0600 temp file (`writeSqlDump()`, unbuffered query) and removes ZIP and SQL in a shutdown function.
+- `api/update_sub_status_until.php` accepts `Y-m-d H:i:s`, `Y-m-d H:i` or `Y-m-d`, 1 hour in the past to 2 years ahead; the cron reset logs with `by = null` (Systeem).
+- `admin/update_install.php` is gone (on `includes/obsolete_files.php`, list version 2.24.2).
 
 ## Employee CSV export/import (2.24.1)
 

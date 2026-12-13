@@ -128,7 +128,7 @@ $stmt->execute($params);
 $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Naam bij een regel: een medewerker (employee_id), een gebruiker (USER_<id>), een locatie (LOCATION_<id>),
-// een afdeling (DEPARTMENT_<id>) of een hele groep gebruikers (USERS)
+// een afdeling (DEPARTMENT_<id>) of een hele groep gebruikers (USERS) of een systeemonderdeel (BACKUP, SUBSTATUS, REMEMBER_TOKENS)
 $employee_cache = [];
 function pd_audit_entity_label($id, $db, &$cache) {
     if (empty($id)) return '-';
@@ -137,6 +137,12 @@ function pd_audit_entity_label($id, $db, &$cache) {
     try {
         if ($id === 'USERS') {
             $label = 'Gebruikers (groep)';
+        } elseif ($id === 'BACKUP') {
+            $label = '💾 Back-up';
+        } elseif ($id === 'SUBSTATUS') {
+            $label = '🔄 Sub status instellingen';
+        } elseif ($id === 'REMEMBER_TOKENS') {
+            $label = '🔑 Onthoud-mij sessies';
         } elseif (preg_match('/^USER_(\d+)$/', $id, $m)) {
             $st = $db->prepare("SELECT display_name, username FROM users WHERE id = ? LIMIT 1");
             $st->execute([(int)$m[1]]);
