@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/version.php'; // versienummer achter scripts en stijlen (2.24.5)
 require_once __DIR__ . '/includes/license_check.php';
 
 $role = $_SESSION['role'] ?? null;
@@ -52,8 +53,8 @@ if (isset($_SESSION['user_id'])) {
   <meta charset="UTF-8">
   <title>Overzicht Aanwezigen</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="overzicht-style.css">
+  <link rel="stylesheet" href="style.css?v=<?= urlencode(PD_CURRENT_VERSION) ?>">
+  <link rel="stylesheet" href="overzicht-style.css?v=<?= urlencode(PD_CURRENT_VERSION) ?>">
 </head>
 <body>
 
@@ -157,7 +158,7 @@ if (isset($_SESSION['user_id'])) {
   window.__labee_page_type = 'overview';
   window.__labee_base_path = <?= json_encode(BASE_PATH) ?>;
 </script>
-<script src="<?= BASE_PATH ?>/overzicht.js"></script>
+<script src="<?= BASE_PATH ?>/overzicht.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
 <script src="<?= BASE_PATH ?>/pwa-init.js" defer></script>
 <script src="<?= BASE_PATH ?>/ios-install-prompt-fixed.js"></script>
 

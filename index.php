@@ -592,7 +592,7 @@ $user_id = $_SESSION['user_id'];
         window.PD_LOADED_VERSION = '<?= defined("PD_CURRENT_VERSION") ? PD_CURRENT_VERSION : "0.0.0" ?>';
     </script>
     <script src="app.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
-    <script src="index-refresh.js"></script>
+    <script src="index-refresh.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
     
     <!-- 🎬 Presentation Controller (idle auto-show) -->
     <script src="presentation-controller.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
@@ -612,13 +612,13 @@ $user_id = $_SESSION['user_id'];
     </script>
     
     <!-- WiFi Auto Check-in (ALLEEN MOBIEL PWA) -->
-    <script src="/wifi-auto-checkin.js"></script>
+    <script src="/wifi-auto-checkin.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
     
     <!-- Employee Onboarding (ALLEEN MOBIEL PWA) -->
     <!-- 🆕 Koppeling via beheer (users_manage.php) maakt deze self-service popup
          overbodig voor gekoppelde gebruikers — zie employee-onboarding.js -->
     <script>window.PD_LINKED_EMPLOYEE_ID = <?= json_encode($pdLinkedEmployeeId) ?>;</script>
-    <script src="/employee-onboarding.js"></script>
+    <script src="/employee-onboarding.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
     
     <script>
         // Fullscreen knop in header

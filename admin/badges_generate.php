@@ -19,6 +19,7 @@
 require_once __DIR__ . '/../includes/session_boot.php';
 pd_session_start();
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/version.php';
 require_once __DIR__ . '/../includes/edition.php';
 require_once __DIR__ . '/auth_helper.php';
 
@@ -330,7 +331,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
 <script src="vendor/qrcode-generator.js"></script>
 <script src="vendor/JsBarcode.code128.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
-<script src="badge_render.js"></script>
+<script src="badge_render.js?v=<?= urlencode(PD_CURRENT_VERSION) ?>"></script>
 <script>
 (function () {
     'use strict';

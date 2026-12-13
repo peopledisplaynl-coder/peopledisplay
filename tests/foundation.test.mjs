@@ -1236,3 +1236,13 @@ test('service worker (2.24.4): scripts and styles are fetched network-first, and
   assert.match(block, /caches\.match\(request\)/, 'offline fallback');
   assert.ok(i < sw.indexOf('Statische assets (iconen, manifest)'), 'the rule must come before the cache-first rule');
 });
+
+test('cache busting (2.24.5): scripts and styles of the pages carry the version number', () => {
+  const ov = read('overzicht.php');
+  assert.match(ov, /overzicht\.js\?v=<\?= urlencode\(PD_CURRENT_VERSION\) \?>/);
+  assert.match(ov, /overzicht-style\.css\?v=<\?= urlencode\(PD_CURRENT_VERSION\) \?>/);
+  assert.match(ov, /includes\/version\.php/, 'the version must be defined on this page');
+  assert.match(read('index.php'), /index-refresh\.js\?v=/);
+  assert.match(read('admin/badges_generate.php'), /badge_render\.js\?v=/);
+  assert.match(read('admin/badges_generate.php'), /includes\/version\.php/);
+});

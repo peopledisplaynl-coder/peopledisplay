@@ -1,12 +1,19 @@
 {
-    "version": "2.24.4",
+    "version": "2.24.5",
     "critical": false,
-    "message": "Opgelost: na een update bleef de overzichtspagina op sommige apparaten het oude script gebruiken, waardoor de nieuwe lijst Bezoekers binnen niet verscheen. Scripts worden nu altijd eerst vers opgehaald.",
+    "message": "Opgelost: de overzichtspagina haalde op sommige apparaten nog een oude kopie van zijn script en stijlen op, waardoor het blok Bezoekers binnen niet verscheen. Scripts en stijlen krijgen nu het versienummer mee en worden bij elke update vers geladen.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-13",
     "changelog": [
+        {
+            "version": "2.24.5",
+            "date": "2026-12-13",
+            "changes": [
+                "Opgelost: de overzichtspagina (en een paar andere pagina's) laadden hun script en stijlblad zonder versienummer, waardoor de browser na een update nog de oude kopie kon gebruiken en het blok Bezoekers binnen uit 2.24.3 niet verscheen. overzicht.js, overzicht-style.css, style.css (overzicht), index-refresh.js, wifi-auto-checkin.js, employee-onboarding.js en badge_render.js krijgen nu het versienummer mee, zoals app.js al deed; een update wordt daardoor direct opgehaald"
+            ]
+        },
         {
             "version": "2.24.4",
             "date": "2026-12-13",

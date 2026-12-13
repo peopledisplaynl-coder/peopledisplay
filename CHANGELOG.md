@@ -2,6 +2,10 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.5 — 2026-12-13
+
+- Opgelost: de overzichtspagina (en een paar andere pagina's) laadden hun script en stijlblad zonder versienummer, waardoor de browser na een update nog de oude kopie kon gebruiken en het blok Bezoekers binnen uit 2.24.3 niet verscheen. overzicht.js, overzicht-style.css, style.css (overzicht), index-refresh.js, wifi-auto-checkin.js, employee-onboarding.js en badge_render.js krijgen nu het versienummer mee, zoals app.js al deed; een update wordt daardoor direct opgehaald
+
 ## v2.24.4 — 2026-12-13
 
 - Opgelost: een apparaat dat PeopleDisplay al eens had geopend bleef het script van de overzichtspagina (overzicht.js) uit de cache van de browser gebruiken, ook na een update. Daardoor verscheen het blok Bezoekers binnen uit 2.24.3 daar niet. De service worker haalt scripts en stijlbladen nu eerst via het netwerk op (alleen zonder verbinding komt de laatste kopie uit de cache) en ruimt de oude cache op. Na deze update werkt dat na één keer herladen vanzelf; handmatig de browser leegmaken is niet nodig
