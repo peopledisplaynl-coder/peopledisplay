@@ -40,7 +40,7 @@ On the welcome screen you choose where to go.
 | Tile | What it is for |
 |---|---|
 | **Aanmeldscherm** (check-in screen) | Checking staff in and out — the main screen |
-| **Overzicht** (overview) | A list of everyone who is in, per location |
+| **Overzicht** (overview) | A list of everyone who is in, per location, with the visitors who are inside |
 | **Mijn Profiel** (my profile) | Changing your name, email address, photo and password |
 | **Infoscherm** (infoscreen) | Only when the administrator switched it on for you: posting messages on the infoscreen and/or changing its house style, for your locations |
 | **Beheer** (management) | Administrators only: the admin dashboard |
@@ -175,11 +175,11 @@ Click **🚨 BHV Overzicht** at the bottom of the check-in screen. You see every
 
 # Overview
 
-The overview page lists everyone who is in, grouped by location.
+The overview page lists everyone who is in, grouped by location. When visitors are inside, a green block **Bezoekers binnen** (visitors inside) at the top shows their name, company, location and check-in time.
 
 ![The overview page](../images/overzicht.png)
 
-At the top are the total, the number in and the number of emergency responders. You can search and filter as on the check-in screen. With **Auto-refresh** (at the bottom) the page refreshes every 30 seconds; **Ververs** (refresh) does so immediately. **Terug** (back) returns you to the check-in screen.
+At the top are the total, the number in, the number of emergency responders and (👥) the number of visitors inside. You can search and filter as on the check-in screen. Searching and the **Locatie** filter also work for visitors (search by name or company); if you pick a Status, BHV or Afdeling filter the visitors disappear from the list, because those only apply to staff. With **Auto-refresh** (at the bottom) the page refreshes every 30 seconds; **Ververs** (refresh) does so immediately. **Terug** (back) returns you to the check-in screen.
 
 # IN/OUT board
 

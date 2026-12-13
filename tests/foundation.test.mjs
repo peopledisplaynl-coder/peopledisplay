@@ -1212,3 +1212,16 @@ test('update installer (2.24.2): removed and on the obsolete list', () => {
   assert.match(o, /'admin\/update_install\.php'/);
   assert.match(o, /PD_OBSOLETE_FILES_VERSION = '2\.24\.2'/);
 });
+
+test('overview (2.24.3): visitors who are inside are shown, escaped, and filtered with the search and location', () => {
+  const js = read('overzicht.js');
+  assert.match(js, /\/api\/get_visitors_inside\.php/);
+  assert.match(js, /function renderVisitorsGroup/);
+  assert.match(js, /let html = renderVisitorsGroup\(\);/);
+  assert.match(js, /filteredEmployees\.length === 0 && filteredVisitors\.length === 0/, 'only visitors must not show "niemand aanwezig"');
+  const g = js.slice(js.indexOf('function renderVisitorsGroup'), js.indexOf('// === RENDER OVERVIEW ==='));
+  for (const f of ['v.naam', 'v.locatie', 'sinds']) assert.match(g, new RegExp(`esc\\(.*${f.replace('.', '\\.')}`), `${f} must be escaped`);
+  assert.doesNotMatch(g, /\$\{v\.(naam|bedrijf|locatie)\}/, 'no raw visitor text in HTML');
+  assert.match(js, /employeeOnlyFilter/);
+  assert.match(read('overzicht.php'), /id="count-visitors"/);
+});

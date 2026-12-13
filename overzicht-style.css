@@ -32,6 +32,16 @@
   color: white;
 }
 
+/* 2.24.3: bezoekers binnen (groen, zoals op het aanmeldscherm) */
+.badge-visitors {
+  background-color: #38a169 !important;
+  color: white;
+}
+
+.visitors-group .visitors-header {
+  background: linear-gradient(135deg, #38a169 0%, #276749 100%);
+}
+
 /* === FILTERS === */
 .overview-filters {
   display: flex;

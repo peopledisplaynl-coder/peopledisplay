@@ -26,6 +26,8 @@
   let autoRefreshInterval = null;
   let orderedLocations = []; // 🆕 Voor gesorteerde locaties uit database
   let userVisibleFields = null; // 🆕 User feature preferences
+  let allVisitors = [];         // 2.24.3: bezoekers die nu binnen zijn
+  let filteredVisitors = [];
   
   // === UTILITY FUNCTIONS ===
   
@@ -43,6 +45,13 @@
     }
   }
   
+  // 2.24.3: tekst veilig in HTML zetten (namen en bedrijven komen van bezoekers zelf)
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   function getInitials(name) {
     if (!name) return "?";
     return name.split(' ')
@@ -134,6 +143,24 @@
     });
   }
   
+  // 2.24.3: bezoekers die nu binnen zijn (zelfde bron als het aanmeldscherm)
+  async function loadVisitorsInside() {
+    try {
+      const response = await fetch(BASE_PATH + '/api/get_visitors_inside.php', { credentials: 'same-origin' });
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.success) {
+          allVisitors = data.visitors || [];
+          return true;
+        }
+      }
+    } catch (error) {
+      console.warn('⚠️ Could not load visitors inside');
+    }
+    allVisitors = [];
+    return false;
+  }
+
   async function loadEmployees() {
     try {
       console.log('🔄 Loading employees...');
@@ -159,6 +186,9 @@
       
       console.log('📊 Aanwezig:', allEmployees.length);
       
+      // Bezoekers die binnen zijn
+      await loadVisitorsInside();
+      
       // Update tijd
       const now = new Date();
       document.getElementById('last-refresh').textContent = 
@@ -180,7 +210,7 @@
   
   function populateFilters() {
     // Locaties
-    const locaties = [...new Set(allEmployees.map(e => e.Locatie).filter(Boolean))];
+    const locaties = [...new Set(allEmployees.map(e => e.Locatie).concat(allVisitors.map(v => v.locatie)).filter(Boolean))];
     locaties.sort();
     
     const locatieSelect = document.getElementById('filter-locatie');
@@ -246,10 +276,57 @@
       return true;
     });
     
+    // Bezoekers: op naam, bedrijf en locatie. Status-, BHV- en afdelingsfilter gaan over medewerkers,
+    // dus zodra een daarvan is gekozen verdwijnen de bezoekers uit de lijst.
+    const employeeOnlyFilter = !!(statusFilter || bhvFilter || afdelingFilter);
+    filteredVisitors = employeeOnlyFilter ? [] : allVisitors.filter(v => {
+      if (searchTerm && !normalize((v.naam || '') + ' ' + (v.bedrijf || '')).includes(searchTerm)) {
+        return false;
+      }
+      if (locatieFilter && getLocationID(v.locatie) !== getLocationID(locatieFilter)) {
+        return false;
+      }
+      return true;
+    });
+    
     console.log('🔍 Filtered:', filteredEmployees.length, 'van', allEmployees.length);
     
     renderOverview();
     updateBadges();
+  }
+  
+  // === BEZOEKERS (2.24.3) ===
+  
+  function renderVisitorsGroup() {
+    if (filteredVisitors.length === 0) return '';
+    let html = `
+        <div class="location-group visitors-group">
+          <div class="location-header visitors-header">
+            <span>👥 Bezoekers binnen</span>
+            <span class="location-count">${filteredVisitors.length}</span>
+          </div>
+          <table class="overview-table">
+            <thead>
+              <tr><th class="col-naam">Naam</th><th class="col-bedrijf">Bedrijf</th><th class="col-locatie">Locatie</th><th class="col-tijd">Binnen sinds</th></tr>
+            </thead>
+            <tbody>`;
+    filteredVisitors
+      .slice()
+      .sort((a, b) => (a.naam || '').localeCompare(b.naam || ''))
+      .forEach(v => {
+        const sinds = v.checked_in_at ? formatTime(String(v.checked_in_at).replace(' ', 'T')) : (v.tijd || '');
+        html += `<tr>
+              <td class="col-naam"><strong>${esc(v.naam)}</strong></td>
+              <td class="col-bedrijf">${esc(v.bedrijf && v.bedrijf !== '-' ? v.bedrijf : '-')}</td>
+              <td class="col-locatie">${esc(v.locatie || '-')}</td>
+              <td class="col-tijd">${esc(sinds)}</td>
+            </tr>`;
+      });
+    html += `
+            </tbody>
+          </table>
+        </div>`;
+    return html;
   }
   
   // === RENDER OVERVIEW ===
@@ -263,7 +340,7 @@
     // Hide loading
     loadingMsg.style.display = 'none';
     
-    if (filteredEmployees.length === 0) {
+    if (filteredEmployees.length === 0 && filteredVisitors.length === 0) {
       contentDiv.style.display = 'none';
       noDataMsg.style.display = 'block';
       return;
@@ -318,7 +395,7 @@
     }
     
     // Render groups
-    let html = '';
+    let html = renderVisitorsGroup();
     
     sortedLocations.forEach(location => {
       const employees = groupedByLocation[location];
@@ -438,6 +515,8 @@
     document.getElementById('count-total').textContent = `Totaal: ${total}`;
     document.getElementById('count-in').textContent = `IN: ${countIN}`;
     document.getElementById('count-bhv').textContent = `BHV: ${countBHV}`;
+    const visitorBadge = document.getElementById('count-visitors');
+    if (visitorBadge) visitorBadge.textContent = `👥 ${filteredVisitors.length}`;
   }
   
   // === ERROR HANDLING ===

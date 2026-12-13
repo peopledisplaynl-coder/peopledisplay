@@ -38,7 +38,7 @@ Op het welkomstscherm kies je waar je naartoe wilt.
 | Tegel | Wat je daar doet |
 |---|---|
 | **Aanmeldscherm** | Medewerkers in- en uitchecken (het hoofdscherm) |
-| **Overzicht** | Een lijst van iedereen die aanwezig is, per locatie |
+| **Overzicht** | Een lijst van iedereen die aanwezig is, per locatie, met de bezoekers die binnen zijn |
 | **Mijn Profiel** | Je naam, e-mailadres, foto en wachtwoord aanpassen |
 | **Infoscherm** | Alleen als de beheerder dat voor je heeft aangezet: berichten op het infoscherm plaatsen en/of de huisstijl aanpassen, voor jouw locaties |
 | **Beheer** | Alleen zichtbaar voor beheerders: het admin-dashboard |
@@ -173,11 +173,11 @@ Klik onderaan het aanmeldscherm op **🚨 BHV Overzicht**. Je ziet dan alle mede
 
 # Overzicht
 
-De overzichtspagina toont alle aanwezige medewerkers als lijst, gegroepeerd per locatie.
+De overzichtspagina toont alle aanwezige medewerkers als lijst, gegroepeerd per locatie. Bovenaan staat, als er bezoekers binnen zijn, een groen blok **Bezoekers binnen** met naam, bedrijf, locatie en het tijdstip van inchecken.
 
 ![De overzichtspagina](../images/overzicht.png)
 
-Bovenaan staan het totaal, het aantal IN en het aantal BHV'ers. Je kunt zoeken en filteren zoals op het aanmeldscherm. Met **Auto-refresh** (onderaan) ververst de pagina zich elke 30 seconden; **Ververs** doet dat direct. **Terug** brengt je naar het aanmeldscherm.
+Bovenaan staan het totaal, het aantal IN, het aantal BHV'ers en (👥) het aantal bezoekers dat binnen is. Je kunt zoeken en filteren zoals op het aanmeldscherm. Zoeken en het filter Locatie werken ook voor bezoekers (zoeken op naam of bedrijf); kies je een Status, BHV of Afdeling, dan verdwijnen de bezoekers uit de lijst, want die gelden alleen voor medewerkers. Met **Auto-refresh** (onderaan) ververst de pagina zich elke 30 seconden; **Ververs** doet dat direct. **Terug** brengt je naar het aanmeldscherm.
 
 # IN/UIT-bord
 

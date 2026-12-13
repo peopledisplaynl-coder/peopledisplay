@@ -70,6 +70,7 @@ if (isset($_SESSION['user_id'])) {
         <div id="count-total" class="badge badge-total">Totaal: 0</div>
         <div id="count-in" class="badge badge-in">IN: 0</div>
         <div id="count-bhv" class="badge badge-bhv">BHV: 0</div>
+        <div id="count-visitors" class="badge badge-visitors" title="Bezoekers binnen">👥 0</div>
       </div>
       <?php if ($toonInuitBordKnop): ?>
       <a href="/inuitbord.php" style="

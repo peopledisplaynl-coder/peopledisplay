@@ -1,12 +1,21 @@
 {
-    "version": "2.24.2",
-    "critical": true,
-    "message": "Beveiliging (belangrijk): een Admin kon via een kiosk token inloggen als SuperAdmin; kiosk tokens volgen nu het recht Kiosk tokens en de rol van het account. Ook strenger en netter: back-up (nu met logboek en minder geheugen), einddatum van extra statussen, Licentie deactiveren als knop, en de oude update-installer is verwijderd.",
+    "version": "2.24.3",
+    "critical": false,
+    "message": "Nieuw: op de overzichtspagina staat nu ook een blok Bezoekers binnen, met een teller in de kop. Zoeken en het filter Locatie werken ook voor bezoekers.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-13",
     "changelog": [
+        {
+            "version": "2.24.3",
+            "date": "2026-12-13",
+            "changes": [
+                "Nieuw: de overzichtspagina (Overzicht Aanwezigen) toont nu ook de bezoekers die binnen zijn, in een groen blok Bezoekers binnen met naam, bedrijf, locatie en tijdstip van inchecken, plus een teller met 👥 in de kop. Voorheen stonden bezoekers wel op het aanmeldscherm maar niet in het overzicht, dat dan 'Niemand aanwezig' meldde",
+                "Verbeterd: zoeken (op naam of bedrijf) en het filter Locatie gelden ook voor bezoekers; de filters Status, BHV en Afdeling gelden alleen voor medewerkers, dus bezoekers verdwijnen dan uit de lijst. Namen en bedrijven van bezoekers worden veilig getoond",
+                "Verbeterd: de handleiding (Overzicht) en de schermafbeelding zijn bijgewerkt"
+            ]
+        },
         {
             "version": "2.24.2",
             "date": "2026-12-13",

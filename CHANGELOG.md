@@ -2,6 +2,12 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.3 — 2026-12-13
+
+- Nieuw: de overzichtspagina (Overzicht Aanwezigen) toont nu ook de bezoekers die binnen zijn, in een groen blok Bezoekers binnen met naam, bedrijf, locatie en tijdstip van inchecken, plus een teller met 👥 in de kop. Voorheen stonden bezoekers wel op het aanmeldscherm maar niet in het overzicht, dat dan 'Niemand aanwezig' meldde
+- Verbeterd: zoeken (op naam of bedrijf) en het filter Locatie gelden ook voor bezoekers; de filters Status, BHV en Afdeling gelden alleen voor medewerkers, dus bezoekers verdwijnen dan uit de lijst. Namen en bedrijven van bezoekers worden veilig getoond
+- Verbeterd: de handleiding (Overzicht) en de schermafbeelding zijn bijgewerkt
+
 ## v2.24.2 — 2026-12-13
 
 - Opgelost (beveiliging): een Admin zonder het recht Kiosk tokens kon via de pagina-API een kiosk token maken voor elk account, ook een SuperAdmin, en daarmee zonder wachtwoord en 2FA als dat account inloggen. De API controleert nu het recht Kiosk tokens en de licentiefunctie, en je kunt alleen tokens zien, maken, wijzigen of verwijderen van accounts met dezelfde rol als jij of lager. Elke wijziging komt in de audit log (zonder de token zelf). Bestaande tokens blijven werken: controleer de lijst
