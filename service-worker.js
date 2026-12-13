@@ -14,7 +14,7 @@
  * ═══════════════════════════════════════════════════════════════════
  */
 
-const CACHE_VERSION = 'peopledisplay-v2.15.0'; // 2.15.0: offline copy of a paired screen's page
+const CACHE_VERSION = 'peopledisplay-v2.24.4'; // 2.24.4: scripts/styles network-first (an old overzicht.js stayed in the cache); older caches are removed
 const CACHE_NAME = CACHE_VERSION;
 
 // Alleen ECHT statische assets cachen — iconen en manifest
@@ -124,7 +124,23 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Statische assets — cache first, network fallback
+    // 2.24.4: scripts en stylesheets van de app (zoals overzicht.js): eerst het netwerk, zodat een update
+    // meteen werkt. Alleen als er geen verbinding is komt de laatste kopie uit de cache. Voorheen werden
+    // ze 'cache first' bewaard, waardoor een apparaat na een update nog lang het oude script bleef gebruiken.
+    if (/\.(js|css)$/.test(url.pathname)) {
+        event.respondWith(
+            fetch(request).then((response) => {
+                if (response && response.status === 200 && !response.redirected && response.type !== 'error') {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                }
+                return response;
+            }).catch(() => caches.match(request).then((cached) => cached || caches.match('/offline.html')))
+        );
+        return;
+    }
+
+    // Statische assets (iconen, manifest) — cache first, network fallback
     event.respondWith(
         caches.match(request).then((cachedResponse) => {
             if (cachedResponse) {

@@ -1225,3 +1225,14 @@ test('overview (2.24.3): visitors who are inside are shown, escaped, and filtere
   assert.match(js, /employeeOnlyFilter/);
   assert.match(read('overzicht.php'), /id="count-visitors"/);
 });
+
+test('service worker (2.24.4): scripts and styles are fetched network-first, and the old cache is replaced', () => {
+  const sw = read('service-worker.js');
+  assert.match(sw, /CACHE_VERSION = 'peopledisplay-v2\.24\.4'/, 'bump the cache version when the caching rules change');
+  const i = sw.indexOf('/\\.(js|css)$/.test(url.pathname)');
+  assert.ok(i > 0, 'js/css rule missing');
+  const block = sw.slice(i, i + 700);
+  assert.match(block, /fetch\(request\)\.then/);
+  assert.match(block, /caches\.match\(request\)/, 'offline fallback');
+  assert.ok(i < sw.indexOf('Statische assets (iconen, manifest)'), 'the rule must come before the cache-first rule');
+});

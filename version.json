@@ -1,12 +1,19 @@
 {
-    "version": "2.24.3",
+    "version": "2.24.4",
     "critical": false,
-    "message": "Nieuw: op de overzichtspagina staat nu ook een blok Bezoekers binnen, met een teller in de kop. Zoeken en het filter Locatie werken ook voor bezoekers.",
+    "message": "Opgelost: na een update bleef de overzichtspagina op sommige apparaten het oude script gebruiken, waardoor de nieuwe lijst Bezoekers binnen niet verscheen. Scripts worden nu altijd eerst vers opgehaald.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
     "release_date": "2026-12-13",
     "changelog": [
+        {
+            "version": "2.24.4",
+            "date": "2026-12-13",
+            "changes": [
+                "Opgelost: een apparaat dat PeopleDisplay al eens had geopend bleef het script van de overzichtspagina (overzicht.js) uit de cache van de browser gebruiken, ook na een update. Daardoor verscheen het blok Bezoekers binnen uit 2.24.3 daar niet. De service worker haalt scripts en stijlbladen nu eerst via het netwerk op (alleen zonder verbinding komt de laatste kopie uit de cache) en ruimt de oude cache op. Na deze update werkt dat na één keer herladen vanzelf; handmatig de browser leegmaken is niet nodig"
+            ]
+        },
         {
             "version": "2.24.3",
             "date": "2026-12-13",

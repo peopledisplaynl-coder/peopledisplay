@@ -1,5 +1,5 @@
 <?php
 // version.php
 // Upload naar: /includes/version.php
-define('PD_CURRENT_VERSION', '2.24.3');
-define('PEOPLEDISPLAY_VERSION', '2.24.3'); // alias voor backward compatibility
+define('PD_CURRENT_VERSION', '2.24.4');
+define('PEOPLEDISPLAY_VERSION', '2.24.4'); // alias voor backward compatibility
