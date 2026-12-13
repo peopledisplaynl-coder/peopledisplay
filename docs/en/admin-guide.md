@@ -87,10 +87,28 @@ This is also where you change the photo — upload a new one (compressed automat
 
 ## Import and export (CSV)
 
-- **Export CSV** downloads all staff members as a CSV file (opens in Excel).
-- **Import CSV** adds staff members in one go. The file needs at least the columns `voornaam` (first name) and `achternaam` (last name); the columns `functie`, `afdeling`, `locatie`, `bhv` (Ja/Nee), `foto_url`, `notities`, `status` and `verjaardag` (day-month) are used when present. Choose the file below the list and click **Importeren**.
+- **Export** downloads all active staff members as a CSV file, with columns such as `employee_id`, `voornaam` (first name), `achternaam` (last name), `functie`, `afdeling`, `locatie`, `bhv`, `email`, `telefoon` (phone), `verjaardag` (birthday), `foto_url`, `notities` and `status`. The columns are separated by a semicolon, so Dutch Excel shows them in separate columns straight away. (In an English Excel, use *Data* → *From Text/CSV* and choose the semicolon as delimiter.)
+- **Import** updates or adds staff members. This is how it works:
+  - **Which staff member?** A row belongs to a staff member through the column `employee_id`. If that column is missing, or the ID is unknown, the import looks for first name plus last name (only if that name belongs to exactly one active staff member). If nobody is found and the file has first and last name, a new staff member is created (within your licence limit).
+  - **Only what is in the file.** Only columns that are in your file are changed. An empty cell keeps the current value, so nothing is blanked. Recognised columns are `voornaam`, `achternaam`, `functie`, `afdeling`, `locatie`, `bhv` (Ja/Nee), `email`, `telefoon`, `verjaardag` (day-month), `foto_url` and `notities`. Other columns, such as `naam` and `status`, are ignored. An import never changes the status or whether someone is active.
+  - **Check first.** Choose the file and click **Controleren** (Check). PeopleDisplay shows how many staff members will be updated, what changes per person and which rows are wrong (for example an invalid email address). Nothing is saved yet. If it looks right, click **Importeren** (Import); everything is then saved in one go, or nothing if something goes wrong.
+  - **Excel.** Files with a semicolon, comma or tab are recognised, also when Excel saved them as "CSV" in the old Windows character set.
+  - **Log.** Each updated staff member gets one line in the audit log (*bijgewerkt via CSV: e-mailadres*); the value of email and phone is not stored there.
 
-> **Tip** — Export the existing staff first. That gives you an example file with the right columns.
+![Importing staff members: check first](../images/medewerkers-importeren.png)
+
+### Example: change all email addresses
+
+If your organisation has a new name and with it a new email domain, change the addresses of all staff members like this:
+
+1. Click **Export** and open the file in Excel.
+2. Keep only the columns `employee_id` and `email` (and `naam`, if you like, for your own overview): delete the other columns. That way nothing else can change by accident; Excel can, for example, drop the leading zero of a phone number or rewrite a birthday.
+3. Replace the old domain with the new one using *Find and Replace* (Ctrl+H), for example `@oldcompany.nl` with `@newcompany.nl`.
+4. Save the file as **CSV** (list-separator delimited, or CSV UTF-8).
+5. In PeopleDisplay click **Import**, choose the file and click **Controleren**. Look through the examples.
+6. Click **Importeren**.
+
+> **Tip** — The email addresses of user accounts (under *Gebruikers*) are separate from those of staff members. Change them all at once with **E-maildomein vervangen** (see *Users*).
 
 # Users
 
@@ -99,6 +117,8 @@ Under **Gebruikers** you manage all accounts.
 ![Managing users](../images/gebruikers.png)
 
 Search by name, username or email, or filter by role. **+ Nieuwe Gebruiker** creates an account; **Groepen beheren** (manage groups) creates groups to organise users (for example per location). The filter bar shows how many users are displayed. By default only active users are shown; untick **Alleen actieve users** (active users only) to see inactive accounts too. Your filters are remembered.
+
+**Replace email domain.** If your organisation has been renamed, you can change the email addresses of all user accounts to the new domain in one go. Click **✉️ E-maildomein vervangen**, enter the old and the new domain (for example `oldcompany.nl` and `newcompany.nl`) and click **Controleren** (Check). You see how many accounts change and some examples; nothing is saved yet. Then click **Doorvoeren** (Apply). Only addresses that end exactly in the old domain are changed (the part before the @ stays), accounts with a higher role than yours are skipped, and every change is written to the audit log. This also matters for *Forgot password*, which sends its email to the account's address.
 
 **On a phone or tablet** every user is shown as a compact card that fits the screen, with no sideways scrolling. Use the sort list above the cards to sort. This lets you make a quick change on the go.
 

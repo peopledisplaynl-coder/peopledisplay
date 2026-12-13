@@ -1063,3 +1063,78 @@ test('password reset (2.24.0): a reset ends all sessions and trusted devices, ke
   assert.match(page, /header\('Location:/, 'the token is removed from the address bar');
   assert.match(lib, /Referrer-Policy: no-referrer/);
 });
+
+// ── 2.24.1: CSV export/import van medewerkers, compacte lijst, e-maildomein vervangen ─────────────
+
+test('csv (2.24.1): PHP tests (tests/csv_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const r = spawnSync('php', ['tests/csv_test.php'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+});
+
+test('csv (2.24.1): the export has every column the import can read, and uses the separator Dutch Excel expects', () => {
+  const lib = read('includes/employee_csv.php');
+  for (const col of ['employee_id', 'email', 'telefoon', 'verjaardag', 'foto_url', 'notities']) {
+    assert.match(lib.slice(lib.indexOf('PD_CSV_EXPORT_COLUMNS'), lib.indexOf(']', lib.indexOf('PD_CSV_EXPORT_COLUMNS'))), new RegExp(`'${col}'`));
+  }
+  const ex = read('admin/api/export_employees_csv.php');
+  assert.match(ex, /\$delimiter = .*';'/, 'semicolon by default');
+  assert.match(ex, /PD_CSV_EXPORT_COLUMNS/);
+  assert.match(ex, /email,\s*telefoon/);
+  assert.match(ex, /pd_csv_safe_cell/);
+});
+
+test('csv (2.24.1): the import matches on employee_id, only changes columns in the file, never touches status/actief, and has a check step', () => {
+  const im = read('admin/api/import_employees_csv.php');
+  assert.match(im, /pd_require_post_same_origin\(\)/, 'same-origin check');
+  assert.match(im, /\$dryRun = \(\$_POST\['dry_run'\] \?\? ''\) === '1'/);
+  assert.match(im, /SELECT \* FROM employees WHERE employee_id = \?/, 'match on employee_id first');
+  assert.match(im, /beginTransaction\(\)[\s\S]*commit\(\)/, 'one transaction');
+  assert.match(im, /getTierLimits\(\)/, 'the licence limit applies to new employees');
+  assert.match(im, /pd_csv_diff\(/);
+  // The UPDATE only lists the changed columns, and no status/actief anywhere in a statement
+  assert.doesNotMatch(im, /SET[^;]*\bstatus\b\s*=\s*\?[^;]*WHERE/i, 'an update never sets status');
+  assert.doesNotMatch(im, /\bactief\s*=\s*\?/i, 'an update never sets actief');
+  assert.match(im, /implode\(', ', \$set\)/);
+  // Column names in SQL come from constants, never from the file
+  assert.match(im, /PD_CSV_IMPORT_FIELDS/);
+});
+
+test('csv (2.24.1): the import window exists on the page and its script uses the ids that are in the HTML', () => {
+  const page = read('admin/employees_manage.php');
+  for (const id of ['importModal', 'csvFile', 'fileChosen', 'importResult', 'importCheckBtn', 'importApplyBtn']) {
+    assert.match(page, new RegExp(`id="${id}"`), `element #${id} is missing from the page`);
+    assert.match(page, new RegExp(`getElementById\\('${id}'\\)`), `${id} is not used by the script`);
+  }
+  assert.match(page, /formData\.append\('dry_run'/);
+  assert.match(page, /uploadCSV\(true\)/);
+  assert.match(page, /uploadCSV\(false\)/);
+});
+
+test('employees page (2.24.1): compact rows, function next to the name, buttons side by side', () => {
+  const page = read('admin/employees_manage.php');
+  assert.match(page, /#employees-table > tbody > tr\[data-employee-id\] > td \{ padding: 4px 8px/);
+  assert.match(page, /class="emp-actions"/);
+  assert.match(page, /\.emp-actions \{ display: flex/);
+  assert.match(page, /class="emp-func"/);
+});
+
+test('users page (2.24.1): replacing the domain of e-mail addresses checks first, respects roles, and is logged', () => {
+  const um = read('admin/users_manage.php');
+  const h = um.slice(um.indexOf("'bulk_email_domain') {"), um.indexOf("// Delete user"));
+  assert.ok(h.length > 500, 'handler not found');
+  assert.match(h, /pd_require_post_same_origin\(\)/);
+  assert.match(h, /\$dryRun = \(\$_POST\['dry_run'\] \?\? '1'\) !== '0'/, 'default is check only');
+  assert.match(h, /pd_can_manage_role\(\$currentRole/, 'no accounts above your own role');
+  assert.match(h, /LOWER\(email\) LIKE \?/);
+  assert.match(h, /beginTransaction\(\)[\s\S]*commit\(\)/);
+  assert.match(h, /pd_audit\(\$db, 'USER_'/);
+  for (const id of ['emaildomain-modal', 'ed-old', 'ed-new', 'ed-result', 'ed-check-btn', 'ed-apply-btn']) {
+    assert.match(um, new RegExp(`id="${id}"`), `#${id} missing`);
+  }
+});
+
+test('password reset (2.24.1): the mail files are loaded so that their settings become global without warnings', () => {
+  const lib = read('includes/password_reset.php');
+  const fn = lib.slice(lib.indexOf('function pd_reset_load_mail'), lib.indexOf('function pd_reset_link'));
+  assert.match(fn, /global \$EMAIL_CONFIG, \$EMAIL_LOG, \$EMAIL_ERRORS;/);
+});

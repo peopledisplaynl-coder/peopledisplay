@@ -2,6 +2,17 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.1 — 2026-12-12
+
+- Opgelost: de knop Import op de pagina Medewerkers beheren deed niets, omdat het importvenster zelf in de pagina ontbrak. Het venster is terug
+- Verbeterd: de CSV-export van medewerkers bevat nu ook e-mailadres en telefoonnummer, gebruikt een puntkomma als scheidingsteken (zodat Nederlandse Excel de kolommen goed toont) en alle actieve medewerkers
+- Verbeterd (veiliger): de CSV-import koppelt een rij aan een medewerker via employee_id (anders via naam, alleen als die maar één keer voorkomt) en past alleen de kolommen aan die in het bestand staan. Een lege cel laat de bestaande waarde staan, en status en actief worden nooit gewijzigd. Voorheen werden functie, afdeling, locatie, foto, notities en BHV leeggemaakt als de kolom ontbrak. Bestanden met puntkomma, komma of tab en met de Windows-tekenset van Excel worden herkend
+- Nieuw: de CSV-import laat eerst zien wat er zou veranderen (Controleren) en slaat pas op na bevestiging, in één keer of helemaal niet. De import houdt zich nu ook aan de licentielimiet voor medewerkers, controleert e-mailadressen en controleert ook of het verzoek van de eigen website komt
+- Nieuw: op de pagina Gebruikers vervangt E-maildomein vervangen het domein van de e-mailadressen van alle gebruikersaccounts in één keer, met een controle vooraf, zonder accounts met een hogere rol dan jij, en met regels in de audit log
+- Verbeterd: de medewerkerslijst is compacter (kleinere rijen, functie achter de naam, knoppen Bewerken en Verwijderen naast elkaar), zodat er meer medewerkers in beeld passen
+- Opgelost: de login-pagina schreef elke keer een paar meldingen in het logboek bij het laden van de e-mailinstellingen voor Wachtwoord vergeten
+- Verbeterd: de handleiding (CSV en e-maildomein) legt de nieuwe werkwijze uit, met een voorbeeld om alle e-mailadressen aan te passen
+
 ## v2.24.0 — 2026-12-12
 
 - Nieuw: Wachtwoord vergeten? op het inlogscherm. Je vult je gebruikersnaam of e-mailadres in en krijgt een e-mail met een link om zelf een nieuw wachtwoord te kiezen. De link werkt één keer en één uur lang. Na het wijzigen ben je op alle apparaten uitgelogd en krijg je een bevestigingsmail; staat tweestapsverificatie aan, dan wordt daar nog steeds om gevraagd. Het antwoord is altijd hetzelfde, ook als de gebruiker niet bestaat, en het aantal aanvragen per gebruiker en per adres is beperkt

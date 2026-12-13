@@ -101,7 +101,7 @@ Log in met het beheerdersaccount. Je komt op het admin-dashboard. Richt PeopleDi
 
 1. **Locaties** — je vestigingen.
 2. **Afdelingen** — je teams of afdelingen.
-3. **Medewerkers** — handmatig of via **Import CSV**.
+3. **Medewerkers** — handmatig of via **Import** (CSV).
 4. **Gebruikers** — accounts voor collega's en voor gedeelde schermen, met de juiste locaties en features.
 5. **Systeemconfiguratie** — de namen van de extra knoppen.
 6. Eventueel **kiosk tokens** voor tablets en schermen.

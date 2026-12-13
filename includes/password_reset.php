@@ -127,13 +127,12 @@ function pd_reset_host_trusted(PDO $db): bool
  */
 function pd_reset_load_mail(): bool
 {
+    // email_functions.php zet zijn instellingen met gewone toewijzingen en controleert ze meteen bij het laden.
+    // Binden we de namen eerst aan de globale variabelen, dan landen ze ook echt als globaal (en geeft de
+    // controle bij het laden geen meldingen), ook al wordt het bestand vanuit deze functie ingelezen.
+    global $EMAIL_CONFIG, $EMAIL_LOG, $EMAIL_ERRORS;
     if (!function_exists('sendEmail')) {
         require_once __DIR__ . '/email_functions.php';
-        foreach (['EMAIL_CONFIG', 'EMAIL_LOG', 'EMAIL_ERRORS'] as $name) {
-            if (isset($$name)) {
-                $GLOBALS[$name] = $$name;
-            }
-        }
     }
     require_once __DIR__ . '/email_helper.php';
     return function_exists('sendEmail') && is_array($GLOBALS['EMAIL_CONFIG'] ?? null);

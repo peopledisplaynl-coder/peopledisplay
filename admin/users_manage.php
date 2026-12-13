@@ -669,6 +669,80 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
+// Bulk: het domein van e-mailadressen vervangen (bijvoorbeeld na een nieuwe organisatienaam), eerst als controle (dry_run)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'bulk_email_domain') {
+    header('Content-Type: application/json');
+    pd_require_post_same_origin();
+
+    $clean = function (string $d): string {
+        return strtolower(trim(ltrim(trim($d), '@')));
+    };
+    $oldDomain = $clean((string)($_POST['old_domain'] ?? ''));
+    $newDomain = $clean((string)($_POST['new_domain'] ?? ''));
+    $dryRun = ($_POST['dry_run'] ?? '1') !== '0';
+    $domainOk = function (string $d): bool {
+        return strlen($d) <= 190 && (bool)preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/', $d);
+    };
+    if (!$domainOk($oldDomain) || !$domainOk($newDomain)) {
+        echo json_encode(['success' => false, 'error' => 'Vul twee geldige domeinnamen in, bijvoorbeeld oudebedrijf.nl en nieuwebedrijf.nl']);
+        exit;
+    }
+    if ($oldDomain === $newDomain) {
+        echo json_encode(['success' => false, 'error' => 'Het oude en het nieuwe domein zijn hetzelfde']);
+        exit;
+    }
+
+    try {
+        // Alleen adressen die precies op @oud eindigen (dus niet @sub.oud of @oud.com)
+        $st = $db->prepare("SELECT id, username, role, email FROM users WHERE deleted_at IS NULL AND email IS NOT NULL AND LOWER(email) LIKE ? ORDER BY username");
+        $st->execute(['%@' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $oldDomain)]);
+        $todo = [];
+        $notAllowed = 0;
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $u) {
+            if (!pd_can_manage_role($currentRole, (string)$u['role'])) {
+                $notAllowed++; // hoger dan je eigen rol
+                continue;
+            }
+            $local = substr((string)$u['email'], 0, strrpos((string)$u['email'], '@'));
+            $u['new_email'] = $local . '@' . $newDomain;
+            $todo[] = $u;
+        }
+
+        if (!$dryRun && $todo) {
+            $db->beginTransaction();
+            $up = $db->prepare("UPDATE users SET email = ? WHERE id = ?");
+            foreach ($todo as $u) {
+                $up->execute([$u['new_email'], $u['id']]);
+                pd_audit($db, 'USER_' . $u['id'], 'UPDATE', 'e-mailadres', null, 'gewijzigd (domein vervangen)');
+            }
+            pd_audit($db, 'USERS', 'UPDATE', 'e-maildomein vervangen', null, '@' . $oldDomain . ' → @' . $newDomain . ' (' . count($todo) . ' gebruikers)');
+            $db->commit();
+        }
+
+        $sample = [];
+        foreach (array_slice($todo, 0, 10) as $u) {
+            $sample[] = $u['username'] . ': ' . $u['email'] . ' → ' . $u['new_email'];
+        }
+        echo json_encode([
+            'success' => true,
+            'dry_run' => $dryRun,
+            'count'   => count($todo),
+            'not_allowed' => $notAllowed,
+            'sample'  => $sample,
+            'message' => $dryRun
+                ? count($todo) . ' gebruiker(s) krijgen een ander e-mailadres. Er is nog niets opgeslagen.'
+                : count($todo) . ' e-mailadres(sen) aangepast.',
+        ]);
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('bulk_email_domain: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Database fout bij het aanpassen']);
+    }
+    exit;
+}
+
 // Delete user
 // 2.23.0: alleen via POST vanaf de eigen website (voorheen een GET-link, die van buitenaf aan te roepen was)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_user' && isset($_POST['user_id'])) {
@@ -1597,6 +1671,7 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                 <?php endif; ?>
                 <button onclick="openMustChangeModal()" class="btn btn-secondary" title="Laat gebruikers bij hun volgende inlog een nieuw wachtwoord kiezen">🔑 Wachtwoord wijzigen verplichten</button>
                 <button onclick="openTwofaModal()" class="btn btn-secondary" title="Maak tweestapsverificatie verplicht voor gekozen rollen">🔐 2FA verplichten</button>
+                <button onclick="openEmailDomainModal()" class="btn btn-secondary" title="Vervang het domein van e-mailadressen, bijvoorbeeld na een nieuwe organisatienaam">✉️ E-maildomein vervangen</button>
                 <button onclick="openCreateModal()" class="btn btn-primary">+ Nieuwe Gebruiker</button>
             </div>
         </div>
@@ -1835,6 +1910,34 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                 <button class="btn btn-secondary" onclick="closeMustChangeModal()">Annuleren</button>
                 <button class="btn btn-secondary" onclick="bulkMustChange(0)">Verplichting opheffen</button>
                 <button class="btn btn-success" onclick="bulkMustChange(1)">✓ Verplichten</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: e-maildomein vervangen -->
+    <div id="emaildomain-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✉️ E-maildomein vervangen</h3>
+            </div>
+            <p style="font-size:14px; color:#4a5568; margin-bottom:12px;">
+                Vervangt het deel achter de @ van de e-mailadressen van gebruikersaccounts, bijvoorbeeld wanneer je organisatie een andere naam heeft gekregen.
+                Alleen adressen die precies op het oude domein eindigen worden aangepast (de naam voor de @ blijft). Eerst zie je wat er verandert; pas na bevestiging wordt het opgeslagen.
+                Accounts met een hogere rol dan jij worden overgeslagen. De e-mailadressen van medewerkers pas je aan met de CSV-export en -import.
+            </p>
+            <div class="form-group">
+                <label for="ed-old">Oud domein</label>
+                <input type="text" id="ed-old" placeholder="oudebedrijf.nl" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="ed-new">Nieuw domein</label>
+                <input type="text" id="ed-new" placeholder="nieuwebedrijf.nl" autocomplete="off">
+            </div>
+            <div id="ed-result" style="font-size:14px; margin-bottom:10px;"></div>
+            <div class="modal-footer" style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+                <button class="btn btn-secondary" onclick="closeEmailDomainModal()">Sluiten</button>
+                <button class="btn btn-primary" id="ed-check-btn" onclick="emailDomain(true)">🔍 Controleren</button>
+                <button class="btn btn-success" id="ed-apply-btn" onclick="emailDomain(false)" style="display:none;">✓ Doorvoeren</button>
             </div>
         </div>
     </div>
@@ -2721,6 +2824,66 @@ $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
                 }
             } catch (error) {
                 showToast('Fout: ' + error.message, 'error');
+            }
+        }
+
+        // ═══ E-MAILDOMEIN VERVANGEN ═══
+
+        function openEmailDomainModal() {
+            document.getElementById('ed-result').innerHTML = '';
+            document.getElementById('ed-apply-btn').style.display = 'none';
+            document.getElementById('emaildomain-modal').classList.add('active');
+        }
+
+        function closeEmailDomainModal() {
+            document.getElementById('emaildomain-modal').classList.remove('active');
+        }
+
+        ['ed-old', 'ed-new'].forEach(id => document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById(id).addEventListener('input', () => {
+                document.getElementById('ed-apply-btn').style.display = 'none';
+                document.getElementById('ed-result').innerHTML = '';
+            });
+        }));
+
+        function edEsc(t) {
+            return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        async function emailDomain(dryRun) {
+            const oldD = document.getElementById('ed-old').value;
+            const newD = document.getElementById('ed-new').value;
+            const out = document.getElementById('ed-result');
+            if (!dryRun && !confirm('De e-mailadressen worden nu echt aangepast. Doorgaan?')) return;
+
+            const formData = new FormData();
+            formData.append('action', 'bulk_email_domain');
+            formData.append('old_domain', oldD);
+            formData.append('new_domain', newD);
+            formData.append('dry_run', dryRun ? '1' : '0');
+            try {
+                const response = await fetch('', { method: 'POST', body: formData });
+                const data = await response.json();
+                if (!data.success) {
+                    out.innerHTML = '<div style="color:#c0392b;">❌ ' + edEsc(data.error || 'Mislukt') + '</div>';
+                    return;
+                }
+                let html = '<strong>' + edEsc(data.message) + '</strong>';
+                if (data.not_allowed) html += '<div style="color:#856404;margin-top:6px;">' + data.not_allowed + ' account(s) met een hogere rol dan jij worden overgeslagen.</div>';
+                if (data.sample && data.sample.length) {
+                    html += '<ul style="margin:8px 0 0 18px;font-size:13px;line-height:1.5;">' + data.sample.map(t => '<li>' + edEsc(t) + '</li>').join('') + '</ul>';
+                    if (data.count > data.sample.length) html += '<div style="font-size:13px;color:#666;">... en nog ' + (data.count - data.sample.length) + ' andere.</div>';
+                }
+                out.innerHTML = html;
+                if (dryRun && data.count > 0) {
+                    document.getElementById('ed-apply-btn').style.display = '';
+                } else if (!dryRun) {
+                    document.getElementById('ed-apply-btn').style.display = 'none';
+                    showToast(data.message, 'success');
+                    setTimeout(() => { window.location.href = window.location.pathname + '?t=' + Date.now(); }, 1500);
+                }
+            } catch (error) {
+                out.innerHTML = '<div style="color:#c0392b;">❌ Fout: ' + edEsc(error.message) + '</div>';
             }
         }
 

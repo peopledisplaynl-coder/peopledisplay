@@ -351,6 +351,17 @@ The rules live in `includes/visitor_helper.php`, so the registration form, the m
 - **Cron**: `cron_auto_checkout.php` checks out everyone still `BINNEN` (single-day visits up to today, every multi-day visit); `cron_auto_delete.php` deletes 7 days after the last day of the visit.
 - Tests: `tests/visitor_test.php` (rules, validation) and the static checks in `tests/foundation.test.mjs`.
 
+## Employee CSV export/import (2.24.1)
+
+- Helpers (no database, tested by `tests/csv_test.php`): `includes/employee_csv.php`. Export: `admin/api/export_employees_csv.php`
+  (semicolon, BOM, `PD_CSV_EXPORT_COLUMNS`). Import: `admin/api/import_employees_csv.php`.
+- The import matches on `employee_id` first, then on a unique active `naam`. It only changes columns that are in the file
+  (`PD_CSV_IMPORT_FIELDS`), an empty cell keeps the current value, `status` and `actief` are never touched, SQL column names come
+  from constants (never from the file), the real run is one transaction, and `dry_run=1` shows the changes without saving.
+- New employees respect the licence limit (`getTierLimits()`); the old import did not.
+- `admin/users_manage.php` action `bulk_email_domain` replaces `@old` by `@new` for user accounts (dry run by default, role rank
+  rule, audit log).
+
 ## Forgot password (2.24.0)
 
 - Files: `forgot_password.php` (request), `password_reset.php` (new password) and `includes/password_reset.php` (all logic).

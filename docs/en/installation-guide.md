@@ -103,7 +103,7 @@ Log in with the administrator account. You arrive at the admin dashboard. Then s
 
 1. **Locaties** (locations) — your sites.
 2. **Afdelingen** (departments) — your teams or departments.
-3. **Medewerkers** (staff members) — by hand or with **Import CSV**.
+3. **Medewerkers** (staff members) — by hand or with **Import** (CSV).
 4. **Gebruikers** (users) — accounts for colleagues and for shared screens, with the right locations and features.
 5. **Systeemconfiguratie** — the names of the extra buttons.
 6. Optionally **kiosk tokens** for tablets and screens.

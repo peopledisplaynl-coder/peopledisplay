@@ -85,10 +85,28 @@ Hier pas je ook de foto aan — upload een nieuwe (automatisch gecomprimeerd) of
 
 ## Importeren en exporteren (CSV)
 
-- **Export CSV** downloadt alle medewerkers als CSV-bestand (te openen in Excel).
-- **Import CSV** voegt medewerkers in één keer toe. Het bestand moet minimaal de kolommen `voornaam` en `achternaam` hebben; de kolommen `functie`, `afdeling`, `locatie`, `bhv` (Ja/Nee), `foto_url`, `notities`, `status` en `verjaardag` (dag-maand) worden meegenomen als ze er zijn. Kies het bestand onder de lijst en klik op **Importeren**.
+- **Export** downloadt alle actieve medewerkers als CSV-bestand, met onder andere `employee_id`, `voornaam`, `achternaam`, `functie`, `afdeling`, `locatie`, `bhv`, `email`, `telefoon`, `verjaardag`, `foto_url`, `notities` en `status`. De kolommen zijn gescheiden door een puntkomma, zodat Nederlandse Excel ze meteen goed in kolommen toont.
+- **Import** werkt medewerkers bij of voegt ze toe. Dit is hoe de import te werk gaat:
+  - **Welke medewerker?** Een rij hoort bij een medewerker via de kolom `employee_id`. Staat die kolom er niet in, of is het ID onbekend, dan wordt gezocht op voornaam en achternaam (alleen als die naam bij precies één actieve medewerker hoort). Is de medewerker nergens te vinden en staan voornaam en achternaam in het bestand, dan wordt een nieuwe medewerker aangemaakt (binnen de limiet van je licentie).
+  - **Alleen wat in het bestand staat.** Alleen kolommen die in je bestand staan worden aangepast. Een lege cel laat de huidige waarde staan, dus er wordt niets leeggemaakt. Herkende kolommen zijn `voornaam`, `achternaam`, `functie`, `afdeling`, `locatie`, `bhv` (Ja/Nee), `email`, `telefoon`, `verjaardag` (dag-maand), `foto_url` en `notities`. Andere kolommen, zoals `naam` en `status`, worden genegeerd. De status en actief/inactief wijzigt een import nooit.
+  - **Eerst controleren.** Kies het bestand en klik op **Controleren**. PeopleDisplay laat zien hoeveel medewerkers worden bijgewerkt, wat er per medewerker verandert en welke rijen niet kloppen (bijvoorbeeld een ongeldig e-mailadres). Er wordt nog niets opgeslagen. Klopt het, dan klik je op **Importeren**; alles wordt dan in één keer opgeslagen, of niets als er onderweg iets misgaat.
+  - **Excel.** Bestanden met puntkomma, komma of tab worden herkend, ook als Excel ze als "CSV" in de oude Windows-tekenset heeft opgeslagen.
+  - **Logboek.** Per bijgewerkte medewerker komt één regel in de audit log (*bijgewerkt via CSV: e-mailadres*); de waarde van e-mail en telefoon staat daar niet in.
 
-> **Tip** — Exporteer eerst de bestaande medewerkers. Zo heb je meteen een voorbeeld met de juiste kolommen.
+![Medewerkers importeren: eerst controleren](../images/medewerkers-importeren.png)
+
+### Voorbeeld: alle e-mailadressen aanpassen
+
+Heeft je organisatie een nieuwe naam en daarmee een nieuw e-maildomein, dan pas je alle adressen van de medewerkers zo aan:
+
+1. Klik op **Export** en open het bestand in Excel.
+2. Houd alleen de kolommen `employee_id` en `email` over (en eventueel `naam`, voor je eigen overzicht): verwijder de andere kolommen. Dan kan er ook niets anders per ongeluk veranderen; Excel kan bijvoorbeeld de voorloopnul van een telefoonnummer of de schrijfwijze van een verjaardag aanpassen.
+3. Vervang het oude domein door het nieuwe met *Zoeken en vervangen* (Ctrl+H), bijvoorbeeld `@oudebedrijf.nl` door `@nieuwebedrijf.nl`.
+4. Sla het bestand op als **CSV** (gescheiden door een lijstscheidingsteken, of CSV UTF-8).
+5. Klik in PeopleDisplay op **Import**, kies het bestand en klik op **Controleren**. Loop de voorbeelden na.
+6. Klik op **Importeren**.
+
+> **Tip** — De e-mailadressen van gebruikersaccounts (onder *Gebruikers*) staan los van die van medewerkers. Die pas je in één keer aan met **E-maildomein vervangen** (zie *Gebruikers*).
 
 # Gebruikers
 
@@ -97,6 +115,8 @@ Via **Gebruikers** beheer je alle accounts.
 ![Gebruikers beheren](../images/gebruikers.png)
 
 Zoek op naam, gebruikersnaam of e-mail, of filter op rol. Met **+ Nieuwe Gebruiker** maak je een account aan; met **Groepen beheren** maak je groepen om gebruikers te ordenen (bijvoorbeeld per locatie). Rechtsboven in de filterbalk staat hoeveel gebruikers er getoond worden. Standaard zie je alleen actieve gebruikers; haal het vinkje **Alleen actieve users** weg om ook inactieve accounts te zien. Je filters blijven onthouden.
+
+**E-maildomein vervangen.** Heeft je organisatie een nieuwe naam gekregen, dan kun je de e-mailadressen van alle gebruikersaccounts in één keer van domein laten veranderen. Klik op **✉️ E-maildomein vervangen**, vul het oude en het nieuwe domein in (bijvoorbeeld `oudebedrijf.nl` en `nieuwebedrijf.nl`) en klik op **Controleren**. Je ziet dan hoeveel accounts veranderen en een aantal voorbeelden; er is nog niets opgeslagen. Klik daarna op **Doorvoeren**. Alleen adressen die precies op het oude domein eindigen worden aangepast (het deel voor de @ blijft), accounts met een hogere rol dan jij worden overgeslagen, en elke wijziging komt in de audit log. Dit is ook handig voor *Wachtwoord vergeten*, dat de e-mail naar het adres van het account stuurt.
 
 **Op een telefoon of tablet** staat elke gebruiker als compacte kaart op het scherm, zonder dat je opzij hoeft te scrollen. Sorteren doe je dan met de keuzelijst boven de lijst. Zo kun je onderweg snel iets aanpassen.
 

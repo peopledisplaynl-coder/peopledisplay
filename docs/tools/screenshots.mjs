@@ -14,6 +14,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -234,6 +235,29 @@ adminPage('medewerker-nieuw', 'admin/employees_manage.php', {
 });
 adminPage('medewerker-bewerken', 'admin/employees_manage.php', {
   before: async (p) => { await p.locator('tr:has-text("Daan") >> text=Bewerken').first().click(); await p.waitForTimeout(1200); },
+});
+adminPage('medewerkers-importeren', 'admin/employees_manage.php', {
+  before: async (p) => {
+    // A small file as you would have after editing the export in Excel: only the id and the new e-mail address
+    const { writeFileSync } = await import('node:fs');
+    const file = join(tmpdir(), 'medewerkers-nieuw-emailadres.csv');
+    writeFileSync(file, 'employee_id;naam;email\nE001;Anna de Vries;anna@nieuweschool.nl\nE002;Bram Jansen;bram@nieuweschool.nl\nE003;Carlijn Bakker;carlijn@nieuweschool.nl\n');
+    await p.getByText('Import', { exact: false }).filter({ hasText: '📤' }).first().click();
+    await p.setInputFiles('#csvFile', file);
+    await p.click('#importCheckBtn');
+    await p.waitForSelector('#importApplyBtn', { state: 'visible' });
+    await p.waitForTimeout(500);
+  },
+});
+adminPage('gebruikers-maildomein', 'admin/users_manage.php', {
+  before: async (p) => {
+    await p.getByText('E-maildomein vervangen').first().click();
+    await p.fill('#ed-old', 'voorbeeldschool.nl');
+    await p.fill('#ed-new', 'nieuweschool.nl');
+    await p.click('#ed-check-btn');
+    await p.waitForSelector('#ed-apply-btn', { state: 'visible' });
+    await p.waitForTimeout(500);
+  },
 });
 adminPage('gebruikers', 'admin/users_manage.php');
 adminPage('gebruiker-bewerken', 'admin/users_manage.php', {

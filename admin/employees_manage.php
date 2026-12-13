@@ -326,6 +326,20 @@ $afdelingen = $db->query("
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
         th { background: #3498db; color: white; }
         tr:hover { background: #f8f9fa; }
+        /* Compacte medewerkerslijst (2.24.1): kleine rijen, één regel per medewerker, knoppen naast elkaar */
+        #employees-table > thead > tr > th { padding: 8px 8px; font-size: 13px; }
+        #employees-table > tbody > tr[data-employee-id] > td { padding: 4px 8px; font-size: 13px; vertical-align: middle; line-height: 1.3; }
+        #employees-table > tbody > tr[data-employee-id] > td:first-child { white-space: nowrap; }
+        #employees-table .emp-func { display: inline; color: #777; font-size: 11px; margin: 0 0 0 4px; }
+        #employees-table .badge-bhv { white-space: nowrap; }
+        #employees-table .emp-photo { width: 28px !important; height: 28px !important; border-width: 2px; }
+        #employees-table .emp-photo-none { width: 28px !important; height: 28px !important; font-size: 13px !important; }
+        #employees-table .emp-id { font-family: 'Courier New', monospace; font-size: 11px; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        #employees-table .emp-id button { padding: 1px 5px !important; font-size: 10px !important; }
+        #employees-table .emp-actions { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+        #employees-table .emp-actions form { margin: 0; display: inline; }
+        #employees-table .emp-actions button { font-size: 12px !important; padding: 4px 10px !important; margin: 0 !important; white-space: nowrap; }
+        #employees-table .badge { padding: 2px 6px; font-size: 11px; }
         .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
         .badge-bhv { background: #e74c3c; color: white; }
         .badge-email { background: #27ae60; color: white; }
@@ -938,27 +952,27 @@ $afdelingen = $db->query("
                             <td>
                                 <strong><?= htmlspecialchars($emp['voornaam'] ?: '') ?></strong>
                                 <?php if ($emp['functie']): ?>
-                                    <br><small style="color: #666;"><?= htmlspecialchars($emp['functie']) ?></small>
+                                    <small class="emp-func"><?= htmlspecialchars($emp['functie']) ?></small>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <strong><?= htmlspecialchars($emp['achternaam'] ?: '') ?></strong>
                             </td>
                             <td>
-                                <div style="font-family: 'Courier New', monospace; font-size: 12px; background: #f0f0f0; padding: 6px 10px; border-radius: 5px; display: inline-flex; align-items: center; gap: 8px;">
+                                <div class="emp-id">
                                     <span class="employee-id-value"><?= htmlspecialchars($emp['employee_id']) ?></span>
                                     <button onclick="copyEmployeeId('<?= htmlspecialchars($emp['employee_id']) ?>', this); event.stopPropagation();" title="Kopieer ID" style="background: #007bff; color: white; border: none; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-size: 11px;">📋</button>
                                 </div>
                             </td>
-                            <td style="text-align: center; padding: 5px;">
+                            <td style="text-align: center;">
                                 <?php 
                                 $fotoUrl = $emp['foto_url'] ?? '';
                                 $heeftFoto = !empty($fotoUrl) && !str_contains($fotoUrl, 'default') && !str_contains($fotoUrl, 'no-photo');
                                 ?>
                                 <?php if ($heeftFoto): ?>
-                                    <img src="<?= htmlspecialchars($fotoUrl) ?>" alt="" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #4caf50; cursor: pointer;" onclick="window.open('<?= htmlspecialchars($fotoUrl) ?>', '_blank')">
+                                    <img src="<?= htmlspecialchars($fotoUrl) ?>" alt="" class="emp-photo" style="border-radius: 50%; object-fit: cover; border: 2px solid #4caf50; cursor: pointer;" onclick="window.open('<?= htmlspecialchars($fotoUrl) ?>', '_blank')">
                                 <?php else: ?>
-                                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #f44336; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px; margin: 0 auto;">✗</div>
+                                    <div class="emp-photo-none" style="border-radius: 50%; background: #f44336; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin: 0 auto;">✗</div>
                                 <?php endif; ?>
                             </td>
                             <td>
@@ -987,8 +1001,9 @@ $afdelingen = $db->query("
                                 <?php endif; ?>
                             </td>
                             <td>
+                                <div class="emp-actions">
                                 <?php if ($emp['actief']): ?>
-                                <button onclick="editEmployee(<?= $emp['id'] ?>)" class="btn-primary" style="font-size: 12px; padding: 6px 12px; margin-right: 5px;">✏️ Bewerken</button>
+                                <button onclick="editEmployee(<?= $emp['id'] ?>)" class="btn-primary">✏️ Bewerken</button>
                                 <form method="POST" style="display: inline;" onsubmit="return confirm('Medewerker verwijderen?')">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="<?= $emp['id'] ?>">
@@ -999,9 +1014,10 @@ $afdelingen = $db->query("
                                 <form method="POST" style="display: inline;" onsubmit="return confirm('Medewerker herstellen?')">
                                     <input type="hidden" name="action" value="restore">
                                     <input type="hidden" name="id" value="<?= $emp['id'] ?>">
-                                    <button type="submit" class="btn-primary" style="background:#28a745;border-color:#28a745;font-size:12px;padding:6px 12px;">♻️ Herstellen</button>
+                                    <button type="submit" class="btn-primary" style="background:#28a745;border-color:#28a745;">♻️ Herstellen</button>
                                 </form>
                                 <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
                         
@@ -1174,23 +1190,33 @@ $afdelingen = $db->query("
                 </tbody>
             </table>
         </div>
-            <p>Upload een CSV bestand met medewerkers. Het bestand moet minimaal de kolommen <strong>voornaam</strong> en <strong>achternaam</strong> bevatten.</p>
-            
+    <!-- CSV importeren: eerst controleren, dan pas opslaan -->
+    <div class="modal" id="importModal">
+        <div class="modal-content" style="max-width: 720px; max-height: 90vh; overflow-y: auto;">
+            <h2>📤 Medewerkers importeren (CSV)</h2>
+            <p>Kies een CSV-bestand, bijvoorbeeld een export die je in Excel hebt aangepast. PeopleDisplay laat eerst zien wat er zou veranderen; er wordt pas iets opgeslagen als je dat bevestigt.</p>
+            <ul style="margin: 10px 0 0 20px; font-size: 14px; color: #555; line-height: 1.6;">
+                <li>Een rij hoort bij een medewerker via de kolom <strong>employee_id</strong> (of anders via voornaam + achternaam).</li>
+                <li>Alleen de kolommen die in je bestand staan worden aangepast. Een lege cel laat de huidige waarde staan.</li>
+                <li>Status en actief/inactief wijzigt een import nooit.</li>
+            </ul>
+
             <div class="file-input-wrapper" onclick="document.getElementById('csvFile').click()">
                 <p>📁 Klik hier om een CSV bestand te selecteren</p>
                 <input type="file" id="csvFile" accept=".csv">
                 <p class="file-chosen" id="fileChosen"></p>
             </div>
-            
+
             <div id="importResult" style="margin-top: 20px;"></div>
-            
+
             <div class="modal-buttons">
-                <button onclick="closeImportModal()" class="btn-danger">Annuleren</button>
-                <button onclick="uploadCSV()" class="btn-success">✓ Importeren</button>
+                <button type="button" onclick="closeImportModal()" class="btn-danger">Sluiten</button>
+                <button type="button" id="importCheckBtn" onclick="uploadCSV(true)" class="btn-primary">🔍 Controleren</button>
+                <button type="button" id="importApplyBtn" onclick="uploadCSV(false)" class="btn-success" style="display:none;">✓ Importeren</button>
             </div>
         </div>
     </div>
-    
+
     <script>
         // 🆕 Medewerkersfoto uploaden + comprimeren (gebruikt bij zowel het
         // toevoegformulier (prefix 'add') als elk bewerkformulier (prefix 'edit<id>'))
@@ -1271,77 +1297,113 @@ $afdelingen = $db->query("
             document.getElementById('edit-form-' + id).style.display = 'none';
         }
         
-        // CSV Export
+        // CSV Export (puntkomma-gescheiden, zodat Nederlandse Excel de kolommen goed toont)
         function exportCSV() {
             window.location.href = 'api/export_employees_csv.php';
         }
-        
+
         // CSV Import Modal
+        function csvEsc(t) {
+            return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
         function openImportModal() {
             document.getElementById('importModal').classList.add('active');
+            resetImportModal();
+        }
+
+        function resetImportModal() {
             document.getElementById('importResult').innerHTML = '';
             document.getElementById('fileChosen').textContent = '';
             document.getElementById('csvFile').value = '';
+            document.getElementById('importApplyBtn').style.display = 'none';
+            document.getElementById('importCheckBtn').style.display = '';
         }
-        
+
         function closeImportModal() {
             document.getElementById('importModal').classList.remove('active');
         }
-        
-        // Show chosen file
+
+        // Een ander bestand kiezen start opnieuw met controleren
         document.getElementById('csvFile').addEventListener('change', function(e) {
             const fileName = e.target.files[0]?.name || '';
             document.getElementById('fileChosen').textContent = fileName ? '✓ ' + fileName : '';
+            document.getElementById('importResult').innerHTML = '';
+            document.getElementById('importApplyBtn').style.display = 'none';
+            document.getElementById('importCheckBtn').style.display = '';
         });
-        
-        // Upload CSV
-        async function uploadCSV() {
+
+        // Upload CSV: dryRun = true controleert alleen, false slaat op
+        async function uploadCSV(dryRun) {
             const fileInput = document.getElementById('csvFile');
             const resultDiv = document.getElementById('importResult');
-            
+
             if (!fileInput.files[0]) {
                 resultDiv.innerHTML = '<div class="error">❌ Selecteer eerst een CSV bestand</div>';
                 return;
             }
-            
+
             const formData = new FormData();
             formData.append('csv_file', fileInput.files[0]);
-            
-            resultDiv.innerHTML = '<p>⏳ Bezig met importeren...</p>';
-            
+            formData.append('dry_run', dryRun ? '1' : '0');
+
+            resultDiv.innerHTML = '<p>⏳ ' + (dryRun ? 'Bezig met controleren...' : 'Bezig met importeren...') + '</p>';
+            document.getElementById('importApplyBtn').style.display = 'none';
+
             try {
-                const response = await fetch('api/import_employees_csv.php', {
-                    method: 'POST',
-                    body: formData
-                });
-                
+                const response = await fetch('api/import_employees_csv.php', { method: 'POST', body: formData });
                 const data = await response.json();
-                
-                if (data.success) {
-                    let html = '<div class="success">';
-                    html += '<h3>✅ ' + data.message + '</h3>';
-                    html += '<ul>';
-                    html += '<li>Geïmporteerd: ' + data.imported + '</li>';
-                    html += '<li>Overgeslagen: ' + data.skipped + '</li>';
-                    html += '<li>Totaal rijen: ' + data.total_rows + '</li>';
+
+                if (!data.success) {
+                    resultDiv.innerHTML = '<div class="error">❌ ' + csvEsc(data.error || 'Import mislukt') + '</div>';
+                    return;
+                }
+
+                let html = '<div class="' + (dryRun ? '' : 'success') + '" style="padding:12px;border-radius:6px;' + (dryRun ? 'background:#eef6ff;border:1px solid #b6d4fe;' : '') + '">';
+                html += '<h3 style="margin-bottom:8px;">' + (dryRun ? '🔍 ' : '✅ ') + csvEsc(data.message) + '</h3>';
+                html += '<ul style="margin-left:20px;line-height:1.6;">';
+                html += '<li>Bijgewerkt: <strong>' + data.updated + '</strong></li>';
+                html += '<li>Nieuw: <strong>' + data.new + '</strong></li>';
+                html += '<li>Ongewijzigd: ' + data.unchanged + '</li>';
+                html += '<li>Overgeslagen: ' + data.skipped + '</li>';
+                html += '<li>Kolommen die worden gebruikt: ' + csvEsc((data.columns || []).join(', ')) + '</li>';
+                if (data.ignored_columns && data.ignored_columns.length) {
+                    html += '<li>Genegeerde kolommen: ' + csvEsc(data.ignored_columns.join(', ')) + '</li>';
+                }
+                html += '</ul>';
+
+                if (data.preview && data.preview.length) {
+                    html += '<h4 style="margin-top:12px;">' + (dryRun ? 'Dit gaat er veranderen' : 'Voorbeeld van de wijzigingen') + (data.more_changes ? ' (eerste ' + data.preview.length + ')' : '') + ':</h4><ul style="margin-left:20px;font-size:13px;line-height:1.5;">';
+                    data.preview.forEach(t => { html += '<li>' + csvEsc(t) + '</li>'; });
                     html += '</ul>';
-                    
-                    if (data.errors && data.errors.length > 0) {
-                        html += '<h4>Fouten:</h4><ul>';
-                        data.errors.forEach(err => {
-                            html += '<li>' + err + '</li>';
-                        });
-                        html += '</ul>';
+                    if (data.more_changes) html += '<p style="font-size:13px;color:#666;">... en nog ' + data.more_changes + ' andere.</p>';
+                }
+                if (data.errors && data.errors.length) {
+                    html += '<h4 style="margin-top:12px;color:#c0392b;">Let op:</h4><ul style="margin-left:20px;font-size:13px;line-height:1.5;">';
+                    data.errors.forEach(t => { html += '<li>' + csvEsc(t) + '</li>'; });
+                    if (data.more_errors) html += '<li>... en nog ' + data.more_errors + ' meldingen</li>';
+                    html += '</ul>';
+                }
+
+                if (dryRun) {
+                    if (data.updated + data.new > 0) {
+                        html += '<p style="margin-top:12px;">Klopt dit? Klik dan op <strong>Importeren</strong>.</p>';
+                    } else {
+                        html += '<p style="margin-top:12px;">Er is niets te importeren.</p>';
                     }
-                    
-                    html += '<p style="margin-top: 15px;"><button onclick="location.reload()" class="btn-success">Pagina Vernieuwen</button></p>';
-                    html += '</div>';
-                    resultDiv.innerHTML = html;
                 } else {
-                    resultDiv.innerHTML = '<div class="error">❌ ' + (data.error || 'Import mislukt') + '</div>';
+                    html += '<p style="margin-top: 15px;"><button type="button" onclick="location.reload()" class="btn-success">Pagina vernieuwen</button></p>';
+                }
+                html += '</div>';
+                resultDiv.innerHTML = html;
+
+                if (dryRun && (data.updated + data.new) > 0) {
+                    document.getElementById('importApplyBtn').style.display = '';
+                } else if (!dryRun) {
+                    document.getElementById('importCheckBtn').style.display = 'none';
                 }
             } catch (error) {
-                resultDiv.innerHTML = '<div class="error">❌ Fout bij importeren: ' + error.message + '</div>';
+                resultDiv.innerHTML = '<div class="error">❌ Fout bij importeren: ' + csvEsc(error.message) + '</div>';
             }
         }
     </script>
