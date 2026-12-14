@@ -2,6 +2,10 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.6 — 2026-12-14
+
+- Opgelost: Wachtwoord vergeten werkte niet in Chrome en Edge: het formulier meldde altijd dat de pagina verlopen was, omdat die browsers bij een pagina zonder referrer als herkomst "null" meesturen en de herkomstcontrole dat afkeurde. De controle behandelt "null" nu als niet meegestuurd; het CSRF-token blijft de bescherming. Dit geldt voor het aanvragen van de link (forgot_password.php) en voor het kiezen van het nieuwe wachtwoord (password_reset.php)
+
 ## v2.24.5 — 2026-12-13
 
 - Opgelost: de overzichtspagina (en een paar andere pagina's) laadden hun script en stijlblad zonder versienummer, waardoor de browser na een update nog de oude kopie kon gebruiken en het blok Bezoekers binnen uit 2.24.3 niet verscheen. overzicht.js, overzicht-style.css, style.css (overzicht), index-refresh.js, wifi-auto-checkin.js, employee-onboarding.js en badge_render.js krijgen nu het versienummer mee, zoals app.js al deed; een update wordt daardoor direct opgehaald

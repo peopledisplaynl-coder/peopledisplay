@@ -1064,6 +1064,27 @@ test('password reset (2.24.0): a reset ends all sessions and trusted devices, ke
   assert.match(lib, /Referrer-Policy: no-referrer/);
 });
 
+test('password reset (2.24.6): Origin "null" (no-referrer pages in Chrome/Edge) is not refused, a foreign host still is', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const lib = read('includes/password_reset.php');
+  const fn = lib.slice(lib.indexOf('function pd_reset_same_origin'), lib.indexOf('function pd_reset_csrf_token'));
+  const code = fn + `
+    $cases = [
+      ['null', '', true], ['NULL', '', true], ['', '', true],
+      ['http://demo.test', '', true], ['https://evil.example', '', false],
+      ['null', 'https://demo.test/forgot_password.php', true], ['null', 'https://evil.example/x', false],
+    ];
+    foreach ($cases as [$o, $r, $want]) {
+      $_SERVER = ['HTTP_HOST' => 'demo.test:8080'];
+      if ($o !== '') $_SERVER['HTTP_ORIGIN'] = $o;
+      if ($r !== '') $_SERVER['HTTP_REFERER'] = $r;
+      if (pd_reset_same_origin() !== $want) { fwrite(STDERR, "origin=$o referer=$r expected " . var_export($want, true)); exit(1); }
+    }
+    echo 'ok';`;
+  const r = spawnSync('php', ['-r', code], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+  assert.match(lib, /strcasecmp\(\$value, 'null'\) === 0/);
+});
+
 // ── 2.24.1: CSV export/import van medewerkers, compacte lijst, e-maildomein vervangen ─────────────
 
 test('csv (2.24.1): PHP tests (tests/csv_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {

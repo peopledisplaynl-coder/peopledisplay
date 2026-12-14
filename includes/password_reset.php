@@ -353,13 +353,18 @@ function pd_reset_purge(PDO $db): void
     }
 }
 
-/** Mag dit formulier vanaf deze website komen? (Origin of Referer, als de browser die meestuurt) */
+/**
+ * Mag dit formulier vanaf deze website komen? (Origin of Referer, als de browser die meestuurt)
+ * The reset pages send "Referrer-Policy: no-referrer"; Chrome and Edge then send "Origin: null"
+ * on a same-site POST. "null" carries no host, so it counts as "not sent" (the CSRF token still
+ * has to match); otherwise every reset request would be refused.
+ */
 function pd_reset_same_origin(): bool
 {
     $ownHost = preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? ''));
     foreach (['HTTP_ORIGIN', 'HTTP_REFERER'] as $key) {
         $value = $_SERVER[$key] ?? '';
-        if ($value === '') {
+        if ($value === '' || strcasecmp($value, 'null') === 0) {
             continue;
         }
         $host = parse_url($value, PHP_URL_HOST);

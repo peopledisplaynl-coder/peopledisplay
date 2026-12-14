@@ -1,12 +1,19 @@
 {
-    "version": "2.24.5",
+    "version": "2.24.6",
     "critical": false,
-    "message": "Opgelost: de overzichtspagina haalde op sommige apparaten nog een oude kopie van zijn script en stijlen op, waardoor het blok Bezoekers binnen niet verscheen. Scripts en stijlen krijgen nu het versienummer mee en worden bij elke update vers geladen.",
+    "message": "Opgelost: Wachtwoord vergeten meldde in Chrome en Edge altijd dat de pagina verlopen was. De link om een nieuw wachtwoord te kiezen kan nu weer worden aangevraagd en gebruikt.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
-    "release_date": "2026-12-13",
+    "release_date": "2026-12-14",
     "changelog": [
+        {
+            "version": "2.24.6",
+            "date": "2026-12-14",
+            "changes": [
+                "Opgelost: Wachtwoord vergeten werkte niet in Chrome en Edge: het formulier meldde altijd dat de pagina verlopen was, omdat die browsers bij een pagina zonder referrer als herkomst \"null\" meesturen en de herkomstcontrole dat afkeurde. De controle behandelt \"null\" nu als niet meegestuurd; het CSRF-token blijft de bescherming. Dit geldt voor het aanvragen van de link (forgot_password.php) en voor het kiezen van het nieuwe wachtwoord (password_reset.php)"
+            ]
+        },
         {
             "version": "2.24.5",
             "date": "2026-12-13",
