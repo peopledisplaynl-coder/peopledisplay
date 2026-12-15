@@ -81,8 +81,8 @@ $config = $stmt->fetch(PDO::FETCH_ASSOC);
 $statsStmt = $db->query("
     SELECT 
         COUNT(*) as total_with_until,
-        SUM(CASE WHEN sub_status_until > NOW() THEN 1 ELSE 0 END) as active,
-        SUM(CASE WHEN sub_status_until <= NOW() THEN 1 ELSE 0 END) as expired
+        COALESCE(SUM(CASE WHEN sub_status_until > NOW() THEN 1 ELSE 0 END), 0) as active,
+        COALESCE(SUM(CASE WHEN sub_status_until <= NOW() THEN 1 ELSE 0 END), 0) as expired
     FROM employees
     WHERE actief = 1 
       AND sub_status_until IS NOT NULL

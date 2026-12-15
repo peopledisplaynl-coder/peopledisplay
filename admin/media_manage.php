@@ -246,7 +246,7 @@ $date = fn($d) => date('j-n-Y', strtotime($d));
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="action" value="save_quotas">
                 <label class="check" style="gap:10px">Standaard per locatie
-                    <input type="number" name="quota_default" min="10" step="10" value="<?= (int)($quotas['*'] ?? PD_MEDIA_DEFAULT_QUOTA_MB) ?>"> MB</label>
+                    <input type="number" name="quota_default" min="10" step="1" value="<?= (int)($quotas['*'] ?? PD_MEDIA_DEFAULT_QUOTA_MB) ?>"> MB</label>
                 <p class="muted" style="margin-top:6px">Een eigen limiet per locatie (leeg = de standaard):</p>
                 <div class="quota-grid">
                     <?php foreach (array_merge([''], $locations) as $l): ?>

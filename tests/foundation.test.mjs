@@ -1267,3 +1267,35 @@ test('cache busting (2.24.5): scripts and styles of the pages carry the version 
   assert.match(read('admin/badges_generate.php'), /badge_render\.js\?v=/);
   assert.match(read('admin/badges_generate.php'), /includes\/version\.php/);
 });
+
+test('user edit form (2.24.6): get_user also returns twofa_enabled and has_kiosk_token (the "2FA resetten" button depends on it)', () => {
+  const um = read('admin/users_manage.php');
+  const start = um.indexOf("$_GET['action'] === 'get_user'");
+  const end = um.indexOf("// Save user (AJAX)");
+  assert.ok(start > 0 && end > start, 'get_user block found');
+  const block = um.slice(start, end);
+  assert.match(block, /AS twofa_enabled/, 'get_user must return twofa_enabled');
+  assert.match(block, /AS has_kiosk_token/, 'get_user must return has_kiosk_token');
+  assert.match(um, /Number\(user\.twofa_enabled\) > 0 \?[^\n]*resetTwofa\(/, 'the edit form shows the reset button when 2FA is on');
+});
+
+test('fix update (2.24.7): weather row has no stray "?>", pairing code stays on one line, storage limit accepts any whole MB, sub-status counters are never empty', () => {
+  const is = read('admin/infoscreen_manage.php');
+  assert.doesNotMatch(is, /pd_infoscreen_weather_now\(\$wx\);\s*\?>\s*\?>/, 'a stray "?>" printed a literal "?>" before the temperature');
+
+  const sc = read('scherm.php');
+  const code = sc.match(/\.code \{[^}]*\}/);
+  assert.ok(code, '.code rule found');
+  assert.match(code[0], /white-space:\s*nowrap/, 'the pairing code must not wrap over two lines');
+  assert.doesNotMatch(code[0], /clamp\(60px, 18vmin, 260px\)/, 'the old size made the code wrap at 1920x1080');
+
+  const mm = read('admin/media_manage.php');
+  const q = mm.match(/<input type="number" name="quota_default"[^>]*>/);
+  assert.ok(q, 'quota_default input found');
+  assert.doesNotMatch(q[0], /step="10"/, 'step 10 with a default of 1024 blocked saving in the browser');
+  assert.match(q[0], /step="1"/);
+
+  const ss = read('admin/substatus_date_settings.php');
+  assert.match(ss, /COALESCE\(SUM\(CASE WHEN sub_status_until > NOW\(\) THEN 1 ELSE 0 END\), 0\) as active/, 'active counter is 0, not NULL');
+  assert.match(ss, /COALESCE\(SUM\(CASE WHEN sub_status_until <= NOW\(\) THEN 1 ELSE 0 END\), 0\) as expired/, 'expired counter is 0, not NULL');
+});

@@ -59,7 +59,7 @@ body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-se
     color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4vmin; cursor: none; }
 .box { max-width: 1100px; }
 h1 { font-size: clamp(22px, 4.5vmin, 60px); font-weight: 700; margin-bottom: 3vmin; opacity: .92; }
-.code { font-size: clamp(60px, 18vmin, 260px); font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums;
+.code { white-space: nowrap; font-size: clamp(48px, 13vmin, 200px); font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums;
     background: rgba(255,255,255,.1); border: .5vmin solid rgba(255,255,255,.25); border-radius: 3vmin; padding: 1vmin 5vmin; display: inline-block; }
 .steps { margin-top: 4vmin; font-size: clamp(14px, 2.6vmin, 36px); line-height: 1.6; opacity: .88; }
 .steps code { background: rgba(255,255,255,.12); padding: .1em .4em; border-radius: .3em; font-size: .9em; word-break: break-all; }

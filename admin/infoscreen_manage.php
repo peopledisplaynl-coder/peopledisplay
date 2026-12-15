@@ -1650,7 +1650,7 @@ $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'jouwdomein.nl') . rtrim(s
                 <td><?= $h(PD_IS_WEATHER_PROVIDERS[$s['provider']]['label'] ?? $s['provider']) ?>
                     <?php if ($s['provider'] !== 'met-norway'): ?><div class="muted" title="Gratis alleen voor niet-commercieel gebruik">⚠️ Alleen niet-commercieel</div><?php endif; ?></td>
                 <td class="hide-sm"><?= $h(pd_infoscreen_locs_label($s['_locs'])) ?> <?= $shownOn($s['_locs']) ?></td>
-                <td class="wx-now"><?php if (is_array($wx) && isset($wx['current'])): $wx = pd_infoscreen_weather_now($wx); ?> ?><?= $h(round($wx['current']['temp'])) ?>°C, <?= $h($wx['current']['desc']) ?><?php if (!empty($wx['station'])): ?><div class="muted">Meetstation <?= $h($wx['station']) ?></div><?php endif; ?><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+                <td class="wx-now"><?php if (is_array($wx) && isset($wx['current'])): $wx = pd_infoscreen_weather_now($wx); ?><?= $h(round($wx['current']['temp'])) ?>°C, <?= $h($wx['current']['desc']) ?><?php if (!empty($wx['station'])): ?><div class="muted">Meetstation <?= $h($wx['station']) ?></div><?php endif; ?><?php else: ?><span class="muted">—</span><?php endif; ?></td>
                 <td><?php if ($s['last_status']): ?><span class="pill <?= $ok ? 'ok' : 'err' ?>"><?= $ok ? 'OK' : 'Fout' ?></span><?php endif; ?>
                     <span class="muted"><?= $h(pd_is_ago($s['last_fetch_at'])) ?></span>
                     <?php if (!$ok && $s['last_status']): ?><div class="muted" style="color:#991b1b"><?= $h(preg_replace('/^Fout: /', '', $s['last_status'])) ?></div><?php endif; ?></td>

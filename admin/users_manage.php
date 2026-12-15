@@ -233,6 +233,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_user' && isset($_GET['use
         // Wachtwoord-hash nooit naar de browser sturen
         unset($user['password_hash']);
 
+        // 2FA-status en kiosk-token voor het bewerkformulier (knop "2FA resetten", kioskmelding).
+        // SELECT * levert deze berekende velden niet; zonder deze twee bleef de resetknop altijd verborgen.
+        $statusStmt = $db->prepare("SELECT (SELECT COUNT(*) FROM user_2fa WHERE user_id = ?) AS twofa_enabled,
+                                           (SELECT COUNT(*) FROM kiosk_tokens WHERE user_id = ?) AS has_kiosk_token");
+        $statusStmt->execute([$userId, $userId]);
+        $user += $statusStmt->fetch(PDO::FETCH_ASSOC) ?: ['twofa_enabled' => 0, 'has_kiosk_token' => 0];
+
         // Parse features JSON
         $features = json_decode($user['features'] ?? '{}', true) ?: [];
         

@@ -2,9 +2,17 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.7 — 2026-12-15
+
+- Opgelost: de koppelcode op het scherm (scherm.php) liep bij 1920×1080 over twee regels. De code blijft nu op één regel en past zich aan de schermgrootte aan
+- Opgelost: bij Beheer → Media kon een SuperAdmin de opslaglimiet niet opslaan, omdat het veld "Standaard per locatie" alleen stappen van 10 MB toestond terwijl de standaard 1024 MB is; de browser blokkeerde dan het opslaan. Elke hele waarde vanaf 10 MB mag nu
+- Opgelost: op de pagina Einddatum voor sub-statussen bleven de tellers Actief en Verlopen leeg zolang er geen medewerkers met een einddatum waren; ze tonen nu 0
+- Opgelost: bij het weer op Beheer → Infoscherm stond een losse "?>" voor de temperatuur
+
 ## v2.24.6 — 2026-12-14
 
 - Opgelost: Wachtwoord vergeten werkte niet in Chrome en Edge: het formulier meldde altijd dat de pagina verlopen was, omdat die browsers bij een pagina zonder referrer als herkomst "null" meesturen en de herkomstcontrole dat afkeurde. De controle behandelt "null" nu als niet meegestuurd; het CSRF-token blijft de bescherming. Dit geldt voor het aanvragen van de link (forgot_password.php) en voor het kiezen van het nieuwe wachtwoord (password_reset.php)
+- Opgelost: in het bewerkvenster van een gebruiker ontbrak de knop "2FA resetten (telefoon kwijt)", ook als de gebruiker 2FA aan had, omdat de pagina de 2FA-status niet meekreeg. De knop staat er weer, en bij een kiosk-account verschijnt weer de kioskmelding bij de 2FA-keuze
 
 ## v2.24.5 — 2026-12-13
 
