@@ -104,7 +104,7 @@ if (($_GET['export'] ?? '') === 'csv') {
         fputcsv($out, [
             $r[$timeCol], $r['employee_id'], empty($r['employee_id']) ? '' : $safe(pd_audit_entity_label($r['employee_id'], $db, $csvCache)), $r['action'],
             $safe($r['field_changed'] ?? ''), $safe($r['old_value'] ?? ''), $safe($r['new_value'] ?? ''),
-            $safe(pd_audit_user_label($db, $r['changed_by'])), $r['ip_address'] ?? '',
+            $safe(pd_audit_user_label($db, $r['changed_by'])), pd_demo_ip($r['ip_address'] ?? ''),
             SessionTracker::parseBrowser($r['user_agent'] ?? '') . ' / ' . SessionTracker::parseDevice($r['user_agent'] ?? ''),
         ], ';');
     }
@@ -317,7 +317,7 @@ function pd_audit_entity_label($id, $db, &$cache) {
                     <?php foreach ($records as $r): ?>
                         <tr>
                             <td class="timestamp"><?= date('Y-m-d H:i:s', strtotime($r[$timeCol])) ?>
-                                <div class="source"><?= htmlspecialchars(trim(($r['ip_address'] ?? '') . ' · ' . SessionTracker::parseBrowser($r['user_agent'] ?? '') . ' / ' . SessionTracker::parseDevice($r['user_agent'] ?? ''), ' ·')) ?></div>
+                                <div class="source"><?= htmlspecialchars(trim(pd_demo_ip($r['ip_address'] ?? '') . ' · ' . SessionTracker::parseBrowser($r['user_agent'] ?? '') . ' / ' . SessionTracker::parseDevice($r['user_agent'] ?? ''), ' ·')) ?></div>
                             </td>
                             <td><span class="employee-id"><?= htmlspecialchars((string)$r['employee_id']) ?></span></td>
                             <td><?= htmlspecialchars(pd_audit_entity_label($r['employee_id'], $db, $employee_cache)) ?></td>

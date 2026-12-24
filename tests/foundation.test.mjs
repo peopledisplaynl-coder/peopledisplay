@@ -8,7 +8,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -1298,4 +1298,73 @@ test('fix update (2.24.7): weather row has no stray "?>", pairing code stays on 
   const ss = read('admin/substatus_date_settings.php');
   assert.match(ss, /COALESCE\(SUM\(CASE WHEN sub_status_until > NOW\(\) THEN 1 ELSE 0 END\), 0\) as active/, 'active counter is 0, not NULL');
   assert.match(ss, /COALESCE\(SUM\(CASE WHEN sub_status_until <= NOW\(\) THEN 1 ELSE 0 END\), 0\) as expired/, 'expired counter is 0, not NULL');
+});
+
+// ── 2.24.8: demostand + keuzepagina voor de demo ─────────────────────────────────────────────────
+
+test('demo (2.24.8): PHP tests (tests/demo_test.php)', { skip: hasPhp ? false : 'PHP not installed on this computer' }, () => {
+  const r = spawnSync('php', ['tests/demo_test.php'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+});
+
+test('demo (2.24.8): demo mode can only be switched on from admin/db_config.php, never by a file in the delivery', () => {
+  const lib = read('includes/demo_mode.php');
+  assert.match(lib, /defined\('PD_DEMO_MODE'\) && PD_DEMO_MODE === true/, 'fail-closed check missing');
+  // Nothing that ships may define the constant (a define in the delivery would put every customer in demo mode)
+  for (const f of ['includes/db.php', 'includes/demo_mode.php', 'demo_start.php', 'includes/email_functions.php', 'install.sql']) {
+    const code = read(f).split('\n').filter((l) => !/^\s*(\*|\/\/|\/\*|--)/.test(l)).join('\n');
+    assert.doesNotMatch(code, /define\(\s*'PD_DEMO_MODE'/, `${f} must not define PD_DEMO_MODE`);
+  }
+  assert.ok(!existsSync(join(ROOT, 'admin/db_config.php')), 'admin/db_config.php must not be in the repository');
+});
+
+test('demo (2.24.8): includes/db.php runs the gate right after the configuration is loaded, before any query', () => {
+  const db = read('includes/db.php');
+  const cfg = db.indexOf('include $cfg;');
+  const gate = db.indexOf('pd_demo_gate();');
+  const pdo = db.indexOf('new PDO');
+  assert.ok(cfg > 0 && gate > cfg, 'gate must come after include $cfg');
+  assert.ok(pdo > gate, 'gate must come before the database connection');
+});
+
+test('demo (2.24.8): every blocked script exists and loads includes/db.php (otherwise the gate never runs)', () => {
+  const lib = read('includes/demo_mode.php');
+  const scripts = [...lib.matchAll(/^\s+'((?:[a-z_]+\/)*[a-z_\-]+\.php)'\s+=>/gm)].map((m) => m[1]);
+  assert.ok(scripts.length >= 20, `expected the whole rule list, found ${scripts.length}`);
+  for (const s of new Set(scripts)) {
+    assert.ok(existsSync(join(ROOT, s)), `${s} is in the demo rules but does not exist`);
+    assert.match(read(s), /includes\/db\.php/, `${s} does not load includes/db.php`);
+  }
+});
+
+test('demo (2.24.8): the central mail function sends nothing in demo mode, and every sender goes through it', () => {
+  const mail = read('includes/email_functions.php');
+  const fn = mail.slice(mail.indexOf('function sendEmail'));
+  assert.match(fn.slice(0, 1800), /PD_DEMO_MODE/, 'sendEmail() has no demo guard near the top');
+  const send = fn.search(/(^|[^\w>:])mail\(|new PHPMailer|fsockopen|stream_socket_client|curl_init/m);
+  assert.ok(send > 0 && fn.indexOf('PD_DEMO_MODE') < send, 'demo guard must come before the first real sending call');
+  // No other file may send mail on its own (that would bypass the guard)
+  // Plain Node (no grep: this test also runs on Windows)
+  const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const rel = dir ? `${dir}/${e.name}` : e.name;
+    if (e.isDirectory()) return ['vendor', 'node_modules', 'tests', '.git', '.deploy-state'].includes(e.name) ? [] : walk(rel);
+    return e.name.endsWith('.php') ? [rel] : [];
+  });
+  const sender = /(^|[^_a-zA-Z>:])mail\(|PHPMailer/;
+  const others = walk('').filter((f) => !/(^|\/)email_functions\.php$|(^|\/)email_config\.php$|^install\//.test(f) && f !== 'install.php' && sender.test(read(f)));
+  assert.deepEqual(others, [], `files that send mail without sendEmail(): ${others.join(', ')}`);
+});
+
+test('demo (2.24.8): demo_start.php answers 404 outside the demo and never uses tokens or passwords', () => {
+  const src = read('demo_start.php');
+  const check = src.indexOf('pd_demo_mode()');
+  assert.ok(check > 0 && check < src.indexOf('$_GET'), 'demo check must come before anything is read from the request');
+  assert.match(src, /http_response_code\(404\)/);
+  assert.doesNotMatch(src, /password_verify|kiosk_tokens/, 'demo_start.php must not use passwords or kiosk tokens');
+  assert.match(src, /'superadmin'/, 'a superadmin must be refused as demo account');
+});
+
+test('demo (2.24.8): audit log masks IP addresses in the demo (screen and CSV)', () => {
+  const src = read('admin/audit_log.php');
+  assert.equal((src.match(/pd_demo_ip\(/g) || []).length, 2);
 });

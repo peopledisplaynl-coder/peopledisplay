@@ -351,6 +351,17 @@ The rules live in `includes/visitor_helper.php`, so the registration form, the m
 - **Cron**: `cron_auto_checkout.php` checks out everyone still `BINNEN` (single-day visits up to today, every multi-day visit); `cron_auto_delete.php` deletes 7 days after the last day of the visit.
 - Tests: `tests/visitor_test.php` (rules, validation) and the static checks in `tests/foundation.test.mjs`.
 
+## Demo mode (2.24.8)
+
+For the public demo only. On when `admin/db_config.php` of that server defines `PD_DEMO_MODE` as `true` (the file is never delivered, restored or deployed, so no customer installation can end up in demo mode). `includes/demo_mode.php` is loaded by `includes/db.php` right after the configuration and before the database connection.
+
+- **Gate** (`pd_demo_gate()`): one rule list (`pd_demo_rules()`) of scripts blocked for every request, for POST only, for specific POST actions (`admin/infoscreen_manage.php`), plus every request that carries a picked file except the CSV import. Fetch/XHR and `api/` scripts get JSON (`{"success":false,"demo":true,"message":…}`), pages get a small 403 page. `tests/demo_test.php` and the tests in `tests/foundation.test.mjs` keep the list and the code in step.
+- **Mail**: `sendEmail()` logs and returns `true` without sending. It is the only sender; a test fails when another file calls `mail()` or PHPMailer.
+- **Privacy**: IP addresses in the audit log are masked (`pd_demo_ip()`); the online-users page and API are blocked.
+- **Banner**: an output filter adds a small bar ("Demo · wordt elk uur hersteld · andere rol") to HTML pages, not to `scherm.php`.
+- **Start page** (`demo_start.php`): choice page with four cards; `?rol=medewerker|infoscherm|redacteur|beheerder` logs in directly as a fixed account (same session steps as `kiosk_login.php`, no tokens). Accounts can be overridden with `$PD_DEMO_ACCOUNTS` in `admin/db_config.php`. The Beheerder card refuses a superadmin, the others refuse any admin. At most 20 starts per 10 minutes per IP.
+- The demo is reset hourly by `reset_demo.php` (outside the repository); no data in the golden master is needed for this feature.
+
 ## Kiosk tokens, back-up and sub status hardening (2.24.2)
 
 - A kiosk token (`kiosk_login.php`) is a login without password and 2FA, so it is as powerful as the account behind it.

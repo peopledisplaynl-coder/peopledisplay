@@ -1,12 +1,22 @@
 {
-    "version": "2.24.7",
+    "version": "2.24.8",
     "critical": false,
-    "message": "Opgelost: de koppelcode op een scherm paste niet op één regel, de opslaglimiet van Media liet zich niet opslaan en de tellers bij de einddatum-instellingen bleven soms leeg. Ook stond er een losse \"?>\" bij het weer op de Infoscherm-pagina.",
+    "message": "Nieuw: demostand. Alleen voor de demo-omgeving (aan te zetten in admin/db_config.php): een keuzepagina met vier kaarten waarmee bezoekers zonder inloggen de demo openen, en blokkades voor e-mail, uploads en wachtwoorden. Op andere installaties verandert er niets.",
     "changelog_url": "https:\/\/peopledisplay.nl\/peopledisplay-changelog-versiehistorie\/",
     "download_url": "",
     "checksum": "",
-    "release_date": "2026-12-15",
+    "release_date": "2026-12-23",
     "changelog": [
+        {
+            "version": "2.24.8",
+            "date": "2026-12-23",
+            "changes": [
+                "Nieuw: demostand voor demo.peopledisplay.nl. Wordt alleen aangezet met een regel in admin/db_config.php van die server; op elke andere installatie (en in elke back-up of update) verandert er niets",
+                "Nieuw: demo_start.php, een keuzepagina met vier kaarten (Medewerker, Infoscherm, Redacteur, Beheerder). Eén tik en je bent ingelogd als het bijbehorende demo-account, ook handig op een telefoon. Je kunt er rechtstreeks naartoe linken vanaf de website (demo_start.php?rol=beheerder)",
+                "Nieuw: in de demo staan e-mail versturen, bestanden uploaden, wachtwoorden en gebruikers wijzigen, tweestapsverificatie, licentie, back-up, kiosk-tokens, cron-sleutel en externe bronnen (nieuws, agenda, weer) uit. De knoppen blijven zichtbaar; je krijgt de melding \"Niet beschikbaar in de demo\"",
+                "Nieuw: in de demo staat onderin een klein balkje met een link om een andere rol te kiezen, en zijn IP-adressen in het auditlog afgeschermd. Wie er online is, is in de demo niet te zien"
+            ]
+        },
         {
             "version": "2.24.7",
             "date": "2026-12-15",

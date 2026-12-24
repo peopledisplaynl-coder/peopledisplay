@@ -2,6 +2,13 @@
 
 > Automatisch gegenereerd — niet handmatig bewerken.
 
+## v2.24.8 — 2026-12-23
+
+- Nieuw: demostand voor demo.peopledisplay.nl. Wordt alleen aangezet met een regel in admin/db_config.php van die server; op elke andere installatie (en in elke back-up of update) verandert er niets
+- Nieuw: demo_start.php, een keuzepagina met vier kaarten (Medewerker, Infoscherm, Redacteur, Beheerder). Eén tik en je bent ingelogd als het bijbehorende demo-account, ook handig op een telefoon. Je kunt er rechtstreeks naartoe linken vanaf de website (demo_start.php?rol=beheerder)
+- Nieuw: in de demo staan e-mail versturen, bestanden uploaden, wachtwoorden en gebruikers wijzigen, tweestapsverificatie, licentie, back-up, kiosk-tokens, cron-sleutel en externe bronnen (nieuws, agenda, weer) uit. De knoppen blijven zichtbaar; je krijgt de melding "Niet beschikbaar in de demo"
+- Nieuw: in de demo staat onderin een klein balkje met een link om een andere rol te kiezen, en zijn IP-adressen in het auditlog afgeschermd. Wie er online is, is in de demo niet te zien
+
 ## v2.24.7 — 2026-12-15
 
 - Opgelost: de koppelcode op het scherm (scherm.php) liep bij 1920×1080 over twee regels. De code blijft nu op één regel en past zich aan de schermgrootte aan

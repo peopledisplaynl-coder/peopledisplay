@@ -71,6 +71,12 @@ function sendEmail($to, $subject, $message, $options = []) {
         return false;
     }
     
+    // Demo mode (2.24.8): nothing leaves the demo server. The visitor sees the flow as if it worked.
+    if (defined('PD_DEMO_MODE') && PD_DEMO_MODE === true) {
+        logEmail("DEMO: e-mail naar {$to} niet verzonden");
+        return true;
+    }
+
     // Test mode - don't actually send
     if ($EMAIL_CONFIG['test_mode']) {
         logEmail("TEST MODE: Email zou verzonden worden naar {$to}");

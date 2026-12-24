@@ -22,6 +22,12 @@ if (!file_exists($cfg)) exit('DB config not found. Run install.php first.');
 include $cfg;
 if (!isset($DB_HOST, $DB_NAME, $DB_USER, $DB_PASS)) exit('DB config incomplete');
 
+// Demo mode (2.24.8): does nothing unless admin/db_config.php of this server switches it on.
+// The gate refuses mail, uploads, passwords and so on before the page does any work.
+require_once __DIR__ . '/demo_mode.php';
+pd_demo_gate();
+pd_demo_banner_boot();
+
 // Create PDO connection
 $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $DB_HOST, $DB_NAME);
 try {
