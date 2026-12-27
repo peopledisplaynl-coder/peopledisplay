@@ -1,0 +1,10 @@
+@font-face{font-family:'DM Sans';font-weight:400;src:url(fonts/dm-sans-latin-400-normal.woff2)}
+@font-face{font-family:'DM Sans';font-weight:500;src:url(fonts/dm-sans-latin-500-normal.woff2)}
+@font-face{font-family:'DM Sans';font-weight:700;src:url(fonts/dm-sans-latin-700-normal.woff2)}
+:root{--navy:#0a1f5c;--blue:#1e4fc2;--yellow:#ffd046;--ink:#1d2433;--soft:#56617a;--line:#d9e0ee;--pale:#f2f5fb;--in:#1f9d57;--uit:#d63c2e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'DM Sans',Arial,sans-serif;color:var(--ink)}
+img{display:block}
+.qr img,.qr canvas{width:100%!important;height:auto!important;display:block}.qr canvas{display:none!important}
+.in{color:var(--in);font-weight:700}.uit{color:var(--uit);font-weight:700}
