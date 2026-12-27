@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const bron = fileURLToPath(new URL('./', import.meta.url)), uit = fileURLToPath(new URL('../', import.meta.url));
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-for (const [van, naar] of [['presentatie', 'PeopleDisplay_Presentatie'], ['folder', 'PeopleDisplay_Folder'], ['poster', 'PeopleDisplay_Poster_in_en_uitchecken'], ['medewerkers', 'PeopleDisplay_Handleiding_medewerkers'], ['mobiel', 'PeopleDisplay_Handleiding_mobiele_app']]) {
+for (const [van, naar] of [['presentatie', 'PeopleDisplay_Presentatie'], ['folder', 'PeopleDisplay_Folder'], ['poster', 'PeopleDisplay_Poster_in_en_uitchecken'], ['poster-andere-locatie', 'PeopleDisplay_Poster_andere_locatie'], ['medewerkers', 'PeopleDisplay_Handleiding_medewerkers'], ['mobiel', 'PeopleDisplay_Handleiding_mobiele_app']]) {
   const p = await b.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2.5 });
   await p.goto(pathToFileURL(`${bron}${van}.html`).href, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts.ready);

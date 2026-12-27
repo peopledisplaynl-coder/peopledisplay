@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>PeopleDisplay: poster in- en uitchecken</title><link rel="stylesheet" href="huisstijl.css"><style>
+@page{size:210mm 297mm;margin:0}
+html{height:297mm;overflow:hidden}body{width:210mm;height:296.5mm;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--navy);color:#fff;padding:9mm 14mm;display:flex;align-items:center;gap:9mm}header img{width:33mm}
+h1{font-size:39pt;line-height:1.05;letter-spacing:-.03em}header p{font-size:17pt;color:var(--yellow);margin-top:2.5mm}
+main{flex:1;padding:8mm 14mm 0;display:flex;flex-direction:column;justify-content:space-between}
+.s{display:grid;grid-template-columns:1fr 68mm;gap:8mm;align-items:center}.s img{width:100%;border-radius:2.5mm;border:1px solid var(--line)}
+h2{font-size:25pt;letter-spacing:-.02em;line-height:1.12;color:var(--navy)}.s p{font-size:15pt;line-height:1.4;margin-top:2mm}
+.k{display:inline-block;color:#fff;border-radius:2mm;padding:0 3.5mm;font-weight:700}.ki{background:var(--in)}.ku{background:var(--uit)}
+.x{background:var(--pale);border-radius:4mm;padding:6mm 9mm;display:grid;grid-template-columns:1fr 1fr;gap:5mm 9mm}.x h3{font-size:14pt;color:var(--navy)}.x p{font-size:12.5pt;line-height:1.4;margin-top:.6mm}
+footer{padding:6mm 14mm 9mm}.v{border:1.5px solid var(--navy);border-radius:3mm;height:15mm;display:flex;align-items:center;padding:0 5mm;font-size:12.5pt;color:var(--soft)}
+</style></head><body>
+<header><img src="img/logo.png"><div><h1>Ben je binnen?<br>Tik op IN</h1><p>Zo weten we altijd wie er in het gebouw is</p></div></header>
+<main>
+<div class="s"><div><h2>Kom je binnen?</h2><p>Zoek je kaart en tik op <span class="k ki">IN</span><br>Je kaart wordt groen.</p></div><img src="img/k-in.jpg"></div>
+<div class="s"><div><h2>Ga je weg?</h2><p>Tik op <span class="k ku">UIT</span><br>Je kaart wordt rood. Vergeet dit niet: bij een ontruiming telt deze lijst.</p></div><img src="img/k-uit.jpg"></div>
+<div class="s"><div><h2>Andere locatie vandaag?</h2><p>Tik op 📍 op je kaart. Kies waar je bent en tik op <b>Inchecken op deze locatie</b>.</p></div><img src="img/pion.jpg"></div>
+<div class="x"><div><h3>Kaart niet gevonden?</h3><p>Typ je naam in de zoekbalk, of tik op Reset Filters.</p></div><div><h3>Verkeerde knop?</h3><p>Tik gewoon op de juiste. De laatste tik telt.</p></div><div><h3>Geen 📍 op je kaart?</h3><p>Vraag je beheerder om die knop aan te zetten.</p></div><div><h3>Bezoek?</h3><p>Tik bij Verwachte Bezoekers op Check In.</p></div></div>
+</main><footer><div class="v">Hulp nodig? Vraag het aan:</div></footer></body></html>
